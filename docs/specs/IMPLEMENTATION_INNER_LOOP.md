@@ -245,7 +245,69 @@ result.match(
 
 ## Step 4: Validation (30-45 minutes)
 
-### Run Tests
+### 🚨 MANDATORY BUILD AND TEST VERIFICATION 🚨
+
+**BEFORE PROCEEDING TO COMMIT, YOU MUST VERIFY:**
+
+**1. BUILD SUCCEEDS:**
+```bash
+npm run build
+```
+
+**REQUIRED:**
+- ✅ Build completes with ZERO errors
+- ✅ All TypeScript compilation succeeds
+- ✅ Output in `dist/` directory is complete
+
+**❌ IF BUILD FAILS:**
+- DO NOT COMMIT
+- FIX ALL COMPILATION ERRORS
+- RE-RUN BUILD UNTIL IT SUCCEEDS
+
+---
+
+**2. ALL TESTS PASS:**
+```bash
+npm test
+```
+
+**REQUIRED:**
+- ✅ 100% of tests pass (0 failures)
+- ✅ No skipped tests (unless explicitly documented as blocked)
+- ✅ Test execution completes without hangs
+
+**❌ IF TESTS FAIL:**
+- DO NOT COMMIT
+- FIX ALL FAILING TESTS
+- RE-RUN UNTIL ALL TESTS PASS
+
+---
+
+**3. TYPE CHECKING (if not covered by build):**
+```bash
+npm run type-check
+```
+
+**REQUIRED:**
+- ✅ No TypeScript errors
+- ✅ No `any` types (strict mode)
+
+---
+
+**4. LINTING:**
+```bash
+npm run lint
+```
+
+**REQUIRED:**
+- ✅ No ESLint errors
+- ✅ Module boundary rules enforced
+
+---
+
+### Detailed Test Verification
+
+**After full test suite passes, verify your specific changes:**
 
 **1. Unit tests (functional core):**
 ```bash
@@ -255,7 +317,6 @@ npm test -- tests/unit/[slice]/[component].test.ts
 **Expected:**
 - ✅ All tests pass
 - ✅ Coverage > 90% for functional core
-- ✅ No skipped tests
 - ✅ Fast execution (< 5 seconds)
 
 **2. Integration tests (imperative shell):**
@@ -267,24 +328,6 @@ npm test -- tests/integration/[slice]/[component].test.ts
 - ✅ All tests pass
 - ✅ Mocks behave correctly
 - ✅ Error paths tested
-
-**3. Type checking:**
-```bash
-npm run type-check
-```
-
-**Expected:**
-- ✅ No TypeScript errors
-- ✅ No `any` types (strict mode)
-
-**4. Linting:**
-```bash
-npm run lint
-```
-
-**Expected:**
-- ✅ No ESLint errors
-- ✅ Module boundary rules enforced
 
 ### Manual Validation
 
@@ -420,15 +463,25 @@ Closes: PBI-1.2
 Task: Task-1.2.1, Task-1.2.2
 ```
 
-### Pre-Commit Checklist
+### 🚨 MANDATORY Pre-Commit Checklist 🚨
 
-- [ ] All tests pass (`npm test`)
-- [ ] Type checking passes (`npm run type-check`)
-- [ ] Linting passes (`npm run lint`)
-- [ ] Build succeeds (`npm run build`)
-- [ ] Documentation is updated
-- [ ] Commit message follows format
-- [ ] Only relevant files are staged (no unrelated changes)
+**DO NOT COMMIT UNLESS ALL OF THESE PASS:**
+
+- [ ] ✅ **Build succeeds:** `npm run build` completes with ZERO errors
+- [ ] ✅ **All tests pass:** `npm test` shows 100% passing (0 failures, 0 hangs)
+- [ ] ✅ **Type checking passes:** `npm run type-check` shows ZERO errors
+- [ ] ✅ **Linting passes:** `npm run lint` shows ZERO errors
+- [ ] ✅ **Documentation is updated**
+- [ ] ✅ **Commit message follows format**
+- [ ] ✅ **Only relevant files are staged** (no unrelated changes)
+
+**IF ANY ITEM FAILS:**
+- ❌ DO NOT COMMIT
+- ❌ FIX THE ISSUE
+- ❌ RE-RUN ALL CHECKS
+- ❌ REPEAT UNTIL ALL PASS
+
+**NO EXCEPTIONS. NO PARTIAL COMMITS. NO "I'll FIX IT LATER."**
 
 ### Commit and Push
 
@@ -560,6 +613,23 @@ git push origin [branch]
 ---
 
 ## Quality Gates
+
+### 🚨 MANDATORY: Before ANY Commit
+
+**ZERO TOLERANCE POLICY:**
+
+1. **`npm run build`** → Must complete with ZERO errors
+2. **`npm test`** → Must show 100% passing (0 failures, 0 hangs)
+3. **`npm run type-check`** → Must show ZERO TypeScript errors
+4. **`npm run lint`** → Must show ZERO ESLint errors
+
+**IF ANY FAIL:** Stop. Fix. Re-run. Repeat until all pass.
+
+**NO EXCEPTIONS:**
+- ❌ No "I'll fix it in the next commit"
+- ❌ No "The tests were already broken"
+- ❌ No "It's just a small error"
+- ❌ No "It works on my machine"
 
 ### Before Starting Next Task
 
