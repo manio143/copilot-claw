@@ -1,5 +1,6 @@
 /**
- * Configuration system: schema, loader, validator.
+ * Core configuration exports
  */
 
-export {};
+export type { AppConfig, LoggingConfig, ModelConfig, AgentConfig, PluginConfig, TracingConfig } from './AppConfig';
+export { parseConfig, defaultConfig, AppConfigSchema } from './AppConfig';
