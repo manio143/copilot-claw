@@ -39,6 +39,7 @@
     "@opentelemetry/api": "^1.7.0",
     "@opentelemetry/sdk-trace-base": "^1.18.0",
     "@opentelemetry/sdk-trace-node": "^1.18.0",
+    "ajv": "^8.18.0",
     "chokidar": "^3.5.3",
     "node-cron": "^3.0.3",
     "openai": "^4.20.0",
