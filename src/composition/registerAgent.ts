@@ -7,6 +7,7 @@ import { Container, Tokens } from './Container';
 import { CopilotClient } from '../agent/infrastructure/CopilotClient';
 import { BasicAgentSession } from '../agent/infrastructure/BasicAgentSession';
 import { AgentSessionManager } from '../agent/application/AgentSessionManager';
+import { SystemPromptBuilder } from '../agent/application/SystemPromptBuilder';
 import { ICopilotClient, SessionConfig } from '../agent/domain/interfaces/ICopilotClient';
 import { IAgentSession } from '../agent/domain/interfaces/IAgentSession';
 import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager';
@@ -61,10 +62,19 @@ export function registerAgent(config?: AppConfig): void {
   const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
 
+  // Create SystemPromptBuilder
+  const systemPromptBuilder = new SystemPromptBuilder(
+    pluginOrchestrator,
+    mcpManager,
+    logger,
+    tracer
+  );
+
   const agentSessionManager = new AgentSessionManager(
     pluginOrchestrator,
     mcpManager,
     toolRegistry,
+    systemPromptBuilder,
     logger,
     tracer,
     eventBus

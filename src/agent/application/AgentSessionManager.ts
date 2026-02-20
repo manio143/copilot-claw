@@ -30,6 +30,7 @@ import {
   IAgentSessionManager,
   AgentSessionConfig,
 } from '../domain/interfaces/IAgentSessionManager';
+import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder';
 import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
 import { IMCPManager } from '../../mcp/domain/IMCPManager';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
@@ -54,6 +55,7 @@ export class AgentSessionManager implements IAgentSessionManager {
     private readonly pluginOrchestrator: IPluginOrchestrator,
     private readonly mcpManager: IMCPManager,
     private readonly toolRegistry: IToolRegistry,
+    private readonly systemPromptBuilder: ISystemPromptBuilder,
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
     private readonly eventBus: IEventBus
@@ -99,13 +101,23 @@ export class AgentSessionManager implements IAgentSessionManager {
         span.setAttribute('plugin.id', payload.pluginId);
         span.setAttribute('plugin.name', payload.pluginName);
 
-        this.logger.info('Plugin reloaded, updating agent session', {
+        this.logger.info('Plugin reloaded, updating system prompt', {
           pluginId: payload.pluginId,
           pluginName: payload.pluginName,
         });
 
+        // Rebuild system prompt with updated plugin
+        span.addEvent('system_prompt.rebuilding');
+        const newSystemPrompt = await this.systemPromptBuilder.buildSystemPrompt();
+
+        if (this.config) {
+          this.config.systemPrompt = newSystemPrompt;
+          span.setAttribute('system_prompt.length', newSystemPrompt.length);
+
+          this.logger.info('System prompt updated', { length: newSystemPrompt.length });
+        }
+
         // Tools are automatically re-registered by PluginOrchestrator + ToolRegistry
-        // System prompt will be updated in Task 4
 
         span.addEvent('plugin.reload_handled', {
           'plugin.id': payload.pluginId,
@@ -332,7 +344,19 @@ export class AgentSessionManager implements IAgentSessionManager {
           this.logger.info('Hot-reload disabled by configuration');
         }
 
-        // 6. Mark as initialized
+        // 6. Build system prompt
+        span.addEvent('system_prompt.building');
+        const systemPrompt = await this.systemPromptBuilder.buildSystemPrompt();
+
+        // Update config with system prompt (use provided one if exists, otherwise use built one)
+        if (!this.config!.systemPrompt) {
+          this.config!.systemPrompt = systemPrompt;
+        }
+
+        span.setAttribute('system_prompt.length', systemPrompt.length);
+        this.logger.info('System prompt built', { length: systemPrompt.length });
+
+        // 7. Mark as initialized
         this.initialized = true;
 
         const mcpConnections = this.mcpManager.getAllConnections();
