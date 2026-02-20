@@ -16,12 +16,19 @@ export const Tokens = {
   ITracer: Symbol.for('ITracer'),
   IEventBus: Symbol.for('IEventBus'),
   IPlatformPaths: Symbol.for('IPlatformPaths'),
+  IPlatform: Symbol.for('IPlatform'),
+  IProcessManager: Symbol.for('IProcessManager'),
+  ICopilotCLI: Symbol.for('ICopilotCLI'),
 
   // Configuration
   AppConfig: Symbol.for('AppConfig'),
 
   // Plugins slice
   IPluginRepository: Symbol.for('IPluginRepository'),
+  IPluginDiscoveryService: Symbol.for('IPluginDiscoveryService'),
+  IPluginManifestValidator: Symbol.for('IPluginManifestValidator'),
+  ISkillMdParser: Symbol.for('ISkillMdParser'),
+  IPluginConflictDetector: Symbol.for('IPluginConflictDetector'),
   PluginOrchestrator: Symbol.for('PluginOrchestrator'),
 
   // Agent slice
@@ -36,6 +43,10 @@ export const Tokens = {
   // Plugin handlers
   LoadPluginHandler: Symbol.for('LoadPluginHandler'),
   ListPluginsHandler: Symbol.for('ListPluginsHandler'),
+
+  // MCP slice
+  IMCPManager: Symbol.for('IMCPManager'),
+  IMCPToolRegistry: Symbol.for('IMCPToolRegistry'),
 } as const;
 
 /**

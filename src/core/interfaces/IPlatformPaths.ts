@@ -17,7 +17,7 @@ export interface IPlatformPaths {
    * 
    * @returns Absolute path to config directory
    * @example
-   * - Linux: ~/.openclaw-lite
+   * - Linux: ~/.config/openclaw-lite
    * - Windows: %APPDATA%/openclaw-lite
    */
   getConfigDir(): string;
@@ -27,28 +27,58 @@ export interface IPlatformPaths {
    * 
    * @returns Absolute path to data directory
    * @example
-   * - Linux: ~/.openclaw-lite/data
-   * - Windows: %APPDATA%/openclaw-lite/data
+   * - Linux: ~/.local/share/openclaw-lite
+   * - Windows: %LOCALAPPDATA%/openclaw-lite
    */
   getDataDir(): string;
+
+  /**
+   * Get the workspace directory path
+   * 
+   * @returns Absolute path to workspace directory
+   * @example
+   * - Linux: ~/workspace
+   * - Windows: %USERPROFILE%/Documents/workspace
+   */
+  getWorkspaceDir(): string;
 
   /**
    * Get the skills/plugins directory path
    * 
    * @returns Absolute path to skills directory
    * @example
-   * - Linux: ~/.openclaw-lite/skills
-   * - Windows: %APPDATA%/openclaw-lite/skills
+   * - Linux: ~/.local/share/openclaw-lite/skills
+   * - Windows: %LOCALAPPDATA%/openclaw-lite/skills
    */
   getSkillsDir(): string;
+
+  /**
+   * Get the temporary files directory path
+   * 
+   * @returns Absolute path to temp directory
+   * @example
+   * - Linux: ~/.cache/openclaw-lite
+   * - Windows: %TEMP%/openclaw-lite
+   */
+  getTempDir(): string;
+
+  /**
+   * Get the logs directory path
+   * 
+   * @returns Absolute path to logs directory
+   * @example
+   * - Linux: ~/.local/share/openclaw-lite/logs
+   * - Windows: %LOCALAPPDATA%/openclaw-lite/logs
+   */
+  getLogsDir(): string;
 
   /**
    * Get the traces directory path
    * 
    * @returns Absolute path to traces directory
    * @example
-   * - Linux: ~/.openclaw-lite/traces
-   * - Windows: %APPDATA%/openclaw-lite/traces
+   * - Linux: ~/.local/share/openclaw-lite/traces
+   * - Windows: %LOCALAPPDATA%/openclaw-lite/traces
    */
   getTracesDir(): string;
 

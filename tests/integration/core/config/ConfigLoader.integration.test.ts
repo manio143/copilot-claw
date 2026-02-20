@@ -7,12 +7,14 @@
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { ConfigLoader } from '../../../../src/core/config/ConfigLoader';
 import { PlatformPaths } from '../../../../src/core/infrastructure/PlatformPaths';
+import { Platform } from '../../../../src/core/infrastructure/Platform';
 import os from 'os';
 import path from 'path';
 import fs from 'fs/promises';
 
 describe('ConfigLoader Integration Tests', () => {
   let tempDir: string;
+  let platform: Platform;
   let platformPaths: PlatformPaths;
   let loader: ConfigLoader;
   let originalEnv: NodeJS.ProcessEnv;
@@ -25,12 +27,9 @@ describe('ConfigLoader Integration Tests', () => {
     tempDir = path.join(os.tmpdir(), `openclaw-integration-test-${Date.now()}`);
     await fs.mkdir(tempDir, { recursive: true });
 
-    // Create platform paths pointing to temp directory
-    // We'll mock the config dir to point to our temp dir
-    platformPaths = new PlatformPaths();
-    
-    // Override the config dir for testing (using private API for test purposes)
-    (platformPaths as any).configDir = tempDir;
+    // Create platform detection and paths
+    platform = new Platform();
+    platformPaths = new PlatformPaths(platform, tempDir);
     
     loader = new ConfigLoader(platformPaths);
   });
@@ -90,7 +89,9 @@ describe('ConfigLoader Integration Tests', () => {
       const config = result.getValue();
 
       // Verify template expansion
-      expect(config.logging.file).toContain(`${tempDir}/logs/app.log`);
+      // With new PlatformPaths, CONFIG_DIR on Linux is ~/.config/openclaw-lite
+      expect(config.logging.file).toContain('logs/app.log');
+      expect(config.logging.file).toContain('openclaw-lite');
       expect(config.plugins.searchPaths[0]).toContain('/skills');
       expect(config.plugins.searchPaths[1]).toContain(os.homedir());
       expect(config.tracing.outputDir).toContain('/traces');

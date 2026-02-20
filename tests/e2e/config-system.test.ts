@@ -29,7 +29,8 @@ import {
   createTestConfig,
 } from './setup';
 import { ConfigLoader } from '../../src/core/config/ConfigLoader';
-import { PlatformPaths } from '../../src/core/infrastructure/PlatformPaths';
+import { PlatformPaths } from '../../src/core';
+import { Platform } from '../../src/core';
 import { AppConfig } from '../../src/core/config/AppConfig';
 import path from 'path';
 import fs from 'fs/promises';
@@ -46,7 +47,7 @@ describe('Configuration System E2E', () => {
     await fs.mkdir(configDir, { recursive: true });
 
     // Create PlatformPaths with test directory
-    platformPaths = new PlatformPaths(context.tempDir);
+    platformPaths = new PlatformPaths(new Platform(), context.tempDir);
     await platformPaths.ensureDirectories();
 
     configLoader = new ConfigLoader(platformPaths);

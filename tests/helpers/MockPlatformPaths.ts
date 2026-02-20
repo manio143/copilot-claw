@@ -10,14 +10,20 @@ import path from 'path';
 export class MockPlatformPaths implements IPlatformPaths {
   private mockConfigDir: string;
   private mockDataDir: string;
+  private mockWorkspaceDir: string;
   private mockSkillsDir: string;
+  private mockTempDir: string;
+  private mockLogsDir: string;
   private mockTracesDir: string;
 
   constructor(baseDir?: string) {
     const base = baseDir || path.join(os.tmpdir(), 'openclaw-lite-test');
     this.mockConfigDir = path.join(base, 'config');
     this.mockDataDir = path.join(base, 'data');
+    this.mockWorkspaceDir = path.join(base, 'workspace');
     this.mockSkillsDir = path.join(base, 'skills');
+    this.mockTempDir = path.join(base, 'temp');
+    this.mockLogsDir = path.join(base, 'logs');
     this.mockTracesDir = path.join(base, 'traces');
   }
 
@@ -29,8 +35,20 @@ export class MockPlatformPaths implements IPlatformPaths {
     return this.mockDataDir;
   }
 
+  getWorkspaceDir(): string {
+    return this.mockWorkspaceDir;
+  }
+
   getSkillsDir(): string {
     return this.mockSkillsDir;
+  }
+
+  getTempDir(): string {
+    return this.mockTempDir;
+  }
+
+  getLogsDir(): string {
+    return this.mockLogsDir;
   }
 
   getTracesDir(): string {
@@ -52,8 +70,20 @@ export class MockPlatformPaths implements IPlatformPaths {
     this.mockDataDir = dir;
   }
 
+  setWorkspaceDir(dir: string): void {
+    this.mockWorkspaceDir = dir;
+  }
+
   setSkillsDir(dir: string): void {
     this.mockSkillsDir = dir;
+  }
+
+  setTempDir(dir: string): void {
+    this.mockTempDir = dir;
+  }
+
+  setLogsDir(dir: string): void {
+    this.mockLogsDir = dir;
   }
 
   setTracesDir(dir: string): void {

@@ -2,6 +2,7 @@ import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 import { IPlatformPaths } from '../interfaces/IPlatformPaths';
+import { IPlatform } from '../interfaces/IPlatform';
 
 /**
  * Platform-specific paths implementation
@@ -9,15 +10,15 @@ import { IPlatformPaths } from '../interfaces/IPlatformPaths';
  * Provides consistent access to configuration, data, and plugin directories
  * across different operating systems (Linux, Windows, macOS).
  * 
- * This is a basic Phase 0 implementation. Phase 1 will enhance with:
- * - Windows AppData support
- * - XDG Base Directory support on Linux
- * - Template variable expansion
- * - Custom base directory configuration
+ * Phase 1 implementation with full cross-platform support:
+ * - Windows: Uses %APPDATA%, %LOCALAPPDATA%, %USERPROFILE%
+ * - Linux: Uses XDG Base Directory spec (~/.config, ~/.local/share)
+ * - macOS: Uses standard macOS directories
  * 
  * @example
  * ```typescript
- * const paths = new PlatformPaths();
+ * const platform = new Platform();
+ * const paths = new PlatformPaths(platform);
  * await paths.ensureDirectories();
  * 
  * const configFile = path.join(paths.getConfigDir(), 'config.json');
@@ -26,35 +27,72 @@ import { IPlatformPaths } from '../interfaces/IPlatformPaths';
  */
 export class PlatformPaths implements IPlatformPaths {
   private readonly homeDir: string;
-  private readonly configDir: string;
+  private readonly platform: IPlatform;
 
   /**
    * Create a new PlatformPaths instance
    * 
+   * @param platform - Platform detection instance
    * @param customHomeDir - Optional custom home directory (for testing)
    */
-  constructor(customHomeDir?: string) {
+  constructor(platform: IPlatform, customHomeDir?: string) {
+    this.platform = platform;
     this.homeDir = customHomeDir || os.homedir();
-    this.configDir = path.join(this.homeDir, '.openclaw-lite');
   }
 
   /**
    * Get the configuration directory path
    * 
-   * Phase 0: ~/.openclaw-lite
-   * Phase 1: Windows: %APPDATA%/openclaw-lite, Linux: ~/.config/openclaw-lite
+   * - Windows: %APPDATA%/openclaw-lite
+   * - Linux: ~/.config/openclaw-lite
+   * - macOS: ~/Library/Application Support/openclaw-lite
    */
   getConfigDir(): string {
-    return this.configDir;
+    if (this.platform.isWindows()) {
+      return path.join(process.env.APPDATA || this.homeDir, 'openclaw-lite');
+    } else if (this.platform.isMac()) {
+      return path.join(this.homeDir, 'Library', 'Application Support', 'openclaw-lite');
+    } else {
+      // Linux - XDG Base Directory
+      return path.join(this.homeDir, '.config', 'openclaw-lite');
+    }
   }
 
   /**
    * Get the data directory path
    * 
    * Used for databases, caches, and other runtime data.
+   * 
+   * - Windows: %LOCALAPPDATA%/openclaw-lite
+   * - Linux: ~/.local/share/openclaw-lite
+   * - macOS: ~/Library/Application Support/openclaw-lite
    */
   getDataDir(): string {
-    return path.join(this.configDir, 'data');
+    if (this.platform.isWindows()) {
+      return path.join(process.env.LOCALAPPDATA || this.homeDir, 'openclaw-lite');
+    } else if (this.platform.isMac()) {
+      return path.join(this.homeDir, 'Library', 'Application Support', 'openclaw-lite');
+    } else {
+      // Linux - XDG Base Directory
+      return path.join(this.homeDir, '.local', 'share', 'openclaw-lite');
+    }
+  }
+
+  /**
+   * Get the workspace directory path
+   * 
+   * Default user workspace for agent operations.
+   * 
+   * - Windows: %USERPROFILE%/Documents/workspace
+   * - Linux: ~/workspace
+   * - macOS: ~/workspace
+   */
+  getWorkspaceDir(): string {
+    if (this.platform.isWindows()) {
+      return path.join(this.homeDir, 'Documents', 'workspace');
+    } else {
+      return path.join(this.homeDir, 'workspace');
+    }
   }
 
   /**
@@ -63,7 +101,34 @@ export class PlatformPaths implements IPlatformPaths {
    * Where user-installed plugins and skills are stored.
    */
   getSkillsDir(): string {
-    return path.join(this.configDir, 'skills');
+    return path.join(this.getDataDir(), 'skills');
+  }
+
+  /**
+   * Get the temporary files directory path
+   * 
+   * - Windows: %TEMP%/openclaw-lite
+   * - Linux: ~/.cache/openclaw-lite
+   * - macOS: ~/Library/Caches/openclaw-lite
+   */
+  getTempDir(): string {
+    if (this.platform.isWindows()) {
+      return path.join(process.env.TEMP || path.join(this.homeDir, 'AppData', 'Local', 'Temp'), 'openclaw-lite');
+    } else if (this.platform.isMac()) {
+      return path.join(this.homeDir, 'Library', 'Caches', 'openclaw-lite');
+    } else {
+      // Linux - XDG Base Directory
+      return path.join(this.homeDir, '.cache', 'openclaw-lite');
+    }
+  }
+
+  /**
+   * Get the logs directory path
+   * 
+   * Where application logs are written.
+   */
+  getLogsDir(): string {
+    return path.join(this.getDataDir(), 'logs');
   }
 
   /**
@@ -72,7 +137,7 @@ export class PlatformPaths implements IPlatformPaths {
    * Where OpenTelemetry traces are written (JSONL files).
    */
   getTracesDir(): string {
-    return path.join(this.configDir, 'traces');
+    return path.join(this.getDataDir(), 'traces');
   }
 
   /**
@@ -87,7 +152,10 @@ export class PlatformPaths implements IPlatformPaths {
     const directories = [
       this.getConfigDir(),
       this.getDataDir(),
+      this.getWorkspaceDir(),
       this.getSkillsDir(),
+      this.getTempDir(),
+      this.getLogsDir(),
       this.getTracesDir(),
     ];
 
