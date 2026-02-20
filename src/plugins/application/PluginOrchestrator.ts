@@ -454,6 +454,72 @@ export class PluginOrchestrator implements IPluginOrchestrator {
   }
 
   /**
+   * Check if it's safe to reload (no active operations)
+   * For Phase 1, always allow reload since plugins are stateless
+   * Future: Check for active plugin operations
+   */
+  private canReloadSafely(): boolean {
+    // For now, always allow reload
+    // Future: Check for active plugin operations
+    return true;
+  }
+
+  /**
+   * Preserve state before reload
+   * Emits pre-reload event so agent session can prepare
+   */
+  private async preserveStateBeforeReload(pluginId: string): Promise<void> {
+    if (!this.tracer) {
+      return;
+    }
+
+    return await this.tracer.span('PluginOrchestrator.preserveStateBeforeReload', async (span) => {
+      span.setAttribute('plugin.id', pluginId);
+
+      // Emit pre-reload event so agent session can prepare
+      if (this.eventBus) {
+        await this.eventBus.publish({
+          eventName: 'plugin.before_reload',
+          occurredAt: new Date(),
+          payload: { pluginId },
+        });
+      }
+
+      // Wait a brief moment for event handlers
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      span.addEvent('state.preserved');
+      span.setStatus('ok');
+    });
+  }
+
+  /**
+   * Restore state after reload
+   * Emits post-reload event so agent session can adapt
+   */
+  private async restoreStateAfterReload(pluginId: string): Promise<void> {
+    if (!this.tracer) {
+      return;
+    }
+
+    return await this.tracer.span('PluginOrchestrator.restoreStateAfterReload', async (span) => {
+      span.setAttribute('plugin.id', pluginId);
+
+      // Emit post-reload event so agent session can adapt
+      if (this.eventBus) {
+        await this.eventBus.publish({
+          eventName: 'plugin.after_reload',
+          occurredAt: new Date(),
+          payload: { pluginId },
+        });
+      }
+
+      span.addEvent('state.restored');
+      span.setStatus('ok');
+    });
+  }
+
+  /**
    * Reload a specific plugin by path
    */
   async reloadPlugin(pluginPath: string): Promise<Result<void, PluginError>> {
@@ -504,8 +570,22 @@ export class PluginOrchestrator implements IPluginOrchestrator {
           return await this.loadPluginFromDirectory(pluginDir);
         }
 
-        span.setAttribute('plugin.id', existingPlugin.id.value);
+        const pluginId = existingPlugin.id.value;
+        span.setAttribute('plugin.id', pluginId);
         span.setAttribute('plugin.name', existingPlugin.name);
+
+        // Check if safe to reload
+        if (!this.canReloadSafely()) {
+          const error = new PluginError(
+            'PLUGIN_RELOAD_BLOCKED',
+            'Cannot reload plugin: active operations in progress'
+          );
+          span.setStatus('error', error.message);
+          return Result.fail(error);
+        }
+
+        // Preserve state before reload
+        await this.preserveStateBeforeReload(pluginId);
 
         // Unload existing plugin
         const unloadResult = await this.unloadPlugin(existingPlugin.id);
@@ -519,13 +599,16 @@ export class PluginOrchestrator implements IPluginOrchestrator {
           return reloadResult;
         }
 
+        // Restore state after reload
+        await this.restoreStateAfterReload(pluginId);
+
         // Publish reload event
         if (this.eventBus) {
           await this.eventBus.publish({
             eventName: 'plugin.reloaded',
             occurredAt: new Date(),
             payload: {
-              pluginId: existingPlugin.id.value,
+              pluginId: pluginId,
               pluginName: existingPlugin.name,
               directory: pluginDir,
             },
@@ -533,7 +616,7 @@ export class PluginOrchestrator implements IPluginOrchestrator {
         }
 
         span.addEvent('plugin.reloaded', {
-          'plugin.id': existingPlugin.id.value,
+          'plugin.id': pluginId,
           'plugin.name': existingPlugin.name,
         });
         span.setStatus('ok');
