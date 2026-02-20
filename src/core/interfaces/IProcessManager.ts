@@ -66,9 +66,10 @@ export interface IProcessManager {
    * @param command - Command to execute
    * @param args - Command arguments
    * @param options - Spawn options
-   * @returns ChildProcess instance or error
+   * @returns Promise resolving to ChildProcess instance
+   * @throws Error if spawn fails
    */
-  spawn(command: string, args?: string[], options?: SpawnOptions): ChildProcess;
+  spawn(command: string, args?: string[], options?: SpawnOptions): Promise<ChildProcess>;
 
   /**
    * Kill a process by PID

@@ -204,7 +204,7 @@ export class PluginOrchestrator {
         this.logger!.info(`Successfully loaded ${plugins.length}/${discovered.length} plugins`);
 
         // 3. Detect conflicts
-        const conflictResult = this.conflictDetector!.detectConflicts(plugins);
+        const conflictResult = await this.conflictDetector!.detectConflicts(plugins);
 
         if (conflictResult.isFailure()) {
           span.setStatus('error', conflictResult.getError().message);
@@ -270,7 +270,7 @@ export class PluginOrchestrator {
         const manifestJson = JSON.parse(manifestContent);
 
         // 2. Validate manifest
-        const validationResult = this.manifestValidator!.validate(manifestJson);
+        const validationResult = await this.manifestValidator!.validate(manifestJson);
         if (validationResult.isFailure()) {
           span.setStatus('error', 'Validation failed');
           return Result.fail(validationResult.getError());

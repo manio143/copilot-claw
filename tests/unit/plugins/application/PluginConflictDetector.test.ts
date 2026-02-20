@@ -8,11 +8,13 @@ import { createMockLogger, createMockTracer } from '../../../helpers/mockDepende
 describe('PluginConflictDetector', () => {
   let detector: PluginConflictDetector;
   let mockLogger: ReturnType<typeof createMockLogger>;
+  let mockTracer: ReturnType<typeof createMockTracer>;
 
   beforeEach(() => {
     mockLogger = createMockLogger();
+    mockTracer = createMockTracer();
     
-    detector = new PluginConflictDetector(mockLogger);
+    detector = new PluginConflictDetector(mockLogger, mockTracer);
   });
 
   function createTestPlugin(
@@ -35,32 +37,32 @@ describe('PluginConflictDetector', () => {
   }
 
   describe('detectConflicts', () => {
-    it('should return no conflicts for unique plugins', () => {
+    it('should return no conflicts for unique plugins', async () => {
       const plugins = [
         createTestPlugin('plugin-a'),
         createTestPlugin('plugin-b'),
         createTestPlugin('plugin-c'),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
       expect(conflicts.length).toBe(0);
     });
 
-    it('should return no conflicts for empty plugin list', () => {
-      const result = detector.detectConflicts([]);
+    it('should return no conflicts for empty plugin list', async () => {
+      const result = await detector.detectConflicts([]);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
       expect(conflicts.length).toBe(0);
     });
 
-    it('should return no conflicts for single plugin', () => {
+    it('should return no conflicts for single plugin', async () => {
       const plugins = [createTestPlugin('single-plugin')];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -69,13 +71,13 @@ describe('PluginConflictDetector', () => {
   });
 
   describe('duplicate name detection', () => {
-    it('should detect duplicate plugin names', () => {
+    it('should detect duplicate plugin names', async () => {
       const plugins = [
         createTestPlugin('duplicate', '1.0.0'),
         createTestPlugin('duplicate', '2.0.0'),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -86,7 +88,7 @@ describe('PluginConflictDetector', () => {
       expect(conflicts[0].plugins.length).toBe(2);
     });
 
-    it('should detect multiple duplicate names', () => {
+    it('should detect multiple duplicate names', async () => {
       const plugins = [
         createTestPlugin('dup1', '1.0.0'),
         createTestPlugin('dup1', '2.0.0'),
@@ -94,7 +96,7 @@ describe('PluginConflictDetector', () => {
         createTestPlugin('dup2', '2.0.0'),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -102,13 +104,13 @@ describe('PluginConflictDetector', () => {
       expect(conflicts.filter(c => c.type === 'duplicate_name').length).toBeGreaterThanOrEqual(2);
     });
 
-    it('should handle case-insensitive name comparison', () => {
+    it('should handle case-insensitive name comparison', async () => {
       const plugins = [
         createTestPlugin('MyPlugin', '1.0.0'),
         createTestPlugin('myplugin', '2.0.0'),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -116,13 +118,13 @@ describe('PluginConflictDetector', () => {
       expect(conflicts[0].type).toBe('duplicate_name');
     });
 
-    it('should provide resolution suggestion for name conflicts', () => {
+    it('should provide resolution suggestion for name conflicts', async () => {
       const plugins = [
         createTestPlugin('duplicate', '1.0.0'),
         createTestPlugin('duplicate', '2.0.0'),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -132,7 +134,7 @@ describe('PluginConflictDetector', () => {
   });
 
   describe('duplicate ID detection', () => {
-    it('should detect duplicate plugin IDs', () => {
+    it('should detect duplicate plugin IDs', async () => {
       const manifest1 = PluginManifest.fromJSON({
         name: 'plugin1',
         version: '1.0.0',
@@ -148,14 +150,14 @@ describe('PluginConflictDetector', () => {
       const plugin1 = Plugin.create(id, manifest1, '/path/1', []);
       const plugin2 = Plugin.create(id, manifest2, '/path/2', []);
 
-      const result = detector.detectConflicts([plugin1, plugin2]);
+      const result = await detector.detectConflicts([plugin1, plugin2]);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
       expect(conflicts.some(c => c.type === 'duplicate_id')).toBe(true);
     });
 
-    it('should provide resolution suggestion for ID conflicts', () => {
+    it('should provide resolution suggestion for ID conflicts', async () => {
       const manifest1 = PluginManifest.fromJSON({
         name: 'plugin1',
         version: '1.0.0',
@@ -171,7 +173,7 @@ describe('PluginConflictDetector', () => {
       const plugin1 = Plugin.create(id, manifest1, '/path/1', []);
       const plugin2 = Plugin.create(id, manifest2, '/path/2', []);
 
-      const result = detector.detectConflicts([plugin1, plugin2]);
+      const result = await detector.detectConflicts([plugin1, plugin2]);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -182,7 +184,7 @@ describe('PluginConflictDetector', () => {
   });
 
   describe('tool collision detection', () => {
-    it('should detect tool name collisions', () => {
+    it('should detect tool name collisions', async () => {
       const plugins = [
         createTestPlugin('plugin-a', '1.0.0', [
           { type: 'native', name: 'shared_tool' },
@@ -192,7 +194,7 @@ describe('PluginConflictDetector', () => {
         ]),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -201,7 +203,7 @@ describe('PluginConflictDetector', () => {
       expect(toolConflict?.conflictingValue).toBe('shared_tool');
     });
 
-    it('should detect multiple tool collisions', () => {
+    it('should detect multiple tool collisions', async () => {
       const plugins = [
         createTestPlugin('plugin-a', '1.0.0', [
           { type: 'native', name: 'tool1' },
@@ -213,7 +215,7 @@ describe('PluginConflictDetector', () => {
         ]),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -221,7 +223,7 @@ describe('PluginConflictDetector', () => {
       expect(toolConflicts.length).toBe(2);
     });
 
-    it('should not report collision for unique tool names', () => {
+    it('should not report collision for unique tool names', async () => {
       const plugins = [
         createTestPlugin('plugin-a', '1.0.0', [
           { type: 'native', name: 'tool_a' },
@@ -231,14 +233,14 @@ describe('PluginConflictDetector', () => {
         ]),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
       expect(conflicts.filter(c => c.type === 'tool_collision').length).toBe(0);
     });
 
-    it('should provide namespacing suggestion for tool collisions', () => {
+    it('should provide namespacing suggestion for tool collisions', async () => {
       const plugins = [
         createTestPlugin('plugin-a', '1.0.0', [
           { type: 'native', name: 'shared_tool' },
@@ -248,7 +250,7 @@ describe('PluginConflictDetector', () => {
         ]),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -259,7 +261,7 @@ describe('PluginConflictDetector', () => {
   });
 
   describe('multiple conflict types', () => {
-    it('should detect all conflict types simultaneously', () => {
+    it('should detect all conflict types simultaneously', async () => {
       const plugins = [
         createTestPlugin('duplicate', '1.0.0', [
           { type: 'native', name: 'tool1' },
@@ -269,7 +271,7 @@ describe('PluginConflictDetector', () => {
         ]),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
 
       expect(result.isSuccess()).toBe(true);
       const conflicts = result.getValue();
@@ -282,43 +284,43 @@ describe('PluginConflictDetector', () => {
   });
 
   describe('hasConflicts', () => {
-    it('should return true when conflicts exist', () => {
+    it('should return true when conflicts exist', async () => {
       const plugins = [
         createTestPlugin('duplicate', '1.0.0'),
         createTestPlugin('duplicate', '2.0.0'),
       ];
 
-      const hasConflicts = detector.hasConflicts(plugins);
+      const hasConflicts = await detector.hasConflicts(plugins);
 
       expect(hasConflicts).toBe(true);
     });
 
-    it('should return false when no conflicts exist', () => {
+    it('should return false when no conflicts exist', async () => {
       const plugins = [
         createTestPlugin('plugin-a', '1.0.0'),
         createTestPlugin('plugin-b', '1.0.0'),
       ];
 
-      const hasConflicts = detector.hasConflicts(plugins);
+      const hasConflicts = await detector.hasConflicts(plugins);
 
       expect(hasConflicts).toBe(false);
     });
   });
 
   describe('getConflictSummary', () => {
-    it('should generate summary for no conflicts', () => {
+    it('should generate summary for no conflicts', async () => {
       const summary = detector.getConflictSummary([]);
 
       expect(summary).toContain('No conflicts');
     });
 
-    it('should generate summary for conflicts', () => {
+    it('should generate summary for conflicts', async () => {
       const plugins = [
         createTestPlugin('duplicate', '1.0.0'),
         createTestPlugin('duplicate', '2.0.0'),
       ];
 
-      const result = detector.detectConflicts(plugins);
+      const result = await detector.detectConflicts(plugins);
       const conflicts = result.getValue();
       const summary = detector.getConflictSummary(conflicts);
 
@@ -329,7 +331,7 @@ describe('PluginConflictDetector', () => {
   });
 
   describe('logging and tracing', () => {
-    it('should log conflicts when detected', () => {
+    it('should log conflicts when detected', async () => {
       const plugins = [
         createTestPlugin('duplicate', '1.0.0'),
         createTestPlugin('duplicate', '2.0.0'),

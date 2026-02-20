@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import { Container, Tokens } from '../../../src/composition/Container';
 import { registerMCP } from '../../../src/composition/registerMCP';
-import { registerCore } from '../../../src/composition/registerCore';
+import { registerCore, registerCoreWithTracing } from '../../../src/composition/registerCore';
 import { registerTracing } from '../../../src/composition/registerTracing';
 import { IMCPManager } from '../../../src/mcp/domain/IMCPManager';
 import { IMCPToolRegistry } from '../../../src/mcp/domain/IMCPToolRegistry';
@@ -21,6 +21,7 @@ describe('registerMCP', () => {
     // Register core services (required dependencies)
     registerCore();
     registerTracing();
+    registerCoreWithTracing();
     
     // Register platform paths
     const platform = new Platform();

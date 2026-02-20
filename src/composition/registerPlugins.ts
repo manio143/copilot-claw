@@ -39,7 +39,7 @@ export function registerPlugins(): void {
   // PluginManifestValidator - validates skill.json with Zod
   Container.registerInstance(
     Tokens.IPluginManifestValidator,
-    new PluginManifestValidator()
+    new PluginManifestValidator(logger, tracer)
   );
 
   // SkillMdParser - parses SKILL.md files
@@ -48,10 +48,10 @@ export function registerPlugins(): void {
     new SkillMdParser(logger, tracer)
   );
 
-  // PluginConflictDetector - detects plugin conflicts (synchronous, no tracing)
+  // PluginConflictDetector - detects plugin conflicts
   Container.registerInstance(
     Tokens.IPluginConflictDetector,
-    new PluginConflictDetector(logger)
+    new PluginConflictDetector(logger, tracer)
   );
 
   // Register IPluginRepository → FileSystemPluginRepository (Phase 0)

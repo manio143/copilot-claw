@@ -2,6 +2,7 @@ import { Plugin } from '../domain/entities/Plugin';
 import { Result } from '../../core/types/Result';
 import { PluginError } from '../../core/errors/PluginError';
 import { ILogger } from '../../core/interfaces/ILogger';
+import { ITracer } from '../../core/interfaces/ITracer';
 
 /**
  * Plugin conflict types
@@ -33,9 +34,9 @@ export interface IPluginConflictDetector {
    * Detect conflicts between plugins
    * 
    * @param plugins - Array of plugins to check for conflicts
-   * @returns Result containing array of conflicts (empty if no conflicts)
+   * @returns Promise resolving to Result containing array of conflicts (empty if no conflicts)
    */
-  detectConflicts(plugins: Plugin[]): Result<PluginConflict[], PluginError>;
+  detectConflicts(plugins: Plugin[]): Promise<Result<PluginConflict[], PluginError>>;
 }
 
 /**
@@ -47,7 +48,7 @@ export interface IPluginConflictDetector {
  * @example
  * ```typescript
  * const detector = new PluginConflictDetector(logger, tracer);
- * const result = detector.detectConflicts(plugins);
+ * const result = await detector.detectConflicts(plugins);
  * 
  * if (result.isSuccess()) {
  *   const conflicts = result.getValue();
@@ -59,59 +60,78 @@ export interface IPluginConflictDetector {
  */
 export class PluginConflictDetector implements IPluginConflictDetector {
   constructor(
-    private readonly logger: ILogger
+    private readonly logger: ILogger,
+    private readonly tracer: ITracer
   ) {}
 
   /**
-   * Detect conflicts between plugins (synchronous)
+   * Detect conflicts between plugins
    * 
-   * Note: This is a synchronous method for fast conflict detection.
-   * Tracing is skipped to maintain synchronous behavior.
+   * @param plugins - Array of plugins to check for conflicts
+   * @returns Promise resolving to Result containing array of conflicts (empty if no conflicts)
    */
-  detectConflicts(plugins: Plugin[]): Result<PluginConflict[], PluginError> {
-    try {
-      this.logger.debug('Detecting plugin conflicts', { pluginCount: plugins.length });
+  async detectConflicts(plugins: Plugin[]): Promise<Result<PluginConflict[], PluginError>> {
+    return await this.tracer.span('PluginConflictDetector.detectConflicts', async (span) => {
+      span.setAttribute('plugin.conflicts.checked', plugins.length);
 
-      const conflicts: PluginConflict[] = [];
+      try {
+        this.logger.debug('Detecting plugin conflicts', { pluginCount: plugins.length });
 
-      // 1. Detect duplicate names
-      const nameConflicts = this.detectDuplicateNames(plugins);
-      conflicts.push(...nameConflicts);
+        const conflicts: PluginConflict[] = [];
 
-      // 2. Detect duplicate IDs
-      const idConflicts = this.detectDuplicateIds(plugins);
-      conflicts.push(...idConflicts);
+        // 1. Detect duplicate names
+        const nameConflicts = this.detectDuplicateNames(plugins);
+        conflicts.push(...nameConflicts);
 
-      // 3. Detect tool name collisions
-      const toolConflicts = this.detectToolCollisions(plugins);
-      conflicts.push(...toolConflicts);
+        // 2. Detect duplicate IDs
+        const idConflicts = this.detectDuplicateIds(plugins);
+        conflicts.push(...idConflicts);
 
-      if (conflicts.length > 0) {
-        this.logger.warn('Plugin conflicts detected', {
-          conflictCount: conflicts.length,
-          conflicts: conflicts.map(c => ({
-            type: c.type,
-            value: c.conflictingValue,
-            plugins: c.plugins,
-          })),
-        });
-      } else {
-        this.logger.debug('No plugin conflicts detected');
+        // 3. Detect tool name collisions
+        const toolConflicts = this.detectToolCollisions(plugins);
+        conflicts.push(...toolConflicts);
+
+        span.setAttribute('plugin.conflicts.found', conflicts.length);
+        span.setAttribute('plugin.conflicts.duplicate_names', nameConflicts.length);
+        span.setAttribute('plugin.conflicts.duplicate_ids', idConflicts.length);
+        span.setAttribute('plugin.conflicts.tool_collisions', toolConflicts.length);
+
+        if (conflicts.length > 0) {
+          span.addEvent('plugin.conflicts.detected', {
+            conflictCount: conflicts.length,
+            types: conflicts.map(c => c.type).join(', ')
+          });
+
+          this.logger.warn('Plugin conflicts detected', {
+            conflictCount: conflicts.length,
+            conflicts: conflicts.map(c => ({
+              type: c.type,
+              value: c.conflictingValue,
+              plugins: c.plugins,
+            })),
+          });
+        } else {
+          this.logger.debug('No plugin conflicts detected');
+        }
+
+        span.setStatus('ok');
+        return Result.ok(conflicts);
+      } catch (error) {
+        const err = error as Error;
+        span.setAttribute('plugin.conflicts.error', err.message);
+        span.setStatus('error', err.message);
+
+        this.logger.error('Failed to detect plugin conflicts', err);
+
+        return Result.fail(
+          new PluginError(
+            'CONFLICT_DETECTION_FAILED',
+            `Failed to detect plugin conflicts: ${err.message}`,
+            { error: err.message }
+          )
+        );
       }
-
-      return Result.ok(conflicts);
-    } catch (error) {
-      const err = error as Error;
-      this.logger.error('Failed to detect plugin conflicts', err);
-
-      return Result.fail(
-        new PluginError(
-          'CONFLICT_DETECTION_FAILED',
-          `Failed to detect plugin conflicts: ${err.message}`,
-          { error: err.message }
-        )
-      );
-    }
+    });
   }
 
   /**
@@ -219,10 +239,10 @@ export class PluginConflictDetector implements IPluginConflictDetector {
    * Check if conflicts exist (convenience method)
    * 
    * @param plugins - Array of plugins to check
-   * @returns True if any conflicts detected
+   * @returns Promise resolving to true if any conflicts detected
    */
-  hasConflicts(plugins: Plugin[]): boolean {
-    const result = this.detectConflicts(plugins);
+  async hasConflicts(plugins: Plugin[]): Promise<boolean> {
+    const result = await this.detectConflicts(plugins);
     return result.isSuccess() && result.getValue().length > 0;
   }
 

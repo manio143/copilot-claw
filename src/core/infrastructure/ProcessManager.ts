@@ -1,6 +1,8 @@
 import { spawn, ChildProcess } from 'child_process';
 import { IProcessManager, SpawnOptions } from '../interfaces/IProcessManager';
 import { IPlatform } from '../interfaces/IPlatform';
+import { ILogger } from '../interfaces/ILogger';
+import { ITracer } from '../interfaces/ITracer';
 
 /**
  * Cross-platform process manager implementation
@@ -11,7 +13,9 @@ import { IPlatform } from '../interfaces/IPlatform';
  * @example
  * ```typescript
  * const platform = new Platform();
- * const processManager = new ProcessManager(platform);
+ * const logger = new ConsoleLogger();
+ * const tracer = new Tracer();
+ * const processManager = new ProcessManager(platform, logger, tracer);
  * 
  * // Spawn a process
  * const child = processManager.spawn('node', ['--version']);
@@ -25,8 +29,14 @@ export class ProcessManager implements IProcessManager {
    * Create a new ProcessManager instance
    * 
    * @param platform - Platform detection instance
+   * @param logger - Logger instance
+   * @param tracer - Tracer instance
    */
-  constructor(private readonly platform: IPlatform) {}
+  constructor(
+    private readonly platform: IPlatform,
+    private readonly logger: ILogger,
+    private readonly tracer: ITracer
+  ) {}
 
   /**
    * Spawn a child process with platform-appropriate options
@@ -38,32 +48,56 @@ export class ProcessManager implements IProcessManager {
    * @param command - Command to execute
    * @param args - Command arguments
    * @param options - Spawn options
-   * @returns ChildProcess instance
+   * @returns Promise resolving to ChildProcess instance
    * @throws Error if spawn fails
    */
-  spawn(command: string, args: string[] = [], options: SpawnOptions = {}): ChildProcess {
-    try {
-      // Platform-specific defaults
-      const spawnOptions: SpawnOptions = {
-        stdio: 'pipe',
-        windowsHide: true,
-        ...options,
-      };
+  async spawn(command: string, args: string[] = [], options: SpawnOptions = {}): Promise<ChildProcess> {
+    return await this.tracer.span('ProcessManager.spawn', async (span) => {
+      span.setAttribute('process.command', command);
+      span.setAttribute('process.args', JSON.stringify(args));
+      span.setAttribute('process.platform', process.platform);
 
-      // On Windows, use shell by default for .bat, .cmd, etc.
-      if (this.platform.isWindows() && options.shell === undefined) {
-        spawnOptions.shell = true;
+      this.logger.debug('Spawning process', {
+        command,
+        args,
+        platform: process.platform
+      });
+
+      try {
+        // Platform-specific defaults
+        const spawnOptions: SpawnOptions = {
+          stdio: 'pipe',
+          windowsHide: true,
+          ...options,
+        };
+
+        // On Windows, use shell by default for .bat, .cmd, etc.
+        if (this.platform.isWindows() && options.shell === undefined) {
+          spawnOptions.shell = true;
+        }
+
+        const child = spawn(command, args, spawnOptions);
+
+        span.setAttribute('process.pid', child.pid || 0);
+        span.setStatus('ok');
+
+        this.logger.info('Process spawned successfully', {
+          command,
+          pid: child.pid,
+          args
+        });
+
+        return child;
+      } catch (error) {
+        const err = error as Error;
+        span.setAttribute('process.spawn.error', err.message);
+        span.setStatus('error', err.message);
+
+        this.logger.error('Process spawn failed', err, { command, args });
+
+        throw new Error(`Process spawn failed: ${err.message}`);
       }
-
-      const child = spawn(command, args, spawnOptions);
-
-      return child;
-    } catch (error) {
-      if (error instanceof Error) {
-        throw new Error(`Process spawn failed: ${error.message}`);
-      }
-      throw error;
-    }
+    });
   }
 
   /**
@@ -77,29 +111,50 @@ export class ProcessManager implements IProcessManager {
    * @throws Error if kill fails
    */
   async kill(pid: number): Promise<void> {
-    if (!this.isValidPid(pid)) {
-      throw new Error(`Invalid PID: ${pid}`);
-    }
+    return await this.tracer.span('ProcessManager.kill', async (span) => {
+      span.setAttribute('process.pid', pid);
+      span.setAttribute('process.signal', 'SIGKILL');
+      span.setAttribute('process.platform', process.platform);
 
-    try {
-      if (this.platform.isWindows()) {
-        // Windows: Use taskkill to force kill process tree
-        await this.execTaskKill(pid, true);
-      } else {
-        // Unix: Send SIGKILL
-        process.kill(pid, 'SIGKILL');
+      if (!this.isValidPid(pid)) {
+        const error = new Error(`Invalid PID: ${pid}`);
+        span.setAttribute('process.kill.error', error.message);
+        span.setStatus('error', error.message);
+        this.logger.error('Invalid PID for kill operation', error, { pid });
+        throw error;
       }
-    } catch (error) {
-      // If process doesn't exist (ESRCH), that's okay - already dead
-      if (error instanceof Error && error.message.includes('ESRCH')) {
-        return;
+
+      this.logger.debug('Killing process (force)', { pid, platform: process.platform });
+
+      try {
+        if (this.platform.isWindows()) {
+          // Windows: Use taskkill to force kill process tree
+          await this.execTaskKill(pid, true);
+        } else {
+          // Unix: Send SIGKILL
+          process.kill(pid, 'SIGKILL');
+        }
+
+        span.setStatus('ok');
+        this.logger.info('Process killed successfully', { pid });
+      } catch (error) {
+        // If process doesn't exist (ESRCH), that's okay - already dead
+        if (error instanceof Error && error.message.includes('ESRCH')) {
+          span.addEvent('process.already_dead', { pid });
+          this.logger.debug('Process already dead', { pid });
+          span.setStatus('ok');
+          return;
+        }
+
+        const err = error as Error;
+        span.setAttribute('process.kill.error', err.message);
+        span.setStatus('error', err.message);
+
+        this.logger.error('Failed to kill process', err, { pid });
+
+        throw new Error(`Failed to kill process ${pid}: ${err.message}`);
       }
-      
-      if (error instanceof Error) {
-        throw new Error(`Failed to kill process ${pid}: ${error.message}`);
-      }
-      throw error;
-    }
+    });
   }
 
   /**
@@ -116,48 +171,87 @@ export class ProcessManager implements IProcessManager {
    * @throws Error if process doesn't exist or kill fails
    */
   async killGracefully(pid: number, timeoutMs: number = 5000): Promise<void> {
-    if (!this.isValidPid(pid)) {
-      throw new Error(`Invalid PID: ${pid}`);
-    }
+    return await this.tracer.span('ProcessManager.killGracefully', async (span) => {
+      span.setAttribute('process.pid', pid);
+      span.setAttribute('process.timeout_ms', timeoutMs);
+      span.setAttribute('process.platform', process.platform);
 
-    try {
-      // Step 1: Try graceful shutdown
-      if (this.platform.isWindows()) {
-        // Windows: taskkill without /F (sends WM_CLOSE)
-        try {
-          await this.execTaskKill(pid, false);
-        } catch (error) {
-          // Process might not exist, that's okay
-          if (!this.processExists(pid)) {
-            return;
+      if (!this.isValidPid(pid)) {
+        const error = new Error(`Invalid PID: ${pid}`);
+        span.setAttribute('process.kill.error', error.message);
+        span.setStatus('error', error.message);
+        this.logger.error('Invalid PID for graceful kill', error, { pid });
+        throw error;
+      }
+
+      this.logger.debug('Killing process gracefully', { pid, timeoutMs, platform: process.platform });
+
+      try {
+        // Step 1: Try graceful shutdown
+        if (this.platform.isWindows()) {
+          // Windows: taskkill without /F (sends WM_CLOSE)
+          try {
+            await this.execTaskKill(pid, false);
+            span.addEvent('process.graceful_signal_sent', { signal: 'WM_CLOSE' });
+          } catch (error) {
+            // Process might not exist, that's okay
+            if (!this.processExists(pid)) {
+              span.addEvent('process.already_dead', { pid });
+              this.logger.debug('Process already dead before graceful kill', { pid });
+              span.setStatus('ok');
+              return;
+            }
+          }
+        } else {
+          // Unix: Send SIGTERM
+          try {
+            process.kill(pid, 'SIGTERM');
+            span.addEvent('process.graceful_signal_sent', { signal: 'SIGTERM' });
+            this.logger.debug('Sent SIGTERM to process', { pid });
+          } catch (error) {
+            // Process might not exist, that's okay
+            if (!this.processExists(pid)) {
+              span.addEvent('process.already_dead', { pid });
+              this.logger.debug('Process already dead before SIGTERM', { pid });
+              span.setStatus('ok');
+              return;
+            }
+            throw error;
           }
         }
-      } else {
-        // Unix: Send SIGTERM
-        try {
-          process.kill(pid, 'SIGTERM');
-        } catch (error) {
-          // Process might not exist, that's okay
-          if (!this.processExists(pid)) {
-            return;
-          }
-          throw error;
+
+        // Step 2: Wait for process to exit
+        const exited = await this.waitForExit(pid, timeoutMs);
+
+        if (exited) {
+          span.setAttribute('process.kill.graceful', true);
+          span.setStatus('ok');
+          this.logger.info('Process exited gracefully', { pid, timeoutMs });
+          return;
         }
-      }
 
-      // Step 2: Wait for process to exit
-      const exited = await this.waitForExit(pid, timeoutMs);
+        // Step 3: Force kill if still running
+        if (this.processExists(pid)) {
+          span.addEvent('process.graceful_timeout', { timeoutMs });
+          this.logger.warn('Process did not exit gracefully, forcing kill', { pid, timeoutMs });
+          span.setAttribute('process.kill.graceful', false);
+          await this.kill(pid);
+        } else {
+          span.setAttribute('process.kill.graceful', true);
+          span.setStatus('ok');
+        }
 
-      // Step 3: Force kill if still running
-      if (!exited && this.processExists(pid)) {
-        await this.kill(pid);
+        this.logger.info('Process killed', { pid, graceful: exited });
+      } catch (error) {
+        const err = error as Error;
+        span.setAttribute('process.kill.error', err.message);
+        span.setStatus('error', err.message);
+
+        this.logger.error('Failed to kill process gracefully', err, { pid, timeoutMs });
+
+        throw new Error(`Failed to kill process ${pid} gracefully: ${err.message}`);
       }
-    } catch (error) {
-      if (error instanceof Error) {
-        throw new Error(`Failed to kill process ${pid} gracefully: ${error.message}`);
-      }
-      throw error;
-    }
+    });
   }
 
   /**

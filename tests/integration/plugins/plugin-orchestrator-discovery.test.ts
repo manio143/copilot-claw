@@ -90,9 +90,9 @@ describe('PluginOrchestrator Discovery Integration', () => {
       mockLogger,
       mockTracer
     );
-    const manifestValidator = new PluginManifestValidator();
+    const manifestValidator = new PluginManifestValidator(mockLogger, mockTracer);
     const skillMdParser = new SkillMdParser(mockLogger, mockTracer);
-    const conflictDetector = new PluginConflictDetector(mockLogger);
+    const conflictDetector = new PluginConflictDetector(mockLogger, mockTracer);
 
     // Create handlers
     const loadHandler = new LoadPluginHandler(
@@ -205,9 +205,9 @@ describe('PluginOrchestrator Discovery Integration', () => {
         mockLogger,
         mockTracer
       );
-      const manifestValidator = new PluginManifestValidator();
+      const manifestValidator = new PluginManifestValidator(mockLogger, mockTracer);
       const skillMdParser = new SkillMdParser(mockLogger, mockTracer);
-      const conflictDetector = new PluginConflictDetector(mockLogger);
+      const conflictDetector = new PluginConflictDetector(mockLogger, mockTracer);
 
       const loadHandler = new LoadPluginHandler(
         repository,

@@ -3,7 +3,7 @@
  */
 
 import { Container, Tokens } from './Container';
-import { registerCore } from './registerCore';
+import { registerCore, registerCoreWithTracing } from './registerCore';
 import { registerTracing } from './registerTracing';
 import { registerPlugins } from './registerPlugins';
 import { registerAgent } from './registerAgent';
@@ -98,6 +98,10 @@ export async function bootstrap(options?: BootstrapConfig): Promise<void> {
   // 2. Register tracing
   registerTracing();
   logger.info('Tracing system initialized');
+
+  // 2b. Register core services that depend on tracing (ProcessManager, CopilotCLI)
+  registerCoreWithTracing();
+  logger.info('Core services with tracing initialized');
 
   // 3. Register slices
   registerPlugins();

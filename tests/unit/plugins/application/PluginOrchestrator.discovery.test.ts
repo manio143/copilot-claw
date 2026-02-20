@@ -66,11 +66,11 @@ describe('PluginOrchestrator - Discovery Integration', () => {
   beforeEach(() => {
     mockRepository = createMockRepository();
     mockDiscoveryService = createMockDiscoveryService();
-    mockManifestValidator = new PluginManifestValidator();
-    mockSkillMdParser = createMockSkillMdParser();
-    mockConflictDetector = createMockConflictDetector();
     mockLogger = createMockLogger();
     mockTracer = createMockTracer();
+    mockManifestValidator = new PluginManifestValidator(mockLogger, mockTracer);
+    mockSkillMdParser = createMockSkillMdParser();
+    mockConflictDetector = createMockConflictDetector();
     mockEventBus = createMockEventBus();
 
     // Create handlers
@@ -116,7 +116,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
         .mockResolvedValueOnce('{"name":"plugin2","version":"1.0.0","type":"skill"}');
 
       // Mock conflict detector to return no conflicts
-      mockConflictDetector.detectConflicts.mockReturnValue(Result.ok([]));
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
 
       const result = await orchestrator.discoverAndLoadAll();
 
@@ -145,7 +145,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
         .mockRejectedValueOnce(new Error('File not found'));
 
       // Mock conflict detector to return no conflicts
-      mockConflictDetector.detectConflicts.mockReturnValue(Result.ok([]));
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
 
       const result = await orchestrator.discoverAndLoadAll();
 
@@ -164,7 +164,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
       jest.spyOn(fs, 'readFile').mockResolvedValue('{"name":"plugin1","version":"1.0.0","type":"skill"}');
 
       // Mock conflicts detected
-      mockConflictDetector.detectConflicts.mockReturnValue(
+      mockConflictDetector.detectConflicts.mockResolvedValue(
         Result.ok([
           {
             type: 'duplicate_name',
@@ -189,7 +189,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
       const fs = require('fs/promises');
       jest.spyOn(fs, 'readFile').mockResolvedValue('{"name":"plugin","version":"1.0.0","type":"skill"}');
 
-      mockConflictDetector.detectConflicts.mockReturnValue(Result.ok([]));
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
 
       await orchestrator.discoverAndLoadAll();
 
@@ -237,7 +237,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
         .mockResolvedValueOnce('{"name":"plugin1","version":"1.0.0","type":"skill"}')
         .mockResolvedValueOnce('{"name":"plugin2","version":"1.0.0","type":"skill"}');
 
-      mockConflictDetector.detectConflicts.mockReturnValue(Result.ok([]));
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
 
       await orchestrator.discoverAndLoadAll();
 
@@ -256,7 +256,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
       const fs = require('fs/promises');
       jest.spyOn(fs, 'readFile').mockResolvedValue('{"name":"my-plugin","version":"1.0.0","type":"skill"}');
 
-      mockConflictDetector.detectConflicts.mockReturnValue(Result.ok([]));
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
 
       await orchestrator.discoverAndLoadAll();
 
@@ -281,7 +281,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
       // Invalid manifest: missing name
       jest.spyOn(fs, 'readFile').mockResolvedValue('{"version":"1.0.0","type":"skill"}');
 
-      mockConflictDetector.detectConflicts.mockReturnValue(Result.ok([]));
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
 
       const result = await orchestrator.discoverAndLoadAll();
 
@@ -315,7 +315,7 @@ describe('PluginOrchestrator - Discovery Integration', () => {
         })
       );
 
-      mockConflictDetector.detectConflicts.mockReturnValue(Result.ok([]));
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
 
       await orchestrator.discoverAndLoadAll();
 

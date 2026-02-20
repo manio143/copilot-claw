@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { Result } from '../../core/types/Result';
 import { ValidationError } from '../../core/errors/ValidationError';
+import { ILogger } from '../../core/interfaces/ILogger';
+import { ITracer } from '../../core/interfaces/ITracer';
 
 /**
  * Zod schema for plugin manifest validation
@@ -84,7 +86,7 @@ export type PluginManifestSchemaType = z.infer<typeof PluginManifestSchema>;
  * 
  * @example
  * ```typescript
- * const validator = new PluginManifestValidator();
+ * const validator = new PluginManifestValidator(logger, tracer);
  * const result = validator.validate(manifestData);
  * 
  * if (result.isSuccess()) {
@@ -96,54 +98,88 @@ export type PluginManifestSchemaType = z.infer<typeof PluginManifestSchema>;
  * ```
  */
 export class PluginManifestValidator {
+  constructor(
+    private readonly logger: ILogger,
+    private readonly tracer: ITracer
+  ) {}
+
   /**
    * Validate manifest data against schema
    * 
    * @param manifest - Raw manifest data from skill.json
    * @returns Result containing validated manifest or validation error
    */
-  validate(manifest: unknown): Result<PluginManifestSchemaType, ValidationError> {
-    try {
-      // Parse and validate
-      const result = PluginManifestSchema.safeParse(manifest);
+  async validate(manifest: unknown): Promise<Result<PluginManifestSchemaType, ValidationError>> {
+    return await this.tracer.span('PluginManifestValidator.validate', async (span) => {
+      span.setAttribute('plugin.manifest.validation', 'starting');
 
-      if (!result.success) {
-        const errors = result.error.errors.map(err => ({
-          path: err.path.join('.'),
-          message: err.message,
-          code: err.code,
-        }));
+      try {
+        // Parse and validate
+        const result = PluginManifestSchema.safeParse(manifest);
+
+        if (!result.success) {
+          const errors = result.error.errors.map(err => ({
+            path: err.path.join('.'),
+            message: err.message,
+            code: err.code,
+          }));
+
+          span.setAttribute('plugin.manifest.valid', false);
+          span.setAttribute('plugin.manifest.error.count', errors.length);
+          span.setStatus('error', 'Validation failed');
+
+          this.logger.warn('Plugin manifest validation failed', {
+            errorCount: errors.length,
+            errors
+          });
+
+          return Result.fail(
+            new ValidationError(
+              'INVALID_PLUGIN_MANIFEST',
+              'Plugin manifest validation failed',
+              { errors }
+            )
+          );
+        }
+
+        span.setAttribute('plugin.manifest.valid', true);
+        span.setAttribute('plugin.manifest.name', result.data.name);
+        span.setAttribute('plugin.manifest.version', result.data.version);
+        span.setAttribute('plugin.manifest.type', result.data.type || 'skill');
+        span.setStatus('ok');
+
+        this.logger.debug('Plugin manifest validated successfully', {
+          name: result.data.name,
+          version: result.data.version
+        });
+
+        return Result.ok(result.data);
+      } catch (error) {
+        const err = error as Error;
+        span.setAttribute('plugin.manifest.error', err.message);
+        span.setStatus('error', err.message);
+
+        this.logger.error('Unexpected error during manifest validation', err);
 
         return Result.fail(
           new ValidationError(
-            'INVALID_PLUGIN_MANIFEST',
-            'Plugin manifest validation failed',
-            { errors }
+            'MANIFEST_VALIDATION_ERROR',
+            `Unexpected error during manifest validation: ${err.message}`,
+            { error: err.message }
           )
         );
       }
-
-      return Result.ok(result.data);
-    } catch (error) {
-      const err = error as Error;
-      return Result.fail(
-        new ValidationError(
-          'MANIFEST_VALIDATION_ERROR',
-          `Unexpected error during manifest validation: ${err.message}`,
-          { error: err.message }
-        )
-      );
-    }
+    });
   }
 
   /**
    * Check if manifest is valid (boolean convenience method)
    * 
    * @param manifest - Raw manifest data
-   * @returns True if manifest is valid
+   * @returns Promise resolving to true if manifest is valid
    */
-  isValid(manifest: unknown): boolean {
-    const result = this.validate(manifest);
+  async isValid(manifest: unknown): Promise<boolean> {
+    const result = await this.validate(manifest);
     return result.isSuccess();
   }
 
@@ -151,11 +187,11 @@ export class PluginManifestValidator {
    * Validate and throw on failure (for use in contexts where exceptions are expected)
    * 
    * @param manifest - Raw manifest data
-   * @returns Validated manifest
+   * @returns Promise resolving to validated manifest
    * @throws ValidationError if validation fails
    */
-  validateOrThrow(manifest: unknown): PluginManifestSchemaType {
-    const result = this.validate(manifest);
+  async validateOrThrow(manifest: unknown): Promise<PluginManifestSchemaType> {
+    const result = await this.validate(manifest);
     
     if (result.isFailure()) {
       throw result.getError();

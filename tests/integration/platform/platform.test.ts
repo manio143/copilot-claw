@@ -14,6 +14,8 @@ import { Platform } from '../../../src/core/infrastructure/Platform';
 import { PlatformPaths } from '../../../src/core/infrastructure/PlatformPaths';
 import { ProcessManager } from '../../../src/core/infrastructure/ProcessManager';
 import { CopilotCLI } from '../../../src/core/infrastructure/CopilotCLI';
+import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
+import { createMockTracer } from '../../helpers/mockDependencies';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';
@@ -131,14 +133,18 @@ describe('Platform Abstraction Layer Integration Tests', () => {
 
   describe('ProcessManager Integration', () => {
     let processManager: ProcessManager;
+    let logger: ConsoleLogger;
+    let mockTracer: ReturnType<typeof createMockTracer>;
 
     beforeEach(() => {
-      processManager = new ProcessManager(platform);
+      logger = new ConsoleLogger(LogLevel.ERROR);
+      mockTracer = createMockTracer();
+      processManager = new ProcessManager(platform, logger, mockTracer);
     });
 
     it('should spawn and kill a real process', async () => {
       // Spawn a long-running process
-      const child = processManager.spawn('node', ['-e', 'setInterval(() => {}, 1000)']);
+      const child = await processManager.spawn('node', ['-e', 'setInterval(() => {}, 1000)']);
       const pid = child.pid!;
       
       expect(pid).toBeGreaterThan(0);
@@ -156,24 +162,26 @@ describe('Platform Abstraction Layer Integration Tests', () => {
       expect(() => process.kill(pid, 0)).toThrow();
     });
 
-    it('should capture output from spawned process', (done) => {
-      const child = processManager.spawn('node', ['--version']);
+    it('should capture output from spawned process', async () => {
+      const child = await processManager.spawn('node', ['--version']);
       
       let output = '';
       child.stdout?.on('data', (data) => {
         output += data.toString();
       });
 
-      child.on('exit', (code) => {
-        expect(code).toBe(0);
-        expect(output).toContain('v');
-        expect(output.trim().length).toBeGreaterThan(0);
-        done();
+      await new Promise<void>((resolve) => {
+        child.on('exit', (code: number | null) => {
+          expect(code).toBe(0);
+          expect(output).toContain('v');
+          expect(output.trim().length).toBeGreaterThan(0);
+          resolve();
+        });
       });
     });
 
     it('should handle process lifecycle gracefully', async () => {
-      const child = processManager.spawn('node', ['-e', 'setTimeout(() => {}, 2000)']);
+      const child = await processManager.spawn('node', ['-e', 'setTimeout(() => {}, 2000)']);
       const pid = child.pid!;
       
       // Kill gracefully
@@ -259,8 +267,10 @@ describe('Platform Abstraction Layer Integration Tests', () => {
       expect(fs.existsSync(platformPaths.getLogsDir())).toBe(true);
       
       // Step 4: Process management works
-      const processManager = new ProcessManager(platform);
-      const child = processManager.spawn('node', ['--version']);
+      const logger = new ConsoleLogger(LogLevel.ERROR);
+      const mockTracer = createMockTracer();
+      const processManager = new ProcessManager(platform, logger, mockTracer);
+      const child = await processManager.spawn('node', ['--version']);
       expect(child.pid).toBeGreaterThan(0);
       child.kill();
       

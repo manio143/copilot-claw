@@ -1,20 +1,26 @@
 import { PluginManifestValidator } from '../../../../src/plugins/domain/PluginManifestSchema';
+import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
+import { createMockTracer } from '../../../helpers/mockDependencies';
 
 describe('PluginManifestValidator', () => {
   let validator: PluginManifestValidator;
+  let logger: ConsoleLogger;
+  let mockTracer: ReturnType<typeof createMockTracer>;
 
   beforeEach(() => {
-    validator = new PluginManifestValidator();
+    logger = new ConsoleLogger(LogLevel.ERROR);
+    mockTracer = createMockTracer();
+    validator = new PluginManifestValidator(logger, mockTracer);
   });
 
   describe('validate', () => {
-    it('should validate a valid minimal manifest', () => {
+    it('should validate a valid minimal manifest', async () => {
       const manifest = {
         name: 'test-plugin',
         version: '1.0.0',
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isSuccess()).toBe(true);
       const validated = result.getValue();
@@ -22,7 +28,7 @@ describe('PluginManifestValidator', () => {
       expect(validated.version).toBe('1.0.0');
     });
 
-    it('should validate a complete manifest', () => {
+    it('should validate a complete manifest', async () => {
       const manifest = {
         name: 'complete-plugin',
         version: '2.1.3',
@@ -59,7 +65,7 @@ describe('PluginManifestValidator', () => {
         },
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isSuccess()).toBe(true);
       const validated = result.getValue();
@@ -68,12 +74,12 @@ describe('PluginManifestValidator', () => {
       expect(validated.mcpServers).toHaveLength(1);
     });
 
-    it('should fail when name is missing', () => {
+    it('should fail when name is missing', async () => {
       const manifest = {
         version: '1.0.0',
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
       const error = result.getError();
@@ -81,13 +87,13 @@ describe('PluginManifestValidator', () => {
       expect(error.message).toContain('validation failed');
     });
 
-    it('should fail when name is empty', () => {
+    it('should fail when name is empty', async () => {
       const manifest = {
         name: '',
         version: '1.0.0',
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
       const error = result.getError();
@@ -101,17 +107,17 @@ describe('PluginManifestValidator', () => {
       );
     });
 
-    it('should fail when version is missing', () => {
+    it('should fail when version is missing', async () => {
       const manifest = {
         name: 'test',
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
     });
 
-    it('should fail when version format is invalid', () => {
+    it('should fail when version format is invalid', async () => {
       const invalidVersions = [
         '1.0',       // Missing patch version
         '1',         // Missing minor and patch
@@ -126,7 +132,7 @@ describe('PluginManifestValidator', () => {
           version,
         };
 
-        const result = validator.validate(manifest);
+        const result = await validator.validate(manifest);
 
         expect(result.isFailure()).toBe(true);
         const error = result.getError();
@@ -140,14 +146,14 @@ describe('PluginManifestValidator', () => {
       }
     });
 
-    it('should fail when type is invalid', () => {
+    it('should fail when type is invalid', async () => {
       const manifest = {
         name: 'test',
         version: '1.0.0',
         type: 'invalid-type',
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
       const error = result.getError();
@@ -160,7 +166,7 @@ describe('PluginManifestValidator', () => {
       );
     });
 
-    it('should accept valid plugin types', () => {
+    it('should accept valid plugin types', async () => {
       const types = ['skill', 'native', 'mcp', 'hybrid'];
 
       for (const type of types) {
@@ -170,13 +176,13 @@ describe('PluginManifestValidator', () => {
           type,
         };
 
-        const result = validator.validate(manifest);
+        const result = await validator.validate(manifest);
 
         expect(result.isSuccess()).toBe(true);
       }
     });
 
-    it('should fail when tool type is invalid', () => {
+    it('should fail when tool type is invalid', async () => {
       const manifest = {
         name: 'test',
         version: '1.0.0',
@@ -188,7 +194,7 @@ describe('PluginManifestValidator', () => {
         ],
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
       const error = result.getError();
@@ -201,7 +207,7 @@ describe('PluginManifestValidator', () => {
       );
     });
 
-    it('should fail when tool name is missing', () => {
+    it('should fail when tool name is missing', async () => {
       const manifest = {
         name: 'test',
         version: '1.0.0',
@@ -212,12 +218,12 @@ describe('PluginManifestValidator', () => {
         ],
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
     });
 
-    it('should fail when MCP transport is invalid', () => {
+    it('should fail when MCP transport is invalid', async () => {
       const manifest = {
         name: 'test',
         version: '1.0.0',
@@ -229,12 +235,12 @@ describe('PluginManifestValidator', () => {
         ],
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
     });
 
-    it('should allow extra fields (forward compatibility)', () => {
+    it('should allow extra fields (forward compatibility)', async () => {
       const manifest = {
         name: 'test',
         version: '1.0.0',
@@ -242,21 +248,21 @@ describe('PluginManifestValidator', () => {
         anotherField: { nested: 'data' },
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       // Zod's .passthrough() mode allows extra fields
       // If using .strict(), this would fail
       expect(result.isSuccess()).toBe(true);
     });
 
-    it('should provide clear error messages', () => {
+    it('should provide clear error messages', async () => {
       const manifest = {
         name: '',
         version: 'invalid',
         type: 'wrong',
       };
 
-      const result = validator.validate(manifest);
+      const result = await validator.validate(manifest);
 
       expect(result.isFailure()).toBe(true);
       const error = result.getError();
@@ -273,69 +279,69 @@ describe('PluginManifestValidator', () => {
   });
 
   describe('isValid', () => {
-    it('should return true for valid manifest', () => {
+    it('should return true for valid manifest', async () => {
       const manifest = {
         name: 'test',
         version: '1.0.0',
       };
 
-      expect(validator.isValid(manifest)).toBe(true);
+      expect(await validator.isValid(manifest)).toBe(true);
     });
 
-    it('should return false for invalid manifest', () => {
+    it('should return false for invalid manifest', async () => {
       const manifest = {
         name: '',
         version: '1.0.0',
       };
 
-      expect(validator.isValid(manifest)).toBe(false);
+      expect(await validator.isValid(manifest)).toBe(false);
     });
   });
 
   describe('validateOrThrow', () => {
-    it('should return validated manifest for valid input', () => {
+    it('should return validated manifest for valid input', async () => {
       const manifest = {
         name: 'test',
         version: '1.0.0',
       };
 
-      const validated = validator.validateOrThrow(manifest);
+      const validated = await validator.validateOrThrow(manifest);
 
       expect(validated.name).toBe('test');
       expect(validated.version).toBe('1.0.0');
     });
 
-    it('should throw ValidationError for invalid input', () => {
+    it('should throw ValidationError for invalid input', async () => {
       const manifest = {
         name: '',
         version: '1.0.0',
       };
 
-      expect(() => validator.validateOrThrow(manifest)).toThrow();
+      await expect(validator.validateOrThrow(manifest)).rejects.toThrow();
     });
   });
 
   describe('edge cases', () => {
-    it('should handle null input', () => {
-      const result = validator.validate(null);
+    it('should handle null input', async () => {
+      const result = await validator.validate(null);
 
       expect(result.isFailure()).toBe(true);
     });
 
-    it('should handle undefined input', () => {
-      const result = validator.validate(undefined);
+    it('should handle undefined input', async () => {
+      const result = await validator.validate(undefined);
 
       expect(result.isFailure()).toBe(true);
     });
 
-    it('should handle non-object input', () => {
-      const result = validator.validate('not an object');
+    it('should handle non-object input', async () => {
+      const result = await validator.validate('not an object');
 
       expect(result.isFailure()).toBe(true);
     });
 
-    it('should handle array input', () => {
-      const result = validator.validate([]);
+    it('should handle array input', async () => {
+      const result = await validator.validate([]);
 
       expect(result.isFailure()).toBe(true);
     });

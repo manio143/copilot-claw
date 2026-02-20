@@ -8,6 +8,7 @@ import { IEventBus } from '../core/interfaces/IEventBus';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
 import { IPlatform } from '../core/interfaces/IPlatform';
 import { IProcessManager } from '../core/interfaces/IProcessManager';
+import { ITracer } from '../core/interfaces/ITracer';
 import { ICopilotCLI } from '../core/interfaces/ICopilotCLI';
 import { ConsoleLogger, LogLevel } from '../core/infrastructure/ConsoleLogger';
 import { InMemoryEventBus } from '../core/infrastructure/InMemoryEventBus';
@@ -37,8 +38,21 @@ export function registerCore(logLevel: LogLevel = LogLevel.INFO): void {
   const platformPaths = new PlatformPaths(platform);
   Container.registerInstance<IPlatformPaths>(Tokens.IPlatformPaths, platformPaths);
 
-  // Process Manager (singleton) - depends on platform
-  const processManager = new ProcessManager(platform);
+  // Note: ProcessManager and CopilotCLI registration deferred to registerCoreWithTracing()
+  // They need ITracer which is registered in registerTracing()
+}
+
+/**
+ * Register core services that depend on tracing
+ * Must be called after registerTracing()
+ */
+export function registerCoreWithTracing(): void {
+  const platform = Container.resolve<IPlatform>(Tokens.IPlatform);
+  const logger = Container.resolve<ILogger>(Tokens.ILogger);
+  const tracer = Container.resolve<ITracer>(Tokens.ITracer);
+
+  // Process Manager (singleton) - depends on platform, logger, tracer
+  const processManager = new ProcessManager(platform, logger, tracer);
   Container.registerInstance<IProcessManager>(Tokens.IProcessManager, processManager);
 
   // Copilot CLI (singleton) - depends on platform
