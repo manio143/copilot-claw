@@ -6,9 +6,11 @@
  * - Provides tracing and logging
  * - Implements retry logic with exponential backoff
  * - Converts SDK errors to domain errors
+ * 
+ * Note: Uses dynamic import() to load @github/copilot-sdk (ES module)
+ * from CommonJS context. This is the recommended Node.js interop pattern.
  */
 
-import { CopilotClient as SDKClient, CopilotSession } from '@github/copilot-sdk';
 import {
   ICopilotClient,
   SessionConfig,
@@ -22,6 +24,12 @@ import { ILogger } from '../../core/interfaces/ILogger';
 import { ITracer } from '../../core/interfaces/ITracer';
 
 /**
+ * SDK types (loaded dynamically)
+ */
+type SDKClient = any; // Will be properly typed after dynamic import
+type SDKSession = any;
+
+/**
  * Retry configuration
  */
 const MAX_RETRIES = 3;
@@ -29,18 +37,61 @@ const RETRY_DELAYS_MS = [1000, 2000, 4000]; // Exponential backoff: 1s, 2s, 4s
 
 /**
  * CopilotClient implementation using @github/copilot-sdk
+ * SDK is loaded dynamically to handle ES module/CommonJS interop
  */
 export class CopilotClient implements ICopilotClient {
-  private sdkClient: SDKClient;
-  private sessions = new Map<string, CopilotSession>();
+  private sdkClient: SDKClient | null = null;
+  private SDKClientClass: any = null;
+  private sessions = new Map<string, SDKSession>();
   private isStarted = false;
+  private sdkLoadPromise: Promise<void> | null = null;
 
   constructor(
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
     sdkClient?: SDKClient // Allow injection for testing
   ) {
-    this.sdkClient = sdkClient || new SDKClient({ useStdio: true });
+    if (sdkClient) {
+      // Test mode: use provided mock
+      this.sdkClient = sdkClient;
+      this.SDKClientClass = sdkClient.constructor;
+    }
+    // Otherwise, SDK will be loaded dynamically on first use
+  }
+
+  /**
+   * Dynamically load the Copilot SDK (ES module)
+   * Uses dynamic import() for CommonJS/ESM interop
+   */
+  private async ensureSDKLoaded(): Promise<void> {
+    // If already loaded or in progress, return existing promise
+    if (this.sdkClient) {
+      return;
+    }
+
+    if (this.sdkLoadPromise) {
+      return this.sdkLoadPromise;
+    }
+
+    // Load SDK asynchronously
+    this.sdkLoadPromise = (async () => {
+      try {
+        this.logger.debug('Loading @github/copilot-sdk (ES module)...');
+        
+        // Dynamic import (works from CommonJS context)
+        const sdk = await import('@github/copilot-sdk');
+        
+        this.SDKClientClass = sdk.CopilotClient;
+        this.sdkClient = new this.SDKClientClass({ useStdio: true });
+        
+        this.logger.debug('Copilot SDK loaded successfully');
+      } catch (error) {
+        this.logger.error('Failed to load Copilot SDK', error as Error);
+        throw new Error(`Failed to load @github/copilot-sdk: ${(error as Error).message}`);
+      }
+    })();
+
+    return this.sdkLoadPromise;
   }
 
   /**
@@ -53,6 +104,9 @@ export class CopilotClient implements ICopilotClient {
       span.setAttribute('maxTokens', config.maxTokens ?? 4096);
 
       try {
+        // Ensure SDK is loaded
+        await this.ensureSDKLoaded();
+
         // Ensure client is started
         if (!this.isStarted) {
           await this.startWithRetry();
@@ -61,7 +115,7 @@ export class CopilotClient implements ICopilotClient {
 
         // Create session with retry
         const session = await this.retryOperation(async () => {
-          return await this.sdkClient.createSession({
+          return await this.sdkClient!.createSession({
             model: config.model,
             // Note: SDK uses systemMessage config structure
             systemMessage: config.systemPrompt
@@ -190,8 +244,12 @@ export class CopilotClient implements ICopilotClient {
    * Start the SDK client with retry
    */
   private async startWithRetry(): Promise<void> {
+    if (!this.sdkClient) {
+      throw new Error('SDK not loaded - call ensureSDKLoaded() first');
+    }
+    
     await this.retryOperation(async () => {
-      await this.sdkClient.start();
+      await this.sdkClient!.start();
     });
     this.logger.info('Copilot SDK client started');
   }
@@ -350,7 +408,7 @@ export class CopilotClient implements ICopilotClient {
       }
     }
 
-    if (this.isStarted) {
+    if (this.isStarted && this.sdkClient) {
       try {
         await this.sdkClient.stop();
         this.isStarted = false;
