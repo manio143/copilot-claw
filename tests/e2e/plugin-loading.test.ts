@@ -89,9 +89,9 @@ describe('Plugin Loading E2E', () => {
     const plugins = discoverResult.getValue();
     expect(plugins).toHaveLength(1);
     
-    // The plugin entity has both id and name
+    // The plugin entity uses name as the ID
     const discoveredPlugin = plugins[0];
-    expect(discoveredPlugin.id.toString()).toBe('weather-plugin');
+    expect(discoveredPlugin.id.toString()).toBe('Weather Plugin');
     expect(discoveredPlugin.name).toBe('Weather Plugin');
 
     // ========================================
@@ -101,7 +101,7 @@ describe('Plugin Loading E2E', () => {
     expect(loadResult.isSuccess()).toBe(true);
 
     const loadedPlugin = loadResult.getValue();
-    expect(loadedPlugin.id.toString()).toBe('weather-plugin');
+    expect(loadedPlugin.id.toString()).toBe('Weather Plugin');
     expect(loadedPlugin.name).toBe('Weather Plugin');
     expect(loadedPlugin.version.toString()).toBe('1.0.0');
     expect(loadedPlugin.description).toBe('Provides weather information');
@@ -161,8 +161,8 @@ describe('Plugin Loading E2E', () => {
     // Load each plugin by its path
     const loadedPlugins = [];
     for (const discovered of discoveredPlugins) {
-      const pluginPath = path.join(pluginsDir, discovered.id.toString());
-      const loadResult = await repository.loadByPath(pluginPath);
+      // Use the path from the discovered plugin instead of reconstructing from ID
+      const loadResult = await repository.loadByPath(discovered.path);
       if (loadResult.isSuccess()) {
         loadedPlugins.push(loadResult.getValue());
       }
@@ -277,7 +277,8 @@ describe('Plugin Loading E2E', () => {
     expect(saveResult.isSuccess()).toBe(true);
 
     // Find plugin by ID (should be in cache)
-    const pluginId = PluginId.create('cached-plugin');
+    // Plugin ID is the name, not the directory name
+    const pluginId = PluginId.create('Cached Plugin');
     const findResult = await repository.findById(pluginId);
     expect(findResult.isSuccess()).toBe(true);
 

@@ -28,12 +28,12 @@ export const ModelConfigSchema = z.object({
    * Sampling temperature (0.0 - 1.0)
    * Lower = more deterministic, Higher = more creative
    */
-  temperature: z.number().min(0).max(1).default(0.7),
+  temperature: z.coerce.number().min(0).max(1).default(0.7),
 
   /**
    * Maximum tokens in model responses
    */
-  maxTokens: z.number().positive().default(4096),
+  maxTokens: z.coerce.number().positive().default(4096),
 
   /**
    * List of available models
