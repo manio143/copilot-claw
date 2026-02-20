@@ -3,4 +3,16 @@
  * Public API for agent operations.
  */
 
-export {};
+// Domain interfaces
+export type {
+  ICopilotClient,
+  SessionConfig,
+  Message,
+  ToolCall,
+  ToolDefinition,
+  AssistantResponse,
+  CopilotError,
+} from './domain/interfaces';
+
+// Infrastructure implementations (for DI registration only)
+export { CopilotClient } from './infrastructure/CopilotClient';

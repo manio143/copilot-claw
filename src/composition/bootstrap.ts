@@ -12,15 +12,13 @@ import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
 import { ILogger } from '../core/interfaces/ILogger';
 import { LogLevel } from '../core/infrastructure/ConsoleLogger';
 
+import { AppConfig, defaultConfig } from '../core/config/AppConfig';
+
 /**
- * Application configuration (simplified for MVP)
- * Full configuration system implemented in PBI-0.10
+ * Bootstrap configuration type
+ * Can be full AppConfig, partial config, or undefined (uses defaults)
  */
-export interface BootstrapConfig {
-  logging?: {
-    level?: LogLevel;
-  };
-}
+export type BootstrapConfig = AppConfig;
 
 /**
  * Bootstrap the application
@@ -29,8 +27,21 @@ export interface BootstrapConfig {
  * @param config - Optional configuration (uses defaults if not provided)
  */
 export async function bootstrap(config?: BootstrapConfig): Promise<void> {
+  // Merge with defaults
+  const fullConfig: AppConfig = config ? { ...defaultConfig(), ...config } : defaultConfig();
+
+  // Store config in container for resolution
+  Container.registerInstance(Tokens.AppConfig, fullConfig);
+
   // 1. Register core services (logger, event bus, platform paths)
-  const logLevel = config?.logging?.level ?? LogLevel.INFO;
+  const logLevel =
+    fullConfig.logging?.level === 'debug'
+      ? LogLevel.DEBUG
+      : fullConfig.logging?.level === 'warn'
+        ? LogLevel.WARN
+        : fullConfig.logging?.level === 'error'
+          ? LogLevel.ERROR
+          : LogLevel.INFO;
   registerCore(logLevel);
 
   // Get logger for bootstrap logging
@@ -45,10 +56,10 @@ export async function bootstrap(config?: BootstrapConfig): Promise<void> {
   registerTracing();
   logger.info('Tracing system initialized');
 
-  // 4. Register slices (placeholder registrations for now)
+  // 4. Register slices
   registerPlugins();
   registerTools();
-  registerAgent();
+  registerAgent(config);
   logger.info('Service slices registered');
 
   // 5. Initialize event handlers (cross-slice communication)
