@@ -30,6 +30,8 @@ import { IPluginWatcher, PluginChangeEvent } from '../domain/IPluginWatcher';
 import { IPluginOrchestrator } from '../domain/IPluginOrchestrator';
 import { PluginWatcher } from './PluginWatcher';
 import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
+import { ITool } from '../../tools/domain/interfaces/ITool';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
@@ -78,7 +80,8 @@ export class PluginOrchestrator implements IPluginOrchestrator {
     private readonly logger?: ILogger,
     private readonly tracer?: ITracer,
     private readonly eventBus?: IEventBus,
-    private readonly platformPaths?: IPlatformPaths
+    private readonly platformPaths?: IPlatformPaths,
+    private readonly toolRegistry?: IToolRegistry
   ) {}
 
   /**
@@ -684,6 +687,23 @@ export class PluginOrchestrator implements IPluginOrchestrator {
       // Save to repository
       await this.pluginRepository.save(plugin);
 
+      // Register tools if available and tool registry exists
+      if (this.toolRegistry && plugin.tools && plugin.tools.length > 0) {
+        for (const tool of plugin.tools) {
+          // Check if tool implements ITool interface
+          if (this.isITool(tool)) {
+            const registerResult = await this.toolRegistry.register(tool as ITool);
+            if (registerResult.isFailure()) {
+              this.logger!.warn('Failed to register tool', {
+                toolName: (tool as ITool).name,
+                pluginId: plugin.id.value,
+                error: registerResult.getError().message,
+              });
+            }
+          }
+        }
+      }
+
       // Publish event
       if (this.eventBus) {
         await this.eventBus.publish({
@@ -701,6 +721,23 @@ export class PluginOrchestrator implements IPluginOrchestrator {
 
       return Result.ok(undefined);
     });
+  }
+
+  /**
+   * Type guard to check if an object implements ITool
+   */
+  private isITool(obj: unknown): obj is ITool {
+    if (typeof obj !== 'object' || obj === null) {
+      return false;
+    }
+    const tool = obj as any;
+    return (
+      typeof tool.name === 'string' &&
+      typeof tool.description === 'string' &&
+      typeof tool.schema === 'object' &&
+      tool.pluginId !== undefined &&
+      typeof tool.execute === 'function'
+    );
   }
 
   /**
@@ -745,6 +782,24 @@ export class PluginOrchestrator implements IPluginOrchestrator {
       // Note: FileSystemPluginRepository doesn't have a delete method yet
       // For now, we just publish the unloaded event
       // TODO: Add delete method to IPluginRepository in future PBI
+
+      // Unregister tools if tool registry exists
+      if (this.toolRegistry) {
+        const toolsResult = await this.toolRegistry.listByPlugin(pluginId);
+        if (toolsResult.isSuccess()) {
+          const tools = toolsResult.getValue();
+          for (const tool of tools) {
+            const unregisterResult = await this.toolRegistry.unregister(tool.name);
+            if (unregisterResult.isFailure()) {
+              this.logger!.warn('Failed to unregister tool', {
+                toolName: tool.name,
+                pluginId: pluginId.value,
+                error: unregisterResult.getError().message,
+              });
+            }
+          }
+        }
+      }
 
       // Publish event
       if (this.eventBus) {

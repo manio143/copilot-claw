@@ -16,6 +16,7 @@ import { ILogger } from '../core/interfaces/ILogger';
 import { ITracer } from '../core/interfaces/ITracer';
 import { IEventBus } from '../core/interfaces/IEventBus';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
+import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry';
 import { AppConfig } from '../core/config/AppConfig';
 
 /**
@@ -86,6 +87,15 @@ export function registerPlugins(): void {
   const skillMdParser = Container.resolve<SkillMdParser>(Tokens.ISkillMdParser);
   const conflictDetector = Container.resolve<PluginConflictDetector>(Tokens.IPluginConflictDetector);
 
+  // Resolve tool registry (optional - may not be registered yet in bootstrap order)
+  let toolRegistry: IToolRegistry | undefined;
+  try {
+    toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+  } catch {
+    // Tool registry not registered yet, that's ok
+    logger.debug('Tool registry not available during plugin registration');
+  }
+
   // Register PluginOrchestrator (main facade) - with discovery services (PBI-1.2, Task 2.8)
   Container.registerInstance<PluginOrchestrator>(
     Tokens.PluginOrchestrator,
@@ -100,7 +110,8 @@ export function registerPlugins(): void {
       logger,
       tracer,
       eventBus,
-      platformPaths
+      platformPaths,
+      toolRegistry
     )
   );
 

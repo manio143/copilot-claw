@@ -19,6 +19,7 @@ export const Tokens = {
   IPlatform: Symbol.for('IPlatform'),
   IProcessManager: Symbol.for('IProcessManager'),
   ICopilotCLI: Symbol.for('ICopilotCLI'),
+  IToolRegistry: Symbol.for('IToolRegistry'),
 
   // Configuration
   AppConfig: Symbol.for('AppConfig'),
@@ -37,7 +38,6 @@ export const Tokens = {
   AgentOrchestrator: Symbol.for('AgentOrchestrator'),
 
   // Tools slice
-  IToolRegistry: Symbol.for('IToolRegistry'),
   ToolInvoker: Symbol.for('ToolInvoker'),
 
   // Plugin handlers
