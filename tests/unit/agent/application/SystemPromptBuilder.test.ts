@@ -105,8 +105,8 @@ describe('SystemPromptBuilder', () => {
     );
 
     jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([
-      { id: 'weather', description: 'Weather service' } as any,
-      { id: 'calendar', description: 'Calendar service' } as any,
+      { serverId: 'weather', status: 'connected' as any } as any,
+      { serverId: 'calendar', status: 'connected' as any } as any,
     ]);
 
     const prompt = await builder.buildSystemPrompt();

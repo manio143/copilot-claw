@@ -1,9 +1,10 @@
 import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder';
 import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
 import { IMCPManager } from '../../mcp/domain/IMCPManager';
+import { IMCPServerConnection } from '../../mcp/domain/IMCPServerConnection';
 import { ILogger } from '../../core/interfaces/ILogger';
 import { ITracer } from '../../core/interfaces/ITracer';
-import * as fs from 'fs';
+import * as fs from 'fs/promises';
 import * as path from 'path';
 
 /**
@@ -90,13 +91,16 @@ export class SystemPromptBuilder implements ISystemPromptBuilder {
         // Try to read SKILL.md
         const skillMdPath = path.join(plugin.path, 'SKILL.md');
 
-        if (fs.existsSync(skillMdPath)) {
-          const content = fs.readFileSync(skillMdPath, 'utf-8');
+        try {
+          await fs.access(skillMdPath);
+          const content = await fs.readFile(skillMdPath, 'utf-8');
 
           span.setAttribute('instructions.source', 'SKILL.md');
           span.setAttribute('instructions.length', content.length);
 
           return `## Plugin: ${plugin.name}\n\n${content}`;
+        } catch {
+          // File doesn't exist, continue to fallback
         }
 
         // Fallback to manifest instructions
@@ -137,9 +141,9 @@ You have access to various tools provided by plugins and MCP servers. Use them t
 - Ask for clarification when needed`;
   }
 
-  private buildMCPSection(connections: any[]): string {
+  private buildMCPSection(connections: IMCPServerConnection[]): string {
     const serverList = connections
-      .map((conn) => `- ${conn.id}: ${conn.description || 'MCP Server'}`)
+      .map((conn) => `- ${conn.serverId}: MCP Server`)
       .join('\n');
 
     return `## MCP Servers Available\n\n${serverList}`;
