@@ -2,16 +2,23 @@
  * Start Command - Start an interactive agent session
  * 
  * Initiates a new agent session with optional model configuration.
- * Delegates to AgentOrchestrator for actual session management.
+ * Creates an interactive REPL for conversing with the agent.
  * 
  * @module cli/commands/StartCommand
  */
 
 import { Command as CommanderCommand } from 'commander';
+import * as readline from 'readline';
 import { BaseCommand } from './BaseCommand';
 import { Result } from '../../core/types/Result';
 import { ILogger } from '../../core/interfaces/ILogger';
+import { ITracer } from '../../core/interfaces/ITracer';
+import { IEventBus } from '../../core/interfaces/IEventBus';
 import { AppConfig } from '../../core/config/AppConfig';
+import { Container, Tokens } from '../../composition';
+import { ICopilotClient, SessionConfig } from '../../agent/domain/interfaces/ICopilotClient';
+import { IAgentSession } from '../../agent/domain/interfaces/IAgentSession';
+import { BasicAgentSession } from '../../agent/infrastructure/BasicAgentSession';
 
 /**
  * Options for start command
@@ -98,24 +105,215 @@ export class StartCommand extends BaseCommand {
         return Result.fail(error);
       }
 
+      // Create session configuration
+      const sessionConfig: SessionConfig = {
+        model,
+        temperature,
+        maxTokens,
+      };
+
       console.log('\n🤖 OpenClaw Lite - Interactive Agent Session\n');
       console.log(`Model: ${model}`);
       console.log(`Temperature: ${temperature}`);
       console.log(`Max Tokens: ${maxTokens}\n`);
-      console.log('Type your messages below. Press Ctrl+C to exit.\n');
 
-      // TODO: Integrate with AgentOrchestrator in future PBI
-      // For now, this is a placeholder that validates inputs
-      this.logger.info('Agent session started', { model, temperature, maxTokens });
-      
-      console.log('⚠️  Agent session stub - Full implementation coming in next PBI');
-      console.log('   This validates CLI integration is working correctly.\n');
+      // Create agent session with custom configuration
+      const session = this.createAgentSession(sessionConfig);
+
+      // Start the session
+      const startResult = await session.start();
+      if (startResult.isFailure()) {
+        const error = startResult.getError();
+        this.logger.error('Failed to start agent session', error);
+        console.error(`\n❌ Failed to start session: ${error.message}\n`);
+        return Result.fail(error);
+      }
+
+      console.log('Session started successfully. Type your messages below.');
+      console.log('Commands: "exit" to quit, "history" to show conversation history\n');
+
+      // Check if running in a TTY (interactive terminal)
+      // Skip REPL if not interactive (e.g., in tests or piped input)
+      if (!process.stdin.isTTY) {
+        this.logger.info('Non-interactive mode detected, skipping REPL');
+        await session.end();
+        return Result.ok(undefined);
+      }
+
+      // Start REPL
+      await this.startRepl(session);
 
       return Result.ok(undefined);
     } catch (error) {
       const err = error as Error;
       this.logger.error('Failed to start agent session', err);
       return Result.fail(err);
+    }
+  }
+
+  /**
+   * Create an agent session with custom configuration
+   * Resolves dependencies from the DI container
+   */
+  private createAgentSession(config: SessionConfig): IAgentSession {
+    const copilotClient = Container.resolve<ICopilotClient>(Tokens.ICopilotClient);
+    const logger = Container.resolve<ILogger>(Tokens.ILogger);
+    const tracer = Container.resolve<ITracer>(Tokens.ITracer);
+    const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
+
+    return new BasicAgentSession(
+      copilotClient,
+      logger,
+      tracer,
+      eventBus,
+      config
+    );
+  }
+
+  /**
+   * Start an interactive REPL for the agent session
+   * Handles user input and displays agent responses
+   */
+  private async startRepl(session: IAgentSession): Promise<void> {
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      prompt: '\n> ',
+      terminal: true,
+    });
+
+    let isProcessing = false;
+
+    // Display initial prompt
+    rl.prompt();
+
+    rl.on('line', async (input: string) => {
+      const trimmedInput = input.trim();
+
+      // Skip empty input
+      if (!trimmedInput) {
+        rl.prompt();
+        return;
+      }
+
+      // Handle special commands
+      if (trimmedInput === 'exit') {
+        console.log('\nEnding session...');
+        await this.endSession(session);
+        rl.close();
+        return;
+      }
+
+      if (trimmedInput === 'history') {
+        await this.showHistory(session);
+        rl.prompt();
+        return;
+      }
+
+      // Prevent concurrent processing
+      if (isProcessing) {
+        console.log('⏳ Please wait for the current response to complete...');
+        rl.prompt();
+        return;
+      }
+
+      isProcessing = true;
+
+      try {
+        // Send message to agent
+        const result = await session.sendMessage(trimmedInput);
+
+        if (result.isSuccess()) {
+          const response = result.getValue();
+          console.log(`\n🤖 ${response.content}`);
+
+          // Show tool calls if present
+          if (response.toolCalls && response.toolCalls.length > 0) {
+            console.log(`\n🔧 Tool calls requested: ${response.toolCalls.length}`);
+            response.toolCalls.forEach((tc) => {
+              console.log(`   - ${tc.name}(${JSON.stringify(tc.parameters)})`);
+            });
+          }
+        } else {
+          const error = result.getError();
+          console.error(`\n❌ Error: ${error.message}`);
+          this.logger.error('Failed to send message', error);
+        }
+      } catch (error) {
+        const err = error as Error;
+        console.error(`\n❌ Unexpected error: ${err.message}`);
+        this.logger.error('Unexpected error in REPL', err);
+      } finally {
+        isProcessing = false;
+        rl.prompt();
+      }
+    });
+
+    // Handle Ctrl+C gracefully
+    rl.on('SIGINT', async () => {
+      console.log('\n\n🛑 Interrupt received. Ending session...');
+      await this.endSession(session);
+      rl.close();
+      process.exit(0);
+    });
+
+    // Handle readline close
+    rl.on('close', () => {
+      console.log('\nGoodbye! 👋\n');
+    });
+  }
+
+  /**
+   * End the agent session gracefully
+   */
+  private async endSession(session: IAgentSession): Promise<void> {
+    try {
+      const endResult = await session.end();
+      if (endResult.isFailure()) {
+        const error = endResult.getError();
+        this.logger.warn('Failed to end session cleanly', {
+          error: error.message,
+        });
+      } else {
+        console.log('✅ Session ended successfully.');
+      }
+    } catch (error) {
+      const err = error as Error;
+      this.logger.warn('Error while ending session', {
+        error: err.message,
+      });
+    }
+  }
+
+  /**
+   * Show conversation history
+   */
+  private async showHistory(session: IAgentSession): Promise<void> {
+    try {
+      const historyResult = await session.getHistory();
+      
+      if (historyResult.isFailure()) {
+        console.error('❌ Failed to retrieve history');
+        return;
+      }
+
+      const messages = historyResult.getValue();
+      
+      if (messages.length === 0) {
+        console.log('\n📜 No messages in history yet.\n');
+        return;
+      }
+
+      console.log('\n📜 Conversation History:\n');
+      messages.forEach((msg, index) => {
+        const icon = msg.role === 'user' ? '👤' : '🤖';
+        const role = msg.role.charAt(0).toUpperCase() + msg.role.slice(1);
+        console.log(`${index + 1}. ${icon} ${role}: ${msg.content.substring(0, 100)}${msg.content.length > 100 ? '...' : ''}`);
+      });
+      console.log('');
+    } catch (error) {
+      const err = error as Error;
+      console.error(`❌ Error retrieving history: ${err.message}`);
     }
   }
 }

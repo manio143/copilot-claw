@@ -2,21 +2,115 @@
  * Unit tests for StartCommand
  */
 
-import { describe, it, expect, beforeEach } from '@jest/globals';
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
 import { StartCommand } from '../../../../src/cli/commands/StartCommand';
 import { Command as CommanderCommand } from 'commander';
 import { AppConfig, defaultConfig } from '../../../../src/core/config/AppConfig';
 import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
+import { Container } from '../../../../src/composition';
+import { Result } from '../../../../src/core/types/Result';
+import * as readline from 'readline';
+
+// Mock readline module
+jest.mock('readline');
+
+// Mock Container
+jest.mock('../../../../src/composition', () => {
+  const actualComposition = jest.requireActual('../../../../src/composition') as typeof import('../../../../src/composition');
+  return {
+    ...actualComposition,
+    Container: {
+      ...actualComposition.Container,
+      resolve: jest.fn(),
+    },
+  };
+});
 
 describe('StartCommand', () => {
   let config: AppConfig;
   let logger: ConsoleLogger;
   let command: StartCommand;
+  let mockSession: any;
+  let mockReadline: any;
 
   beforeEach(() => {
     config = defaultConfig();
     logger = new ConsoleLogger(LogLevel.ERROR); // Suppress logs in tests
     command = new StartCommand(config, logger);
+
+    // Create mock session
+    mockSession = {
+      start: jest.fn<() => Promise<Result<void, Error>>>().mockResolvedValue(Result.ok(undefined)),
+      end: jest.fn<() => Promise<Result<void, Error>>>().mockResolvedValue(Result.ok(undefined)),
+      sendMessage: jest.fn<(content: string) => Promise<Result<any, Error>>>().mockResolvedValue(
+        Result.ok({
+          content: 'Test response',
+          finishReason: 'stop' as const,
+        })
+      ),
+      getHistory: jest.fn<() => Promise<Result<any[], Error>>>().mockResolvedValue(Result.ok([])),
+      getState: jest.fn<() => string>().mockReturnValue('running' as const),
+    };
+
+    // Mock readline interface
+    mockReadline = {
+      prompt: jest.fn(),
+      on: jest.fn(),
+      close: jest.fn(),
+    };
+
+    // Mock readline.createInterface
+    (readline.createInterface as jest.Mock).mockReturnValue(mockReadline);
+
+    // Mock Container.resolve to return dependencies
+    const mockResolve = Container.resolve as jest.Mock;
+    mockResolve.mockImplementation((token: any) => {
+      const tokenString = token.toString();
+      
+      if (tokenString.includes('ICopilotClient')) {
+        return {
+          createSession: jest.fn<() => Promise<Result<string, Error>>>().mockResolvedValue(Result.ok('test-session-id')),
+          sendMessage: jest.fn<() => Promise<Result<any, Error>>>().mockResolvedValue(
+            Result.ok({
+              content: 'Test response',
+              finishReason: 'stop' as const,
+            })
+          ),
+          closeSession: jest.fn<() => Promise<Result<void, Error>>>().mockResolvedValue(Result.ok(undefined)),
+        };
+      }
+      
+      if (tokenString.includes('ILogger')) {
+        return logger;
+      }
+      
+      if (tokenString.includes('ITracer')) {
+        return {
+          span: jest.fn().mockImplementation(async (_name: any, fn: any) => {
+            const mockSpan = {
+              setAttribute: jest.fn(),
+              setStatus: jest.fn(),
+            };
+            return fn(mockSpan);
+          }),
+        };
+      }
+      
+      if (tokenString.includes('IEventBus')) {
+        return {
+          publish: jest.fn<() => Promise<void>>().mockResolvedValue(undefined),
+          subscribe: jest.fn(),
+        };
+      }
+      
+      return {};
+    });
+
+    // Mock readline event handling to prevent hanging
+    mockReadline.on.mockImplementation((event: string) => {
+      // Don't trigger handlers automatically - let execute() complete normally
+      return mockReadline;
+    });
   });
 
   describe('Command Metadata', () => {
