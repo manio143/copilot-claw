@@ -1,14 +1,14 @@
 /**
- * Agent domain interfaces
- * Public API exports for agent slice
+ * Agent domain interfaces exports
  */
 
-export type {
-  ICopilotClient,
-  SessionConfig,
-  Message,
-  ToolCall,
-  ToolDefinition,
-  AssistantResponse,
-  CopilotError,
+export type { 
+  ICopilotClient, 
+  SessionConfig, 
+  Message, 
+  AssistantResponse, 
+  ToolDefinition, 
+  ToolCall 
 } from './ICopilotClient';
+export { CopilotError } from './ICopilotClient';
+export type { IAgentSession, SessionState } from './IAgentSession';

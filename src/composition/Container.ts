@@ -25,9 +25,9 @@ export const Tokens = {
   PluginOrchestrator: Symbol.for('PluginOrchestrator'),
 
   // Agent slice
+  ICopilotClient: Symbol.for('ICopilotClient'),
   IAgentSession: Symbol.for('IAgentSession'),
   AgentOrchestrator: Symbol.for('AgentOrchestrator'),
-  ICopilotClient: Symbol.for('ICopilotClient'),
 
   // Tools slice
   IToolRegistry: Symbol.for('IToolRegistry'),
