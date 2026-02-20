@@ -1,0 +1,437 @@
+/**
+ * AgentSessionManager - Orchestrates agent session lifecycle
+ * 
+ * Integrates all Phase 1 components:
+ * - Plugin discovery and loading
+ * - MCP server connections
+ * - Tool registry (plugin + MCP tools)
+ * - Tracing instrumentation
+ * - Event coordination
+ * 
+ * @example
+ * ```typescript
+ * const manager = new AgentSessionManager(
+ *   pluginOrchestrator,
+ *   mcpManager,
+ *   toolRegistry,
+ *   logger,
+ *   tracer,
+ *   eventBus
+ * );
+ * 
+ * await manager.initialize({ model: 'gpt-4' });
+ * await manager.start();
+ * const response = await manager.sendMessage('Hello');
+ * await manager.stop();
+ * ```
+ */
+
+import {
+  IAgentSessionManager,
+  AgentSessionConfig,
+} from '../domain/interfaces/IAgentSessionManager';
+import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
+import { IMCPManager } from '../../mcp/domain/IMCPManager';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
+import { ILogger } from '../../core/interfaces/ILogger';
+import { ITracer } from '../../core/interfaces/ITracer';
+import { IEventBus } from '../../core/interfaces/IEventBus';
+import { Result } from '../../core/types/Result';
+
+/**
+ * Agent session manager implementation
+ * 
+ * Orchestrates initialization, startup, and shutdown of agent session
+ * with all Phase 1 components.
+ */
+export class AgentSessionManager implements IAgentSessionManager {
+  private running = false;
+  private initialized = false;
+  private config?: AgentSessionConfig;
+
+  constructor(
+    private readonly pluginOrchestrator: IPluginOrchestrator,
+    private readonly mcpManager: IMCPManager,
+    private readonly toolRegistry: IToolRegistry,
+    private readonly logger: ILogger,
+    private readonly tracer: ITracer,
+    private readonly eventBus: IEventBus
+  ) {
+    this.logger.debug('AgentSessionManager constructed');
+  }
+
+  /**
+   * Initialize agent session with all Phase 1 components
+   * 
+   * Orchestrates:
+   * 1. Plugin discovery and loading
+   * 2. MCP server initialization
+   * 3. Tool registration (plugins + MCP)
+   * 4. System prompt aggregation
+   */
+  async initialize(config: AgentSessionConfig): Promise<Result<void, Error>> {
+    return await this.tracer.span('AgentSessionManager.initialize', async (span) => {
+      try {
+        if (this.initialized) {
+          const error = new Error('Agent session already initialized');
+          this.logger.warn('Attempted to initialize already-initialized session');
+          span.setStatus('error', error.message);
+          return Result.fail(error);
+        }
+
+        this.config = config;
+
+        span.setAttribute('agent.model', config.model);
+        span.setAttribute('agent.tracing.enabled', config.enableTracing ?? false);
+
+        this.logger.info('Initializing agent session', {
+          model: config.model,
+          tracing: config.enableTracing,
+        });
+
+        // Publish initializing event
+        await this.eventBus.publish<{ model: string }>({
+          eventName: 'agent.initializing',
+          occurredAt: new Date(),
+          payload: {
+            model: config.model,
+          },
+        });
+
+        // 1. Discover and load all plugins
+        span.addEvent('plugins.discovering');
+        this.logger.debug('Discovering and loading plugins...');
+
+        const pluginsResult = await this.pluginOrchestrator.discoverAndLoadAll();
+        if (pluginsResult.isFailure()) {
+          this.logger.error('Plugin discovery failed', pluginsResult.getError());
+          await this.eventBus.publish<{ reason: string; error: string }>({
+            eventName: 'agent.init_failed',
+            occurredAt: new Date(),
+            payload: {
+              reason: 'plugin_discovery_failed',
+              error: pluginsResult.getError().message,
+            },
+          });
+          span.setStatus('error', pluginsResult.getError().message);
+          return Result.fail(pluginsResult.getError());
+        }
+
+        const plugins = pluginsResult.getValue();
+        span.setAttribute('plugins.count', plugins.length);
+        span.addEvent('plugins.loaded', { count: plugins.length });
+
+        this.logger.info('Plugins discovered and loaded', {
+          count: plugins.length,
+          plugins: plugins.map((p) => p.id.toString()),
+        });
+
+        // 2. Initialize MCP servers
+        span.addEvent('mcp.initializing');
+        this.logger.debug('Initializing MCP servers...');
+
+        const mcpResult = await this.mcpManager.initialize();
+        if (mcpResult.isFailure()) {
+          this.logger.warn('MCP initialization failed (non-fatal)', {
+            error: mcpResult.getError().message,
+          });
+          // Non-fatal: continue without MCP
+          span.addEvent('mcp.initialization_failed', {
+            error: mcpResult.getError().message,
+          });
+        } else {
+          const connections = this.mcpManager.getAllConnections();
+          span.setAttribute('mcp.servers.count', connections.length);
+          span.addEvent('mcp.initialized', { count: connections.length });
+
+          this.logger.info('MCP servers initialized', {
+            count: connections.length,
+          });
+        }
+
+        // 3. Register tools from plugins
+        span.addEvent('tools.registering_plugins');
+        this.logger.debug('Registering tools from plugins...');
+
+        let pluginToolCount = 0;
+        for (const plugin of plugins) {
+          // Check if plugin has tools
+          const toolsField = (plugin as any).tools;
+          if (toolsField && Array.isArray(toolsField)) {
+            for (const tool of toolsField) {
+              const registerResult = await this.toolRegistry.register({
+                name: tool.name,
+                description: tool.description || '',
+                parameters: tool.parameters || [],
+                pluginId: plugin.id,
+                execute: tool.execute || (async () => ({})),
+              } as any);
+
+              if (registerResult.isSuccess()) {
+                pluginToolCount++;
+              } else {
+                this.logger.warn('Failed to register plugin tool', {
+                  pluginId: plugin.id.toString(),
+                  toolName: tool.name,
+                  error: registerResult.getError().message,
+                });
+              }
+            }
+          }
+        }
+
+        span.setAttribute('tools.plugin.count', pluginToolCount);
+        this.logger.info('Plugin tools registered', { count: pluginToolCount });
+
+        // 4. Register tools from MCP servers
+        span.addEvent('tools.registering_mcp');
+        this.logger.debug('Registering tools from MCP servers...');
+
+        let mcpToolCount = 0;
+
+        const toolsResult = await this.mcpManager.discoverTools();
+        if (toolsResult.isSuccess()) {
+          const mcpTools = toolsResult.getValue();
+          for (const mcpTool of mcpTools) {
+            // Register MCP tool with namespaced name
+            const namespacedName = `mcp:${mcpTool.serverId}.${mcpTool.name}`;
+
+            const registerResult = await this.toolRegistry.register({
+              name: namespacedName,
+              description: mcpTool.description,
+              parameters: [], // MCP tool parameters handled separately
+              pluginId: { toString: () => `mcp:${mcpTool.serverId}` } as any,
+              execute: async (args: any) => {
+                // Execute via MCP connection
+                const conn = this.mcpManager.getConnection(mcpTool.serverId);
+                if (conn.isNone()) {
+                  throw new Error(`MCP server ${mcpTool.serverId} not connected`);
+                }
+                const execResult = await conn.unwrap().callTool(mcpTool.name, args);
+                if (execResult.isFailure()) {
+                  throw execResult.getError();
+                }
+                return execResult.getValue();
+              },
+            } as any);
+
+            if (registerResult.isSuccess()) {
+              mcpToolCount++;
+            } else {
+              this.logger.warn('Failed to register MCP tool', {
+                serverId: mcpTool.serverId,
+                toolName: mcpTool.name,
+                error: registerResult.getError().message,
+              });
+            }
+          }
+        }
+
+        span.setAttribute('tools.mcp.count', mcpToolCount);
+        this.logger.info('MCP tools registered', { count: mcpToolCount });
+
+        // 5. Mark as initialized
+        this.initialized = true;
+
+        const mcpConnections = this.mcpManager.getAllConnections();
+        
+        span.addEvent('initialization.complete', {
+          'plugins.count': plugins.length,
+          'mcp.servers.count': mcpConnections.length,
+          'tools.total': pluginToolCount + mcpToolCount,
+        });
+
+        // Publish initialized event
+        await this.eventBus.publish<{
+          plugins: number;
+          mcpServers: number;
+          tools: number;
+        }>({
+          eventName: 'agent.initialized',
+          occurredAt: new Date(),
+          payload: {
+            plugins: plugins.length,
+            mcpServers: mcpConnections.length,
+            tools: pluginToolCount + mcpToolCount,
+          },
+        });
+
+        span.setStatus('ok');
+
+        this.logger.info('Agent session initialized successfully', {
+          plugins: plugins.length,
+          mcpServers: mcpConnections.length,
+          pluginTools: pluginToolCount,
+          mcpTools: mcpToolCount,
+          totalTools: pluginToolCount + mcpToolCount,
+        });
+
+        return Result.ok(undefined);
+      } catch (error: any) {
+        this.logger.error('Agent session initialization failed', error);
+
+        await this.eventBus.publish<{ reason: string; error: string }>({
+          eventName: 'agent.init_failed',
+          occurredAt: new Date(),
+          payload: {
+            reason: 'unexpected_error',
+            error: error.message,
+          },
+        });
+
+        span.setStatus('error', error.message);
+        return Result.fail(error);
+      }
+    });
+  }
+
+  /**
+   * Start agent session (begin accepting requests)
+   */
+  async start(): Promise<Result<void, Error>> {
+    return await this.tracer.span('AgentSessionManager.start', async (span) => {
+      try {
+        if (this.running) {
+          span.addEvent('already_running');
+          this.logger.warn('Agent session already running');
+          return Result.ok(undefined);
+        }
+
+        if (!this.initialized) {
+          const error = new Error('Agent session not initialized. Call initialize() first.');
+          span.setStatus('error', error.message);
+          this.logger.error('Attempted to start uninitialized session', error);
+          return Result.fail(error);
+        }
+
+        this.logger.info('Starting agent session');
+
+        this.running = true;
+
+        // TODO: Start underlying Copilot SDK agent session
+        // This depends on how Copilot SDK is integrated
+        // For now, just mark as running
+
+        // Publish started event
+        await this.eventBus.publish<{ model: string }>({
+          eventName: 'agent.started',
+          occurredAt: new Date(),
+          payload: {
+            model: this.config!.model,
+          },
+        });
+
+        span.addEvent('agent.started');
+        span.setStatus('ok');
+
+        this.logger.info('Agent session started successfully');
+
+        return Result.ok(undefined);
+      } catch (error: any) {
+        this.running = false;
+        this.logger.error('Failed to start agent session', error);
+        span.setStatus('error', error.message);
+        return Result.fail(error);
+      }
+    });
+  }
+
+  /**
+   * Stop agent session gracefully
+   */
+  async stop(): Promise<Result<void, Error>> {
+    return await this.tracer.span('AgentSessionManager.stop', async (span) => {
+      try {
+        if (!this.running) {
+          span.addEvent('not_running');
+          this.logger.debug('Stop called but agent not running');
+          return Result.ok(undefined);
+        }
+
+        this.logger.info('Stopping agent session');
+
+        // Publish stopping event
+        await this.eventBus.publish<Record<string, never>>({
+          eventName: 'agent.stopping',
+          occurredAt: new Date(),
+          payload: {},
+        });
+
+        // 1. Disable hot-reload if enabled
+        if (this.pluginOrchestrator.isHotReloadEnabled()) {
+          this.logger.debug('Disabling hot-reload...');
+          await this.pluginOrchestrator.disableHotReload();
+        }
+
+        // 2. Disconnect MCP servers
+        this.logger.debug('Disconnecting MCP servers...');
+        await this.mcpManager.disconnectAll();
+
+        // 3. Stop agent session
+        // TODO: Stop underlying Copilot SDK session
+        this.running = false;
+
+        // Publish stopped event
+        await this.eventBus.publish<Record<string, never>>({
+          eventName: 'agent.stopped',
+          occurredAt: new Date(),
+          payload: {},
+        });
+
+        span.addEvent('agent.stopped');
+        span.setStatus('ok');
+
+        this.logger.info('Agent session stopped successfully');
+
+        return Result.ok(undefined);
+      } catch (error: any) {
+        this.logger.error('Failed to stop agent session', error);
+        span.setStatus('error', error.message);
+        return Result.fail(error);
+      }
+    });
+  }
+
+  /**
+   * Check if agent session is running
+   */
+  isRunning(): boolean {
+    return this.running;
+  }
+
+  /**
+   * Send a message to the agent
+   */
+  async sendMessage(message: string): Promise<Result<string, Error>> {
+    return await this.tracer.span('AgentSessionManager.sendMessage', async (span) => {
+      try {
+        span.setAttribute('message.length', message.length);
+
+        if (!this.running) {
+          const error = new Error('Agent session not running');
+          span.setStatus('error', error.message);
+          this.logger.warn('Attempted to send message to non-running session');
+          return Result.fail(error);
+        }
+
+        // TODO: Send message to Copilot SDK agent
+        // For now, return placeholder
+        const response = `Echo: ${message}`;
+
+        span.setAttribute('response.length', response.length);
+        span.setStatus('ok');
+
+        this.logger.debug('Message sent', {
+          messageLength: message.length,
+          responseLength: response.length,
+        });
+
+        return Result.ok(response);
+      } catch (error: any) {
+        this.logger.error('Failed to send message', error);
+        span.setStatus('error', error.message);
+        return Result.fail(error);
+      }
+    });
+  }
+}

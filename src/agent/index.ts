@@ -13,6 +13,10 @@ export type {
   ToolCall 
 } from './domain/interfaces/ICopilotClient';
 export type { IAgentSession, SessionState } from './domain/interfaces/IAgentSession';
+export type { 
+  IAgentSessionManager, 
+  AgentSessionConfig 
+} from './domain/interfaces/IAgentSessionManager';
 export { CopilotError } from './domain/interfaces/ICopilotClient';
 
 // Export domain value objects
@@ -28,3 +32,6 @@ export type { SessionEndedPayload } from './domain/events/SessionEndedEvent';
 // Export infrastructure (for DI registration)
 export { CopilotClient } from './infrastructure/CopilotClient';
 export { BasicAgentSession } from './infrastructure/BasicAgentSession';
+
+// Export application services
+export { AgentSessionManager } from './application/AgentSessionManager';

@@ -1,13 +1,18 @@
 /**
  * Register agent services
- * Registers Copilot SDK client and agent-related services
+ * Registers Copilot SDK client, agent session, and session manager
  */
 
 import { Container, Tokens } from './Container';
 import { CopilotClient } from '../agent/infrastructure/CopilotClient';
 import { BasicAgentSession } from '../agent/infrastructure/BasicAgentSession';
+import { AgentSessionManager } from '../agent/application/AgentSessionManager';
 import { ICopilotClient, SessionConfig } from '../agent/domain/interfaces/ICopilotClient';
 import { IAgentSession } from '../agent/domain/interfaces/IAgentSession';
+import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager';
+import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator';
+import { IMCPManager } from '../mcp/domain/IMCPManager';
+import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry';
 import { ILogger } from '../core/interfaces/ILogger';
 import { ITracer } from '../core/interfaces/ITracer';
 import { IEventBus } from '../core/interfaces/IEventBus';
@@ -41,14 +46,39 @@ export function registerAgent(config?: AppConfig): void {
       const log = Container.resolve<ILogger>(Tokens.ILogger);
       const trace = Container.resolve<ITracer>(Tokens.ITracer);
       const events = Container.resolve<IEventBus>(Tokens.IEventBus);
+      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
 
-      super(client, log, trace, events, defaultConfig);
+      super(client, log, trace, events, defaultConfig, toolRegistry);
     }
   });
+
+  // Register AgentSessionManager (singleton)
+  // This orchestrates all Phase 1 components
+  const pluginOrchestrator = Container.resolve<IPluginOrchestrator>(
+    Tokens.IPluginOrchestrator
+  );
+  const mcpManager = Container.resolve<IMCPManager>(Tokens.IMCPManager);
+  const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+  const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
+
+  const agentSessionManager = new AgentSessionManager(
+    pluginOrchestrator,
+    mcpManager,
+    toolRegistry,
+    logger,
+    tracer,
+    eventBus
+  );
+
+  Container.registerInstance<IAgentSessionManager>(
+    Tokens.IAgentSessionManager,
+    agentSessionManager
+  );
 
   logger.debug('Agent services registered', {
     defaultModel: config?.agent?.model?.defaultModel ?? 'gpt-5',
     temperature: config?.agent?.model?.temperature ?? 0.7,
     maxTokens: config?.agent?.model?.maxTokens ?? 4096,
+    sessionManagerRegistered: true,
   });
 }

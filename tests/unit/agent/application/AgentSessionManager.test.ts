@@ -1,0 +1,395 @@
+/**
+ * AgentSessionManager Unit Tests
+ */
+
+import { AgentSessionManager } from '../../../../src/agent/application/AgentSessionManager';
+import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator';
+import { IMCPManager } from '../../../../src/mcp/domain/IMCPManager';
+import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry';
+import { ILogger } from '../../../../src/core/interfaces/ILogger';
+import { ITracer } from '../../../../src/core/interfaces/ITracer';
+import { IEventBus } from '../../../../src/core/interfaces/IEventBus';
+import { Result } from '../../../../src/core/types/Result';
+import { Option } from '../../../../src/core/types/Option';
+
+describe('AgentSessionManager', () => {
+  let manager: AgentSessionManager;
+  let mockPluginOrchestrator: IPluginOrchestrator;
+  let mockMCPManager: IMCPManager;
+  let mockToolRegistry: IToolRegistry;
+  let mockLogger: ILogger;
+  let mockTracer: ITracer;
+  let mockEventBus: IEventBus;
+
+  beforeEach(() => {
+    // Clear all mocks
+    jest.clearAllMocks();
+
+    // Mock PluginOrchestrator
+    mockPluginOrchestrator = {
+      discoverAndLoadAll: jest.fn(),
+      loadPlugin: jest.fn(),
+      listPlugins: jest.fn(),
+      findPlugin: jest.fn(),
+      enableHotReload: jest.fn(),
+      disableHotReload: jest.fn(),
+      reloadPlugin: jest.fn(),
+      isHotReloadEnabled: jest.fn(() => false),
+    };
+
+    // Mock MCPManager
+    mockMCPManager = {
+      initialize: jest.fn(),
+      connectAll: jest.fn(),
+      disconnect: jest.fn(),
+      disconnectAll: jest.fn().mockResolvedValue(Result.ok(undefined)),
+      getConnection: jest.fn(() => Option.none()),
+      getAllConnections: jest.fn(() => []),
+      discoverTools: jest.fn(),
+    };
+
+    // Mock ToolRegistry
+    mockToolRegistry = {
+      register: jest.fn().mockResolvedValue(Result.ok(undefined)),
+      unregister: jest.fn(),
+      get: jest.fn(),
+      list: jest.fn(),
+      listByPlugin: jest.fn(),
+    };
+
+    // Mock Logger
+    mockLogger = {
+      debug: jest.fn(),
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+    };
+
+    // Mock Tracer
+    mockTracer = {
+      span: jest.fn((name: string, fn: any) =>
+        fn({
+          setAttribute: jest.fn(),
+          addEvent: jest.fn(),
+          setStatus: jest.fn(),
+        })
+      ),
+      childSpan: jest.fn(),
+    };
+
+    // Mock EventBus
+    mockEventBus = {
+      publish: jest.fn().mockResolvedValue(undefined),
+      subscribe: jest.fn(),
+      unsubscribe: jest.fn(),
+    };
+
+    // Create manager instance
+    manager = new AgentSessionManager(
+      mockPluginOrchestrator,
+      mockMCPManager,
+      mockToolRegistry,
+      mockLogger,
+      mockTracer,
+      mockEventBus
+    );
+  });
+
+  describe('initialize', () => {
+    it('should initialize with plugins and MCP servers', async () => {
+      // Arrange
+      const mockPlugin = {
+        id: { toString: () => 'plugin-1', equals: () => false },
+        name: 'Test Plugin',
+        tools: [],
+        manifest: {},
+        path: '/test/path',
+        loadedAt: new Date(),
+        version: '1.0.0',
+        type: 'skill' as const,
+        description: 'Test',
+        hasTools: () => false,
+        getTools: () => [],
+      };
+
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([mockPlugin] as any)
+      );
+
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+
+      // Act
+      const result = await manager.initialize({
+        model: 'gpt-4',
+        temperature: 0.7,
+      });
+
+      // Assert
+      expect(result.isSuccess()).toBe(true);
+      expect(mockPluginOrchestrator.discoverAndLoadAll).toHaveBeenCalled();
+      expect(mockMCPManager.initialize).toHaveBeenCalled();
+      expect(mockEventBus.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventName: 'agent.initialized',
+        })
+      );
+    });
+
+    it('should fail if plugin discovery fails', async () => {
+      // Arrange
+      const error = new Error('Plugin discovery failed');
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.fail(error)
+      );
+
+      // Act
+      const result = await manager.initialize({
+        model: 'gpt-4',
+      });
+
+      // Assert
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError()).toBe(error);
+      expect(mockMCPManager.initialize).not.toHaveBeenCalled();
+      expect(mockEventBus.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventName: 'agent.init_failed',
+        })
+      );
+    });
+
+    it('should continue if MCP initialization fails (non-fatal)', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(
+        Result.fail({
+          code: 'MCP_INIT_FAILED',
+          message: 'MCP failed',
+          toJSON: () => ({ code: 'MCP_INIT_FAILED', message: 'MCP failed' }),
+        } as any)
+      );
+
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      // Act
+      const result = await manager.initialize({
+        model: 'gpt-4',
+      });
+
+      // Assert
+      expect(result.isSuccess()).toBe(true);
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('MCP initialization failed'),
+        expect.anything()
+      );
+    });
+
+    it('should prevent double initialization', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      // Initialize once
+      await manager.initialize({ model: 'gpt-4' });
+
+      // Act - try to initialize again
+      const result = await manager.initialize({ model: 'gpt-4' });
+
+      // Assert
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().message).toContain('already initialized');
+    });
+  });
+
+  describe('start', () => {
+    it('should start agent session after initialization', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      await manager.initialize({ model: 'gpt-4' });
+
+      // Act
+      const result = await manager.start();
+
+      // Assert
+      expect(result.isSuccess()).toBe(true);
+      expect(manager.isRunning()).toBe(true);
+      expect(mockEventBus.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventName: 'agent.started',
+        })
+      );
+    });
+
+    it('should fail to start if not initialized', async () => {
+      // Act
+      const result = await manager.start();
+
+      // Assert
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().message).toContain('not initialized');
+      expect(manager.isRunning()).toBe(false);
+    });
+
+    it('should be idempotent (allow starting when already running)', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Act - start again
+      const result = await manager.start();
+
+      // Assert
+      expect(result.isSuccess()).toBe(true);
+      expect(manager.isRunning()).toBe(true);
+    });
+  });
+
+  describe('stop', () => {
+    it('should stop agent session gracefully', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Act
+      const result = await manager.stop();
+
+      // Assert
+      expect(result.isSuccess()).toBe(true);
+      expect(manager.isRunning()).toBe(false);
+      expect(mockMCPManager.disconnectAll).toHaveBeenCalled();
+      expect(mockEventBus.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventName: 'agent.stopped',
+        })
+      );
+    });
+
+    it('should disable hot-reload if enabled', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockPluginOrchestrator.isHotReloadEnabled).mockReturnValue(true);
+      jest.mocked(mockPluginOrchestrator.disableHotReload).mockResolvedValue(
+        Result.ok(undefined)
+      );
+      jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Act
+      await manager.stop();
+
+      // Assert
+      expect(mockPluginOrchestrator.disableHotReload).toHaveBeenCalled();
+    });
+
+    it('should be idempotent (allow stopping when not running)', async () => {
+      // Act
+      const result = await manager.stop();
+
+      // Assert
+      expect(result.isSuccess()).toBe(true);
+      expect(manager.isRunning()).toBe(false);
+    });
+  });
+
+  describe('sendMessage', () => {
+    it('should fail if session not running', async () => {
+      // Act
+      const result = await manager.sendMessage('Hello');
+
+      // Assert
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().message).toContain('not running');
+    });
+
+    it('should send message when running (placeholder implementation)', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Act
+      const result = await manager.sendMessage('Hello, world!');
+
+      // Assert
+      expect(result.isSuccess()).toBe(true);
+      expect(result.getValue()).toBe('Echo: Hello, world!');
+    });
+  });
+
+  describe('isRunning', () => {
+    it('should return false initially', () => {
+      expect(manager.isRunning()).toBe(false);
+    });
+
+    it('should return true after start', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Assert
+      expect(manager.isRunning()).toBe(true);
+    });
+
+    it('should return false after stop', async () => {
+      // Arrange
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+      await manager.stop();
+
+      // Assert
+      expect(manager.isRunning()).toBe(false);
+    });
+  });
+});

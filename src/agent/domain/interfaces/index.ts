@@ -12,3 +12,7 @@ export type {
 } from './ICopilotClient';
 export { CopilotError } from './ICopilotClient';
 export type { IAgentSession, SessionState } from './IAgentSession';
+export type { 
+  IAgentSessionManager, 
+  AgentSessionConfig 
+} from './IAgentSessionManager';
