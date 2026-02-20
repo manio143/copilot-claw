@@ -4,6 +4,7 @@
 
 import { AgentSessionManager } from '../../../../src/agent/application/AgentSessionManager';
 import { ISystemPromptBuilder } from '../../../../src/agent/domain/interfaces/ISystemPromptBuilder';
+import { IToolExecutor } from '../../../../src/agent/domain/interfaces/IToolExecutor';
 import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator';
 import { IMCPManager } from '../../../../src/mcp/domain/IMCPManager';
 import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry';
@@ -19,6 +20,7 @@ describe('AgentSessionManager', () => {
   let mockMCPManager: IMCPManager;
   let mockToolRegistry: IToolRegistry;
   let mockSystemPromptBuilder: ISystemPromptBuilder;
+  let mockToolExecutor: IToolExecutor;
   let mockLogger: ILogger;
   let mockTracer: ITracer;
   let mockEventBus: IEventBus;
@@ -65,6 +67,13 @@ describe('AgentSessionManager', () => {
       getPluginInstructions: jest.fn().mockResolvedValue(null),
     };
 
+    // Mock ToolExecutor
+    mockToolExecutor = {
+      execute: jest.fn(),
+      hasTool: jest.fn(),
+      getAvailableTools: jest.fn().mockResolvedValue([]),
+    };
+
     // Mock Logger
     mockLogger = {
       debug: jest.fn(),
@@ -98,6 +107,7 @@ describe('AgentSessionManager', () => {
       mockMCPManager,
       mockToolRegistry,
       mockSystemPromptBuilder,
+      mockToolExecutor,
       mockLogger,
       mockTracer,
       mockEventBus

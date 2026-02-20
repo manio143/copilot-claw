@@ -31,6 +31,7 @@ import {
   AgentSessionConfig,
 } from '../domain/interfaces/IAgentSessionManager';
 import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder';
+import { IToolExecutor } from '../domain/interfaces/IToolExecutor';
 import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
 import { IMCPManager } from '../../mcp/domain/IMCPManager';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
@@ -38,6 +39,9 @@ import { ILogger } from '../../core/interfaces/ILogger';
 import { ITracer } from '../../core/interfaces/ITracer';
 import { IEventBus, DomainEvent } from '../../core/interfaces/IEventBus';
 import { Result } from '../../core/types/Result';
+import { DomainError } from '../../core/errors/DomainError';
+import { SessionError } from '../../core/errors/SessionError';
+import { ToolExecutionError } from '../../core/errors/ToolExecutionError';
 
 /**
  * Agent session manager implementation
@@ -56,6 +60,7 @@ export class AgentSessionManager implements IAgentSessionManager {
     private readonly mcpManager: IMCPManager,
     private readonly toolRegistry: IToolRegistry,
     private readonly systemPromptBuilder: ISystemPromptBuilder,
+    private readonly toolExecutor: IToolExecutor,
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
     private readonly eventBus: IEventBus
@@ -460,6 +465,64 @@ export class AgentSessionManager implements IAgentSessionManager {
         return Result.fail(error);
       }
     });
+  }
+
+  /**
+   * Execute a tool
+   * 
+   * @param toolName - Tool name
+   * @param args - Tool arguments
+   * @returns Tool execution result
+   */
+  async executeTool(
+    toolName: string,
+    args: Record<string, unknown>
+  ): Promise<Result<unknown, DomainError>> {
+    return await this.tracer.span('AgentSessionManager.executeTool', async (span) => {
+      try {
+        span.setAttribute('tool.name', toolName);
+        
+        if (!this.running) {
+          const error = new SessionError(
+            'unknown',
+            'Cannot execute tool: agent session not running'
+          );
+          span.setStatus('error', error.message);
+          return Result.fail(error);
+        }
+        
+        const result = await this.toolExecutor.execute(toolName, args);
+        
+        if (result.isSuccess()) {
+          const executionResult = result.getValue();
+          span.setAttribute('tool.success', executionResult.success);
+          span.setAttribute('tool.duration_ms', executionResult.durationMs);
+          
+          return Result.ok(executionResult.output);
+        } else {
+          return Result.fail(result.getError());
+        }
+        
+      } catch (error: any) {
+        span.setStatus('error', error.message);
+        
+        return Result.fail(
+          new ToolExecutionError(
+            toolName,
+            args,
+            error.message,
+            error
+          )
+        );
+      }
+    });
+  }
+
+  /**
+   * Get available tools
+   */
+  async getAvailableTools(): Promise<string[]> {
+    return await this.toolExecutor.getAvailableTools();
   }
 
   /**

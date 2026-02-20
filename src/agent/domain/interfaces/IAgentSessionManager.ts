@@ -32,6 +32,7 @@
  */
 
 import { Result } from '../../../core/types/Result';
+import { DomainError } from '../../../core/errors/DomainError';
 
 /**
  * Agent session configuration
@@ -130,4 +131,29 @@ export interface IAgentSessionManager {
    * @returns Agent response or error
    */
   sendMessage(message: string): Promise<Result<string, Error>>;
+
+  /**
+   * Execute a tool
+   * 
+   * Routes tool execution to the appropriate handler (plugin or MCP)
+   * with proper tracing, error handling, and lifecycle events.
+   * 
+   * @param toolName - Tool name
+   * @param args - Tool arguments
+   * @returns Tool execution result or error
+   */
+  executeTool(
+    toolName: string,
+    args: Record<string, unknown>
+  ): Promise<Result<unknown, DomainError>>;
+
+  /**
+   * Get available tools
+   * 
+   * Returns a list of all registered tool names from both
+   * plugins and MCP servers.
+   * 
+   * @returns List of tool names
+   */
+  getAvailableTools(): Promise<string[]>;
 }

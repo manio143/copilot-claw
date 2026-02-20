@@ -8,6 +8,7 @@ import { CopilotClient } from '../agent/infrastructure/CopilotClient';
 import { BasicAgentSession } from '../agent/infrastructure/BasicAgentSession';
 import { AgentSessionManager } from '../agent/application/AgentSessionManager';
 import { SystemPromptBuilder } from '../agent/application/SystemPromptBuilder';
+import { ToolExecutor } from '../agent/application/ToolExecutor';
 import { ICopilotClient, SessionConfig } from '../agent/domain/interfaces/ICopilotClient';
 import { IAgentSession } from '../agent/domain/interfaces/IAgentSession';
 import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager';
@@ -70,11 +71,20 @@ export function registerAgent(config?: AppConfig): void {
     tracer
   );
 
+  // Create ToolExecutor
+  const toolExecutor = new ToolExecutor(
+    toolRegistry,
+    logger,
+    tracer,
+    eventBus
+  );
+
   const agentSessionManager = new AgentSessionManager(
     pluginOrchestrator,
     mcpManager,
     toolRegistry,
     systemPromptBuilder,
+    toolExecutor,
     logger,
     tracer,
     eventBus
