@@ -29,8 +29,7 @@ pids/
 .DS_Store
 Thumbs.db
 
-# IDE
-.vscode/
+# IDE - Keep .vscode/settings.json for team settings
 .idea/
 *.swp
 *.swo
