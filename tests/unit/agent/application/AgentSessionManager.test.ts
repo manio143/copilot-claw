@@ -177,6 +177,7 @@ describe('AgentSessionManager', () => {
       );
 
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
 
       // Act
       const result = await manager.initialize({
@@ -189,6 +190,11 @@ describe('AgentSessionManager', () => {
         expect.stringContaining('MCP initialization failed'),
         expect.anything()
       );
+      expect(mockEventBus.publish).toHaveBeenCalledWith(
+        expect.objectContaining({
+          eventName: 'agent.initialized',
+        })
+      );
     });
 
     it('should prevent double initialization', async () => {
@@ -198,6 +204,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
 
       // Initialize once
       await manager.initialize({ model: 'gpt-4' });
@@ -219,6 +226,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
 
       await manager.initialize({ model: 'gpt-4' });
 
@@ -252,6 +260,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
 
       await manager.initialize({ model: 'gpt-4' });
       await manager.start();
@@ -273,6 +282,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
       jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
 
       await manager.initialize({ model: 'gpt-4' });
@@ -299,6 +309,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
       jest.mocked(mockPluginOrchestrator.isHotReloadEnabled).mockReturnValue(true);
       jest.mocked(mockPluginOrchestrator.disableHotReload).mockResolvedValue(
         Result.ok(undefined)
@@ -342,6 +353,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
 
       await manager.initialize({ model: 'gpt-4' });
       await manager.start();
@@ -367,6 +379,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
 
       await manager.initialize({ model: 'gpt-4' });
       await manager.start();
@@ -382,6 +395,7 @@ describe('AgentSessionManager', () => {
       );
       jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
       jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
       jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
 
       await manager.initialize({ model: 'gpt-4' });
