@@ -8,9 +8,11 @@ import { registerTracing } from './registerTracing';
 import { registerPlugins } from './registerPlugins';
 import { registerAgent } from './registerAgent';
 import { registerTools } from './registerTools';
+// import { registerMCP } from './registerMCP'; // Temporarily disabled due to compilation errors
 import { ILogger } from '../core/interfaces/ILogger';
 import { LogLevel } from '../core/infrastructure/ConsoleLogger';
 import { PlatformPaths } from '../core/infrastructure/PlatformPaths';
+import { Platform } from '../core/infrastructure/Platform';
 import { ConfigLoader } from '../core/config/ConfigLoader';
 
 import { AppConfig } from '../core/config/AppConfig';
@@ -40,8 +42,11 @@ export type BootstrapConfig = AppConfig | Partial<AppConfig> | { configPath?: st
  * ```
  */
 export async function bootstrap(options?: BootstrapConfig): Promise<void> {
-  // Initialize platform paths first (needed for config loading)
-  const platformPaths = new PlatformPaths();
+  // Initialize platform detection first
+  const platform = new Platform();
+  
+  // Initialize platform paths (needed for config loading)
+  const platformPaths = new PlatformPaths(platform);
   await platformPaths.ensureDirectories();
 
   // Load configuration
@@ -69,9 +74,10 @@ export async function bootstrap(options?: BootstrapConfig): Promise<void> {
 
   // Store config in container for resolution
   Container.registerInstance(Tokens.AppConfig, config);
+  Container.registerInstance(Tokens.IPlatform, platform);
   Container.registerInstance(Tokens.IPlatformPaths, platformPaths);
 
-  // 1. Register core services (logger, event bus)
+  // 1. Register core services (logger, event bus, process manager, etc.)
   const logLevel =
     config.logging?.level === 'debug'
       ? LogLevel.DEBUG
@@ -96,6 +102,7 @@ export async function bootstrap(options?: BootstrapConfig): Promise<void> {
   // 3. Register slices
   registerPlugins();
   registerTools();
+  // registerMCP(); // Temporarily disabled due to compilation errors
   registerAgent(config);
   logger.info('Service slices registered');
 

@@ -36,7 +36,8 @@ import { Container, Tokens } from '../../src/composition/Container';
 import { IToolRegistry } from '../../src/tools/domain/interfaces/IToolRegistry';
 import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus';
 import { ConfigLoader } from '../../src/core/config/ConfigLoader';
-import { PlatformPaths } from '../../src/core/infrastructure/PlatformPaths';
+import { PlatformPaths } from '../../src/core';
+import { Platform } from '../../src/core';
 import { IPluginRepository } from '../../src/plugins/domain/repositories/IPluginRepository';
 import { PluginId } from '../../src/plugins/domain/value-objects/PluginId';
 import path from 'path';
@@ -169,7 +170,7 @@ describe('Error Recovery E2E', () => {
       },
     });
 
-    const platformPaths = new PlatformPaths(context.tempDir);
+    const platformPaths = new PlatformPaths(new Platform(), context.tempDir);
     const configLoader = new ConfigLoader(platformPaths);
 
     const result = await configLoader.load(invalidConfigPath);
@@ -465,7 +466,7 @@ describe('Error Recovery E2E', () => {
       },
     });
 
-    const platformPaths = new PlatformPaths(context.tempDir);
+    const platformPaths = new PlatformPaths(new Platform(), context.tempDir);
     const configLoader = new ConfigLoader(platformPaths);
     const configResult = await configLoader.load(badConfigPath);
 

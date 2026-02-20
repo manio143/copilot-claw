@@ -50,7 +50,11 @@ describe('registerTracing', () => {
     // Assert - tracer should be created successfully
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     expect(tracer).toBeDefined();
-    expect(tracesDir).toContain('.openclaw-lite');
+    // On Linux: ~/.local/share/openclaw-lite/traces
+    // On Windows: %LOCALAPPDATA%/openclaw-lite/traces
+    // On macOS: ~/Library/Application Support/openclaw-lite/traces
+    expect(tracesDir).toContain('openclaw-lite');
+    expect(tracesDir).toContain('traces');
   });
 
   it('should create tracer that can execute spans', async () => {

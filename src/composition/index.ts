@@ -1,12 +1,12 @@
 /**
- * Composition root - Dependency injection container and bootstrap.
- * Wires all slices together.
+ * Composition layer exports
  */
 
-export { Container, Tokens } from './Container';
-export { registerCore } from './registerCore';
-export { registerTracing } from './registerTracing';
-export { registerPlugins } from './registerPlugins';
-export { registerAgent } from './registerAgent';
-export { registerTools } from './registerTools';
-export { bootstrap, shutdown, type BootstrapConfig } from './bootstrap';
+export * from './Container';
+export * from './bootstrap';
+export * from './registerCore';
+export * from './registerTracing';
+export * from './registerPlugins';
+export * from './registerAgent';
+export * from './registerTools';
+// export * from './registerMCP'; // Temporarily disabled due to compilation errors
