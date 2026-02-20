@@ -1,4 +1,4 @@
-import { DomainError } from '../../core/errors/DomainError';
+import { PluginError } from '../../core/errors/PluginError';
 import { Result } from '../../core/types/Result';
 
 /**
@@ -31,12 +31,12 @@ export interface IPluginWatcher {
    * @param directories - Directories to watch
    * @returns Success or error
    */
-  start(directories: string[]): Promise<Result<void, DomainError>>;
+  start(directories: string[]): Promise<Result<void, PluginError>>;
   
   /**
    * Stop watching all directories
    */
-  stop(): Promise<Result<void, DomainError>>;
+  stop(): Promise<Result<void, PluginError>>;
   
   /**
    * Check if watcher is currently active
