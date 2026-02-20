@@ -9,6 +9,7 @@ import { Container, Tokens } from '../../../src/composition/Container';
 import { registerCore } from '../../../src/composition/registerCore';
 import { registerPlugins } from '../../../src/composition/registerPlugins';
 import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository';
+import { IPluginOrchestrator } from '../../../src/plugins/domain/IPluginOrchestrator';
 import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator';
 import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler';
 import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler';
@@ -86,7 +87,7 @@ describe('registerPlugins Integration Tests', () => {
     it('should register PluginOrchestrator', () => {
       registerPlugins();
 
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
 
       expect(orchestrator).toBeDefined();
       expect(orchestrator).toBeInstanceOf(PluginOrchestrator);
@@ -108,7 +109,7 @@ describe('registerPlugins Integration Tests', () => {
     it('should inject dependencies into orchestrator', () => {
       registerPlugins();
 
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
 
       // Orchestrator should have handlers injected
       expect(orchestrator).toBeDefined();
@@ -146,7 +147,7 @@ describe('registerPlugins Integration Tests', () => {
       registerPlugins();
 
       // Resolve orchestrator and load plugin
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
       const result = await orchestrator.loadPlugin(pluginDir);
 
       expect(result.isSuccess()).toBe(true);
@@ -175,7 +176,7 @@ describe('registerPlugins Integration Tests', () => {
       registerPlugins();
 
       // Resolve orchestrator
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
 
       // Load plugins
       await orchestrator.loadPlugin(plugin1Dir);
@@ -208,7 +209,7 @@ describe('registerPlugins Integration Tests', () => {
       registerPlugins();
 
       // Resolve orchestrator
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
 
       // Load plugin
       const loadResult = await orchestrator.loadPlugin(pluginDir);
@@ -230,7 +231,7 @@ describe('registerPlugins Integration Tests', () => {
     it('should handle plugin load failure gracefully', async () => {
       registerPlugins();
 
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
       
       // Try to load non-existent plugin
       const result = await orchestrator.loadPlugin('/nonexistent/path');
@@ -241,7 +242,7 @@ describe('registerPlugins Integration Tests', () => {
     it('should return empty list when no plugins loaded', async () => {
       registerPlugins();
 
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
       const result = await orchestrator.listPlugins();
 
       expect(result.isSuccess()).toBe(true);
@@ -263,7 +264,7 @@ describe('registerPlugins Integration Tests', () => {
       registerPlugins();
 
       // Config should be used (verified by registration succeeding)
-      const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
       expect(orchestrator).toBeDefined();
     });
   });

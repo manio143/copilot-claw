@@ -30,7 +30,19 @@
       "{SKILLS_DIR}",
       "{HOME}/.openclaw-lite/custom-plugins"
     ],
-    "autoDiscover": true
+    "autoDiscover": true,
+    "_comment_hotReload": "Hot-reload configuration for automatic plugin reloading",
+    "hotReload": {
+      "_comment": "Enable to automatically reload plugins when files change",
+      "enabled": false,
+      "debounceMs": 500,
+      "watchPatterns": [
+        "skill.json",
+        "SKILL.md",
+        "*.ts",
+        "*.js"
+      ]
+    }
   },
   
   "tracing": {

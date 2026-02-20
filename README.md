@@ -171,9 +171,51 @@ openclaw plugins list
 # Load specific plugin
 openclaw plugins load weather-plugin
 
+# Reload a specific plugin
+openclaw plugins reload /path/to/plugin
+
+# Enable hot-reload (watch for changes)
+openclaw plugins watch
+
 # Start agent (currently stub - full REPL in Phase 1)
 openclaw start
 ```
+
+### Plugin Hot-Reload
+
+Enable hot-reload to automatically reload plugins when files change:
+
+**Via Configuration:**
+
+```json
+{
+  "plugins": {
+    "hotReload": {
+      "enabled": true,
+      "debounceMs": 500
+    }
+  }
+}
+```
+
+**Via CLI:**
+
+```bash
+# Enable hot-reload and watch
+openclaw plugins watch
+
+# Reload specific plugin
+openclaw plugins reload ./skills/my-plugin
+```
+
+**Supported Files:**
+
+Hot-reload watches these files:
+- `skill.json` - Plugin manifest
+- `SKILL.md` - Plugin instructions
+- `*.ts`, `*.js` - Plugin scripts
+
+Changes trigger automatic reload with tool re-registration.
 
 ### Programmatic Usage
 

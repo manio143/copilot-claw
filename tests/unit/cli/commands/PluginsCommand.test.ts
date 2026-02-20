@@ -8,6 +8,7 @@ import { Command as CommanderCommand } from 'commander';
 import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
 import { ListPluginsHandler } from '../../../../src/plugins/application/queries/ListPluginsHandler';
 import { LoadPluginHandler } from '../../../../src/plugins/application/commands/LoadPluginHandler';
+import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator';
 import { Result } from '../../../../src/core/types/Result';
 import { Plugin } from '../../../../src/plugins/domain/entities/Plugin';
 import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId';
@@ -17,6 +18,7 @@ describe('PluginsCommand', () => {
   let logger: ConsoleLogger;
   let listPluginsHandler: jest.Mocked<ListPluginsHandler>;
   let loadPluginHandler: jest.Mocked<LoadPluginHandler>;
+  let orchestrator: jest.Mocked<IPluginOrchestrator>;
   let command: PluginsCommand;
 
   beforeEach(() => {
@@ -31,7 +33,19 @@ describe('PluginsCommand', () => {
       handle: jest.fn(),
     } as any;
 
-    command = new PluginsCommand(listPluginsHandler, loadPluginHandler, logger);
+    // Create mock orchestrator
+    orchestrator = {
+      reloadPlugin: jest.fn(),
+      enableHotReload: jest.fn(),
+      disableHotReload: jest.fn(),
+      isHotReloadEnabled: jest.fn(),
+      loadPlugin: jest.fn(),
+      listPlugins: jest.fn(),
+      findPlugin: jest.fn(),
+      discoverAndLoadAll: jest.fn(),
+    } as any;
+
+    command = new PluginsCommand(listPluginsHandler, loadPluginHandler, orchestrator, logger);
   });
 
   describe('Command Metadata', () => {

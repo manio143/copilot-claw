@@ -30,6 +30,7 @@ export const Tokens = {
   IPluginManifestValidator: Symbol.for('IPluginManifestValidator'),
   ISkillMdParser: Symbol.for('ISkillMdParser'),
   IPluginConflictDetector: Symbol.for('IPluginConflictDetector'),
+  IPluginOrchestrator: Symbol.for('IPluginOrchestrator'),
   PluginOrchestrator: Symbol.for('PluginOrchestrator'),
 
   // Agent slice

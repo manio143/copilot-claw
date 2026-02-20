@@ -17,6 +17,7 @@ import { IPlatformPaths } from './core/interfaces/IPlatformPaths';
 import { AppConfig } from './core/config/AppConfig';
 import { ListPluginsHandler } from './plugins/application/queries/ListPluginsHandler';
 import { LoadPluginHandler } from './plugins/application/commands/LoadPluginHandler';
+import { IPluginOrchestrator } from './plugins/domain/IPluginOrchestrator';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { parseConfig } from './core/config/AppConfig';
@@ -58,13 +59,14 @@ async function main(): Promise<void> {
     // Resolve command dependencies
     const listPluginsHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
     const loadPluginHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
+    const pluginOrchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
 
     // Create command router
     const router = new CommandRouter(logger, version);
 
     // Register commands
     router.register(new StartCommand(config, logger));
-    router.register(new PluginsCommand(listPluginsHandler, loadPluginHandler, logger));
+    router.register(new PluginsCommand(listPluginsHandler, loadPluginHandler, pluginOrchestrator, logger));
     router.register(new ConfigCommand(config, platformPaths, logger));
 
     // Route to appropriate command

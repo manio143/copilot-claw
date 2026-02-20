@@ -154,7 +154,7 @@ describe('Tracing Context Propagation', () => {
     await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.IPluginOrchestrator);
     
     // Trigger discovery (will fail with no plugins configured, but will create spans)
     await orchestrator.discoverAndLoadAll();

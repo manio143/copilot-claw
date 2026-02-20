@@ -68,6 +68,23 @@ export type AgentConfig = z.infer<typeof AgentConfigSchema>;
 export const PluginConfigSchema = z.object({
   searchPaths: z.array(z.string()).default([]),
   autoDiscover: z.boolean().default(true),
+  /**
+   * Hot-reload configuration
+   */
+  hotReload: z.object({
+    /**
+     * Enable hot-reload (watch for file changes)
+     */
+    enabled: z.boolean().default(false),
+    /**
+     * Debounce delay in milliseconds (default: 500)
+     */
+    debounceMs: z.coerce.number().positive().default(500),
+    /**
+     * File patterns to watch (default: ['skill.json', 'SKILL.md', '*.ts', '*.js'])
+     */
+    watchPatterns: z.array(z.string()).default(['skill.json', 'SKILL.md', '*.ts', '*.js']),
+  }).optional(),
 });
 
 export type PluginConfig = z.infer<typeof PluginConfigSchema>;

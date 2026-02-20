@@ -64,7 +64,7 @@ describe('Tracing Performance Overhead', () => {
     await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.IPluginOrchestrator);
     
     // Warmup
     await orchestrator.discoverAndLoadAll();
@@ -74,7 +74,7 @@ describe('Tracing Performance Overhead', () => {
     for (let i = 0; i < 10; i++) {
       Container.reset();
       await bootstrap(testConfig, { tracesDir: testTracesDir });
-      const orch = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orch = Container.resolve<PluginOrchestrator>(Tokens.IPluginOrchestrator);
       
       const time = await measureTime(async () => {
         await orch.discoverAndLoadAll();
@@ -104,7 +104,7 @@ describe('Tracing Performance Overhead', () => {
       await bootstrap({ ...testConfig, tracing: { enabled: false, serviceName: 'perf-test-untraced' } }, { tracesDir: testTracesDir });
       Container.registerInstance(Tokens.ITracer, mockTracer as any);
       
-      const orch = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+      const orch = Container.resolve<PluginOrchestrator>(Tokens.IPluginOrchestrator);
       
       const time = await measureTime(async () => {
         await orch.discoverAndLoadAll();

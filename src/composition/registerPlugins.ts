@@ -8,6 +8,7 @@ import { FileSystemPluginRepository } from '../plugins/infrastructure/FileSystem
 import { LoadPluginHandler } from '../plugins/application/commands/LoadPluginHandler';
 import { ListPluginsHandler } from '../plugins/application/queries/ListPluginsHandler';
 import { PluginOrchestrator } from '../plugins/application/PluginOrchestrator';
+import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator';
 import { PluginDiscoveryService } from '../plugins/application/PluginDiscoveryService';
 import { PluginManifestValidator } from '../plugins/domain/PluginManifestSchema';
 import { SkillMdParser } from '../plugins/application/SkillMdParser';
@@ -22,7 +23,7 @@ import { AppConfig } from '../core/config/AppConfig';
 /**
  * Register plugin slice dependencies
  */
-export function registerPlugins(): void {
+export async function registerPlugins(): Promise<void> {
   // Resolve configuration and dependencies
   const config = Container.resolve<AppConfig>(Tokens.AppConfig);
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
@@ -97,25 +98,40 @@ export function registerPlugins(): void {
   }
 
   // Register PluginOrchestrator (main facade) - with discovery services (PBI-1.2, Task 2.8)
-  Container.registerInstance<PluginOrchestrator>(
-    Tokens.PluginOrchestrator,
-    new PluginOrchestrator(
-      loadPluginHandler,
-      listPluginsHandler,
-      pluginRepository,
-      discoveryService,
-      manifestValidator,
-      skillMdParser,
-      conflictDetector,
-      logger,
-      tracer,
-      eventBus,
-      platformPaths,
-      toolRegistry
-    )
+  const orchestrator = new PluginOrchestrator(
+    loadPluginHandler,
+    listPluginsHandler,
+    pluginRepository,
+    discoveryService,
+    manifestValidator,
+    skillMdParser,
+    conflictDetector,
+    logger,
+    tracer,
+    eventBus,
+    platformPaths,
+    toolRegistry
   );
+
+  Container.registerInstance<IPluginOrchestrator>(
+    Tokens.IPluginOrchestrator,
+    orchestrator
+  );
+
+  // Enable hot-reload if configured
+  if (config.plugins?.hotReload?.enabled) {
+    const result = await orchestrator.enableHotReload();
+    if (result.isSuccess()) {
+      logger.info('Hot-reload enabled for plugins');
+    } else {
+      logger.warn('Failed to enable hot-reload', {
+        error: result.getError().message
+      });
+    }
+  }
 
   logger.debug('Plugin slice registered', {
     searchPaths: config.plugins?.searchPaths ?? ['~/.openclaw-lite/skills'],
+    hotReloadEnabled: config.plugins?.hotReload?.enabled ?? false,
   });
 }

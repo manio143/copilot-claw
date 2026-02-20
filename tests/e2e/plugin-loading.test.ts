@@ -413,7 +413,7 @@ describe('Plugin Loading E2E', () => {
     });
 
     const orchestrator = Container.resolve<PluginOrchestrator>(
-      Tokens.PluginOrchestrator
+      Tokens.IPluginOrchestrator
     );
     expect(orchestrator).toBeDefined();
 

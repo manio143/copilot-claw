@@ -89,7 +89,7 @@ describe('Complete Trace Tree', () => {
     await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.IPluginOrchestrator);
     
     // Trigger discovery (will fail gracefully with no plugins, but will create spans)
     await orchestrator.discoverAndLoadAll();
@@ -226,7 +226,7 @@ describe('Complete Trace Tree', () => {
     await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.IPluginOrchestrator);
     
     // Trigger operations
     await orchestrator.discoverAndLoadAll();

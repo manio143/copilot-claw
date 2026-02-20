@@ -16,6 +16,7 @@ import { ListPluginsHandler } from '../../plugins/application/queries/ListPlugin
 import { ListPluginsQuery } from '../../plugins/application/queries/ListPluginsQuery';
 import { LoadPluginHandler } from '../../plugins/application/commands/LoadPluginHandler';
 import { LoadPluginCommand as LoadPluginCmd } from '../../plugins/application/commands/LoadPluginCommand';
+import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
 
 /**
  * Options for plugins command
@@ -40,6 +41,7 @@ export class PluginsCommand extends BaseCommand {
   constructor(
     private readonly listPluginsHandler: ListPluginsHandler,
     private readonly loadPluginHandler: LoadPluginHandler,
+    private readonly orchestrator: IPluginOrchestrator,
     private readonly logger: ILogger
   ) {
     super();
@@ -67,6 +69,30 @@ export class PluginsCommand extends BaseCommand {
       .description('Load a plugin from the specified path')
       .action(async (path: string) => {
         const result = await this.handleLoad(path);
+        if (result.isFailure()) {
+          console.error(`Error: ${result.getError().message}`);
+          process.exit(1);
+        }
+      });
+
+    // Add 'reload' subcommand
+    pluginsCmd
+      .command('reload <path>')
+      .description('Reload a plugin from the specified path')
+      .action(async (path: string) => {
+        const result = await this.handleReload(path);
+        if (result.isFailure()) {
+          console.error(`Error: ${result.getError().message}`);
+          process.exit(1);
+        }
+      });
+
+    // Add 'watch' subcommand
+    pluginsCmd
+      .command('watch')
+      .description('Enable hot-reload (watch for plugin changes)')
+      .action(async () => {
+        const result = await this.handleWatch();
         if (result.isFailure()) {
           console.error(`Error: ${result.getError().message}`);
           process.exit(1);
@@ -162,6 +188,68 @@ export class PluginsCommand extends BaseCommand {
     } catch (error) {
       const err = error as Error;
       this.logger.error('Failed to load plugin', err);
+      return Result.fail(err);
+    }
+  }
+
+  /**
+   * Handle the 'reload' subcommand
+   */
+  private async handleReload(path: string): Promise<Result<void, Error>> {
+    try {
+      this.logger.info('Executing plugins reload command', { path });
+
+      if (!path || path.trim() === '') {
+        const error = new Error('Plugin path is required');
+        return Result.fail(error);
+      }
+
+      console.log(`\n⏳ Reloading plugin from: ${path}...\n`);
+
+      const result = await this.orchestrator.reloadPlugin(path);
+
+      if (result.isFailure()) {
+        return Result.fail(result.getError());
+      }
+
+      console.log(`✅ Plugin reloaded successfully!\n`);
+
+      return Result.ok(undefined);
+    } catch (error) {
+      const err = error as Error;
+      this.logger.error('Failed to reload plugin', err);
+      return Result.fail(err);
+    }
+  }
+
+  /**
+   * Handle the 'watch' subcommand
+   */
+  private async handleWatch(): Promise<Result<void, Error>> {
+    try {
+      this.logger.info('Executing plugins watch command');
+
+      console.log('\n⏳ Enabling hot-reload...\n');
+
+      const result = await this.orchestrator.enableHotReload();
+
+      if (result.isFailure()) {
+        return Result.fail(result.getError());
+      }
+
+      console.log('✅ Hot-reload enabled. Watching for changes...');
+      console.log('Press Ctrl+C to stop\n');
+
+      // Keep process alive
+      await new Promise(() => {
+        // This promise never resolves, keeping the process running
+        // until user presses Ctrl+C
+      });
+
+      return Result.ok(undefined);
+    } catch (error) {
+      const err = error as Error;
+      this.logger.error('Failed to enable hot-reload', err);
       return Result.fail(err);
     }
   }

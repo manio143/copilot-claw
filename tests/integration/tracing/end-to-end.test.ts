@@ -84,7 +84,7 @@ describe('End-to-End Tracing', () => {
     await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.IPluginOrchestrator);
     const mcpManager = Container.resolve<IMCPManager>(Tokens.IMCPManager);
     const processManager = Container.resolve<IProcessManager>(Tokens.IProcessManager);
     

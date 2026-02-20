@@ -15,6 +15,7 @@ import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
 import { AppConfig } from '../../../src/core/config/AppConfig';
 import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler';
 import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler';
+import { IPluginOrchestrator } from '../../../src/plugins/domain/IPluginOrchestrator';
 
 describe('CLI Integration Tests', () => {
   beforeEach(async () => {
@@ -82,7 +83,9 @@ describe('CLI Integration Tests', () => {
       const listHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
       const loadHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
       
-      const command = new PluginsCommand(listHandler, loadHandler, logger);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
+      
+      const command = new PluginsCommand(listHandler, loadHandler, orchestrator, logger);
       
       expect(command.name).toBe('plugins');
       expect(command.description).toBeDefined();
@@ -112,7 +115,8 @@ describe('CLI Integration Tests', () => {
 
       // Register all commands
       router.register(new StartCommand(config, logger));
-      router.register(new PluginsCommand(listHandler, loadHandler, logger));
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
+      router.register(new PluginsCommand(listHandler, loadHandler, orchestrator, logger));
       router.register(new ConfigCommand(config, platformPaths, logger));
 
       const commands = router.getCommands();
@@ -141,9 +145,10 @@ describe('CLI Integration Tests', () => {
       const logger = Container.resolve<ILogger>(Tokens.ILogger);
       const listHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
       const loadHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
 
       const router = new CommandRouter(logger, '1.0.0');
-      const pluginsCommand = new PluginsCommand(listHandler, loadHandler, logger);
+      const pluginsCommand = new PluginsCommand(listHandler, loadHandler, orchestrator, logger);
       router.register(pluginsCommand);
 
       const program = router.getProgram();
@@ -151,7 +156,7 @@ describe('CLI Integration Tests', () => {
 
       expect(pluginsCmd).toBeDefined();
       expect(pluginsCmd?.name()).toBe('plugins');
-      
+
       // Verify subcommands
       expect(pluginsCmd?.commands.length).toBeGreaterThan(0);
       const listSubcmd = pluginsCmd?.commands.find((cmd) => cmd.name() === 'list');
@@ -191,11 +196,12 @@ describe('CLI Integration Tests', () => {
       const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
       const listHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
       const loadHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
+      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
 
       // Create router and register all commands (as in cli.ts)
       const router = new CommandRouter(logger, '1.0.0');
       router.register(new StartCommand(config, logger));
-      router.register(new PluginsCommand(listHandler, loadHandler, logger));
+      router.register(new PluginsCommand(listHandler, loadHandler, orchestrator, logger));
       router.register(new ConfigCommand(config, platformPaths, logger));
 
       // Verify all systems are wired correctly
