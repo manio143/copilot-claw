@@ -1,0 +1,10 @@
+{
+  "logging": {
+    "level": "${LOG_LEVEL}"
+  },
+  "agent": {
+    "model": {
+      "defaultModel": "${MODEL_NAME}"
+    }
+  }
+}

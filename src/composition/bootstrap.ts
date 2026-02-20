@@ -11,58 +11,96 @@ import { registerTools } from './registerTools';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
 import { ILogger } from '../core/interfaces/ILogger';
 import { LogLevel } from '../core/infrastructure/ConsoleLogger';
+import { PlatformPaths } from '../core/infrastructure/PlatformPaths';
+import { ConfigLoader } from '../core/config/ConfigLoader';
 
-import { AppConfig, defaultConfig } from '../core/config/AppConfig';
+import { AppConfig } from '../core/config/AppConfig';
 
 /**
  * Bootstrap configuration type
- * Can be full AppConfig, partial config, or undefined (uses defaults)
+ * Can be full AppConfig, partial config, config file path, or undefined (uses defaults)
  */
-export type BootstrapConfig = AppConfig;
+export type BootstrapConfig = AppConfig | { configPath?: string };
 
 /**
  * Bootstrap the application
  * Registers all services and ensures infrastructure is ready
  * 
- * @param config - Optional configuration (uses defaults if not provided)
+ * @param options - Optional configuration object or config file path
+ * 
+ * @example
+ * ```typescript
+ * // Load from default location (~/.openclaw-lite/config.json)
+ * await bootstrap();
+ * 
+ * // Load from specific file
+ * await bootstrap({ configPath: '/path/to/config.json' });
+ * 
+ * // Use provided config
+ * await bootstrap({ logging: { level: 'debug' }, ... });
+ * ```
  */
-export async function bootstrap(config?: BootstrapConfig): Promise<void> {
-  // Merge with defaults
-  const fullConfig: AppConfig = config ? { ...defaultConfig(), ...config } : defaultConfig();
+export async function bootstrap(options?: BootstrapConfig): Promise<void> {
+  // Initialize platform paths first (needed for config loading)
+  const platformPaths = new PlatformPaths();
+  await platformPaths.ensureDirectories();
+
+  // Load configuration
+  const configLoader = new ConfigLoader(platformPaths);
+  let config: AppConfig;
+
+  if (options && 'configPath' in options) {
+    // Load from specified file path
+    const result = await configLoader.load(options.configPath);
+    if (result.isFailure()) {
+      throw new Error(`Failed to load config: ${result.getError().message}`);
+    }
+    config = result.getValue();
+  } else if (options) {
+    // Use provided config directly
+    config = options as AppConfig;
+  } else {
+    // Load from default location
+    const result = await configLoader.load();
+    if (result.isFailure()) {
+      throw new Error(`Failed to load config: ${result.getError().message}`);
+    }
+    config = result.getValue();
+  }
 
   // Store config in container for resolution
-  Container.registerInstance(Tokens.AppConfig, fullConfig);
+  Container.registerInstance(Tokens.AppConfig, config);
+  Container.registerInstance(Tokens.IPlatformPaths, platformPaths);
 
-  // 1. Register core services (logger, event bus, platform paths)
+  // 1. Register core services (logger, event bus)
   const logLevel =
-    fullConfig.logging?.level === 'debug'
+    config.logging?.level === 'debug'
       ? LogLevel.DEBUG
-      : fullConfig.logging?.level === 'warn'
+      : config.logging?.level === 'warn'
         ? LogLevel.WARN
-        : fullConfig.logging?.level === 'error'
+        : config.logging?.level === 'error'
           ? LogLevel.ERROR
           : LogLevel.INFO;
   registerCore(logLevel);
 
   // Get logger for bootstrap logging
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
-
-  // 2. Ensure directories exist
-  const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-  await platformPaths.ensureDirectories();
   logger.info('Platform directories initialized');
+  logger.info('Configuration loaded', {
+    source: options && 'configPath' in options ? options.configPath : 'default',
+  });
 
-  // 3. Register tracing
+  // 2. Register tracing
   registerTracing();
   logger.info('Tracing system initialized');
 
-  // 4. Register slices
+  // 3. Register slices
   registerPlugins();
   registerTools();
   registerAgent(config);
   logger.info('Service slices registered');
 
-  // 5. Initialize event handlers (cross-slice communication)
+  // 4. Initialize event handlers (cross-slice communication)
   await initializeEventHandlers();
   logger.info('Event handlers initialized');
 

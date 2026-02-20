@@ -1,21 +1,68 @@
 {
+  "$schema": "https://openclaw.org/schemas/config.schema.json",
+  "_comment": "OpenClaw Lite Configuration File",
+  "_documentation": "See docs/specs/CONFIGURATION_ARCHITECTURE.md for full documentation",
+  
   "logging": {
-    "level": "info"
+    "level": "info",
+    "_comment_file": "Optional log file path. Supports templates: {CONFIG_DIR}, {DATA_DIR}, {HOME}",
+    "file": "{CONFIG_DIR}/logs/openclaw.log"
   },
+  
   "agent": {
     "model": {
       "defaultModel": "gpt-5",
       "temperature": 0.7,
       "maxTokens": 4096,
-      "availableModels": ["gpt-5", "claude-sonnet-4.5", "claude-opus-4"]
-    }
+      "availableModels": [
+        "gpt-5",
+        "claude-sonnet-4.5",
+        "claude-opus-4"
+      ]
+    },
+    "_comment_systemPromptPath": "Optional custom system prompt file",
+    "systemPromptPath": "{CONFIG_DIR}/prompts/system.md"
   },
+  
   "plugins": {
-    "searchPaths": [],
+    "_comment_searchPaths": "Plugin search directories. Supports templates.",
+    "searchPaths": [
+      "{SKILLS_DIR}",
+      "{HOME}/.openclaw-lite/custom-plugins"
+    ],
     "autoDiscover": true
   },
+  
   "tracing": {
     "enabled": true,
+    "outputDir": "{TRACES_DIR}",
     "serviceName": "openclaw-lite"
+  },
+  
+  "_environment_overrides": {
+    "_comment": "Environment variables with OPENCLAW_ prefix override config values",
+    "_examples": [
+      "OPENCLAW_LOGGING_LEVEL=debug",
+      "OPENCLAW_AGENT_MODEL_DEFAULT_MODEL=claude-opus-4",
+      "OPENCLAW_AGENT_MODEL_TEMPERATURE=0.9",
+      "OPENCLAW_TRACING_ENABLED=false"
+    ],
+    "_note": "For camelCase fields like 'defaultModel', use OPENCLAW_AGENT_MODEL_DEFAULT_MODEL"
+  },
+  
+  "_template_variables": {
+    "_comment": "Available template variables for path expansion",
+    "_variables": {
+      "CONFIG_DIR": "~/.openclaw-lite (Linux) or %APPDATA%/openclaw-lite (Windows)",
+      "DATA_DIR": "~/.openclaw-lite/data",
+      "SKILLS_DIR": "~/.openclaw-lite/skills",
+      "TRACES_DIR": "~/.openclaw-lite/traces",
+      "HOME": "User home directory"
+    }
+  },
+  
+  "_env_var_expansion": {
+    "_comment": "Environment variables can be referenced with ${VAR_NAME} syntax",
+    "_example": "\"path\": \"${HOME}/.config/custom\""
   }
 }

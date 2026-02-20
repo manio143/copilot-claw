@@ -32,6 +32,10 @@ export const Tokens = {
   // Tools slice
   IToolRegistry: Symbol.for('IToolRegistry'),
   ToolInvoker: Symbol.for('ToolInvoker'),
+
+  // Plugin handlers
+  LoadPluginHandler: Symbol.for('LoadPluginHandler'),
+  ListPluginsHandler: Symbol.for('ListPluginsHandler'),
 } as const;
 
 /**

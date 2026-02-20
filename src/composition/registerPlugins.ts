@@ -53,20 +53,20 @@ export function registerPlugins(): void {
   // Register LoadPluginHandler (command handler)
   // Needs: repository, eventBus, logger, tracer
   Container.registerInstance(
-    'LoadPluginHandler',
+    Tokens.LoadPluginHandler,
     new LoadPluginHandler(pluginRepository, eventBus, logger, tracer)
   );
 
   // Register ListPluginsHandler (query handler)
   // Needs: repository, logger, tracer
   Container.registerInstance(
-    'ListPluginsHandler',
+    Tokens.ListPluginsHandler,
     new ListPluginsHandler(pluginRepository, logger, tracer)
   );
 
   // Resolve handlers for orchestrator
-  const loadPluginHandler = Container.resolve<LoadPluginHandler>('LoadPluginHandler');
-  const listPluginsHandler = Container.resolve<ListPluginsHandler>('ListPluginsHandler');
+  const loadPluginHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
+  const listPluginsHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
 
   // Register PluginOrchestrator (main facade)
   // Coordinates handlers and provides clean API
