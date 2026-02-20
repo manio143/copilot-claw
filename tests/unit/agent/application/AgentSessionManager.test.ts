@@ -13,6 +13,8 @@ import { ITracer } from '../../../../src/core/interfaces/ITracer';
 import { IEventBus } from '../../../../src/core/interfaces/IEventBus';
 import { Result } from '../../../../src/core/types/Result';
 import { Option } from '../../../../src/core/types/Option';
+import { PluginError } from '../../../../src/core/errors/PluginError';
+import { SessionError } from '../../../../src/core/errors/SessionError';
 
 describe('AgentSessionManager', () => {
   let manager: AgentSessionManager;
@@ -352,6 +354,122 @@ describe('AgentSessionManager', () => {
       // Assert
       expect(result.isSuccess()).toBe(true);
       expect(manager.isRunning()).toBe(false);
+    });
+
+    // Enhanced shutdown tests
+    it('should stop gracefully in correct order', async () => {
+      // Setup: initialize and start
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([])
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      await manager.initialize({ model: 'gpt-4', enableHotReload: true });
+      await manager.start();
+
+      // Mock hot-reload enabled
+      jest.mocked(mockPluginOrchestrator.isHotReloadEnabled).mockReturnValue(true);
+      jest.mocked(mockPluginOrchestrator.disableHotReload).mockResolvedValue(
+        Result.ok(undefined)
+      );
+      jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
+
+      // Execute stop
+      const result = await manager.stop();
+
+      // Verify
+      expect(result.isSuccess()).toBe(true);
+      expect(mockPluginOrchestrator.disableHotReload).toHaveBeenCalled();
+      expect(mockMCPManager.disconnectAll).toHaveBeenCalled();
+      expect(mockEventBus.publish).toHaveBeenCalledWith(
+        expect.objectContaining({ eventName: 'agent.stopped' })
+      );
+    });
+
+    it('should continue shutdown even if hot-reload disable fails', async () => {
+      // Setup
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([])
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      await manager.initialize({ model: 'gpt-4', enableHotReload: true });
+      await manager.start();
+
+      // Mock hot-reload disable failure
+      jest.mocked(mockPluginOrchestrator.isHotReloadEnabled).mockReturnValue(true);
+      jest.mocked(mockPluginOrchestrator.disableHotReload).mockResolvedValue(
+        Result.fail(new PluginError('HOT_RELOAD_ERROR', 'Hot-reload disable failed'))
+      );
+      jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
+
+      // Execute stop
+      const result = await manager.stop();
+
+      // Should still succeed (non-fatal error)
+      expect(result.isSuccess()).toBe(true);
+      expect(mockMCPManager.disconnectAll).toHaveBeenCalled(); // Still called
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to disable hot-reload'),
+        expect.anything()
+      );
+    });
+
+    it('should track shutdown errors in stopped event', async () => {
+      // Setup
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([])
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Mock MCP disconnect failure
+      jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(
+        Result.fail(new SessionError('test-session', 'Disconnect failed'))
+      );
+
+      // Execute stop
+      const result = await manager.stop();
+
+      // Should succeed but report error
+      expect(result.isSuccess()).toBe(true);
+
+      const stoppedEvent = (mockEventBus.publish as jest.Mock).mock.calls.find(
+        (call) => call[0].eventName === 'agent.stopped'
+      );
+
+      expect(stoppedEvent).toBeDefined();
+      expect(stoppedEvent[0].payload.errors).toBe(1);
+    });
+
+    it('should clear state on shutdown', async () => {
+      // Setup
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([])
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.disconnectAll).mockResolvedValue(Result.ok(undefined));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Execute stop
+      await manager.stop();
+
+      // State should be cleared - trying to start should fail
+      const startResult = await manager.start();
+      expect(startResult.isFailure()).toBe(true);
+      expect(startResult.getError().message).toContain('not initialized');
     });
   });
 

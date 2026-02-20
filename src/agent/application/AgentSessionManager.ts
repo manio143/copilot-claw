@@ -533,55 +533,111 @@ export class AgentSessionManager implements IAgentSessionManager {
       try {
         if (!this.running) {
           span.addEvent('not_running');
-          this.logger.debug('Stop called but agent not running');
+          this.logger.debug('Agent session already stopped');
           return Result.ok(undefined);
         }
 
-        this.logger.info('Stopping agent session');
+        this.logger.info('Stopping agent session gracefully');
+        span.addEvent('shutdown.started');
 
-        // Publish stopping event
-        await this.eventBus.publish<Record<string, never>>({
-          eventName: 'agent.stopping',
-          occurredAt: new Date(),
-          payload: {},
-        });
+        // Track shutdown errors (non-fatal)
+        const errors: Error[] = [];
 
-        // 1. Unsubscribe from events
-        for (const unsubscribe of this.eventSubscriptions) {
-          unsubscribe();
-        }
-        this.eventSubscriptions = [];
-
-        // 2. Disable hot-reload if enabled
-        if (this.pluginOrchestrator.isHotReloadEnabled()) {
-          this.logger.debug('Disabling hot-reload...');
-          await this.pluginOrchestrator.disableHotReload();
-        }
-
-        // 3. Disconnect MCP servers
-        this.logger.debug('Disconnecting MCP servers...');
-        await this.mcpManager.disconnectAll();
-
-        // 4. Stop agent session
-        // TODO: Stop underlying Copilot SDK session
+        // 1. Mark as stopping (prevent new operations)
         this.running = false;
+        span.addEvent('shutdown.marked_stopped');
 
-        // Publish stopped event
-        await this.eventBus.publish<Record<string, never>>({
-          eventName: 'agent.stopped',
-          occurredAt: new Date(),
-          payload: {},
+        // 2. Unsubscribe from events (prevent new event handling)
+        span.addEvent('shutdown.unsubscribing_events');
+        try {
+          for (const unsubscribe of this.eventSubscriptions) {
+            unsubscribe();
+          }
+          this.eventSubscriptions = [];
+          this.logger.debug('Event subscriptions cleaned up');
+        } catch (error: any) {
+          this.logger.warn('Failed to unsubscribe from events', error);
+          errors.push(error);
+        }
+
+        // 3. Disable hot-reload (stop file watching)
+        span.addEvent('shutdown.disabling_hot_reload');
+        if (this.pluginOrchestrator.isHotReloadEnabled()) {
+          try {
+            const result = await this.pluginOrchestrator.disableHotReload();
+            if (result.isFailure()) {
+              const error = result.getError();
+              this.logger.warn('Failed to disable hot-reload', { error: error.message });
+              errors.push(new Error(error.message));
+            } else {
+              this.logger.debug('Hot-reload disabled');
+            }
+          } catch (error: any) {
+            this.logger.warn('Error disabling hot-reload', error);
+            errors.push(error);
+          }
+        }
+
+        // 4. Disconnect MCP servers (close connections)
+        span.addEvent('shutdown.disconnecting_mcp');
+        try {
+          const result = await this.mcpManager.disconnectAll();
+          if (result.isFailure()) {
+            const error = result.getError();
+            this.logger.warn('Failed to disconnect MCP servers', { error: error.message });
+            errors.push(new Error(error.message));
+          } else {
+            this.logger.debug('MCP servers disconnected');
+          }
+        } catch (error: any) {
+          this.logger.warn('Error disconnecting MCP servers', error);
+          errors.push(error);
+        }
+
+        // 5. Clear agent state
+        span.addEvent('shutdown.clearing_state');
+        this.initialized = false;
+        this.config = undefined;
+
+        // 6. Emit stopped event
+        span.addEvent('shutdown.emitting_event');
+        try {
+          await this.eventBus.publish<{ errors: number }>({
+            eventName: 'agent.stopped',
+            occurredAt: new Date(),
+            payload: {
+              errors: errors.length,
+            },
+          });
+        } catch (error: any) {
+          this.logger.warn('Failed to emit stopped event', error);
+          // Non-fatal, continue
+        }
+
+        span.setAttribute('shutdown.errors', errors.length);
+        span.addEvent('shutdown.complete', {
+          'shutdown.errors': errors.length,
         });
 
-        span.addEvent('agent.stopped');
-        span.setStatus('ok');
-
-        this.logger.info('Agent session stopped successfully');
+        if (errors.length > 0) {
+          this.logger.warn('Agent session stopped with errors', {
+            errorCount: errors.length,
+          });
+          span.setStatus('ok'); // Non-fatal errors
+        } else {
+          this.logger.info('Agent session stopped successfully');
+          span.setStatus('ok');
+        }
 
         return Result.ok(undefined);
+
       } catch (error: any) {
-        this.logger.error('Failed to stop agent session', error);
+        this.logger.error('Critical error during shutdown', error);
         span.setStatus('error', error.message);
+
+        // Mark as stopped even on error (prevent hanging state)
+        this.running = false;
+
         return Result.fail(error);
       }
     });
