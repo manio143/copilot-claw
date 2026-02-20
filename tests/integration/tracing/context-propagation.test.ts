@@ -22,12 +22,34 @@ describe('Tracing Context Propagation', () => {
     tracing: { enabled: true, serviceName: 'test' }
   };
   
+  let testTracesDir: string;
+  
   beforeEach(() => {
     Container.reset();
+    
+    // Clean up old trace files before each test to ensure isolation
+    // Note: We can't clean up beforeEach since bootstrap() hasn't run yet
+    // So we'll track the traces dir and clean it after bootstrap
   });
   
   afterEach(() => {
     Container.reset();
+    
+    // Clean up trace files created during this test
+    if (testTracesDir && fs.existsSync(testTracesDir)) {
+      const files = fs.readdirSync(testTracesDir).filter(f => 
+        f.startsWith('traces-') && f.endsWith('.jsonl')
+      );
+      
+      files.forEach(file => {
+        const filePath = path.join(testTracesDir, file);
+        try {
+          fs.unlinkSync(filePath);
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+      });
+    }
   });
   
   /**
@@ -70,6 +92,9 @@ describe('Tracing Context Propagation', () => {
   
   it('should create spans for nested operations (context propagation limitation)', async () => {
     await bootstrap(testConfig);
+    
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+    testTracesDir = platformPaths.getTracesDir();
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     
@@ -135,6 +160,9 @@ describe('Tracing Context Propagation', () => {
   
   it('should create spans for plugin orchestrator operations', async () => {
     await bootstrap(testConfig);
+    
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+    testTracesDir = platformPaths.getTracesDir();
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);

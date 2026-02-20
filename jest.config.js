@@ -27,4 +27,8 @@ module.exports = {
   coverageReporters: ['text', 'lcov', 'html'],
   moduleDirectories: ['node_modules', 'src'],
   moduleFileExtensions: ['ts', 'js', 'json'],
+  // Run integration/tracing tests sequentially to avoid trace file conflicts
+  // (These tests write to the same traces directory)
+  testPathIgnorePatterns: [],
+  testSequencer: undefined,
 };

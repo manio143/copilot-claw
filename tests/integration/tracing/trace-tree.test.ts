@@ -23,12 +23,30 @@ describe('Complete Trace Tree', () => {
     tracing: { enabled: true, serviceName: 'test' }
   };
   
+  let testTracesDir: string;
+  
   beforeEach(() => {
     Container.reset();
   });
   
   afterEach(() => {
     Container.reset();
+    
+    // Clean up trace files created during this test
+    if (testTracesDir && fs.existsSync(testTracesDir)) {
+      const files = fs.readdirSync(testTracesDir).filter(f => 
+        f.startsWith('traces-') && f.endsWith('.jsonl')
+      );
+      
+      files.forEach(file => {
+        const filePath = path.join(testTracesDir, file);
+        try {
+          fs.unlinkSync(filePath);
+        } catch (e) {
+          // Ignore cleanup errors
+        }
+      });
+    }
   });
   
   /**
@@ -71,6 +89,9 @@ describe('Complete Trace Tree', () => {
   
   it('should create complete trace tree for plugin discovery', async () => {
     await bootstrap(testConfig);
+    
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+    testTracesDir = platformPaths.getTracesDir();
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
@@ -158,6 +179,9 @@ describe('Complete Trace Tree', () => {
   it('should create trace tree for MCP initialization', async () => {
     await bootstrap(testConfig);
     
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+    testTracesDir = platformPaths.getTracesDir();
+    
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const mcpManager = Container.resolve<IMCPManager>(Tokens.IMCPManager);
     
@@ -206,6 +230,9 @@ describe('Complete Trace Tree', () => {
   
   it('should verify span attribute standards', async () => {
     await bootstrap(testConfig);
+    
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+    testTracesDir = platformPaths.getTracesDir();
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
