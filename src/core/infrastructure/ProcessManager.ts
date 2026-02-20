@@ -62,6 +62,12 @@ export class ProcessManager implements IProcessManager {
         args,
         platform: process.platform
       });
+      
+      // Add event for process spawning
+      span.addEvent('process.spawning', {
+        'process.command': command,
+        'process.args': JSON.stringify(args)
+      });
 
       try {
         // Platform-specific defaults
@@ -79,6 +85,12 @@ export class ProcessManager implements IProcessManager {
         const child = spawn(command, args, spawnOptions);
 
         span.setAttribute('process.pid', child.pid || 0);
+        
+        // Add event for successful spawn
+        span.addEvent('process.spawned', {
+          'process.pid': child.pid || 0
+        });
+        
         span.setStatus('ok');
 
         this.logger.info('Process spawned successfully', {
@@ -192,6 +204,10 @@ export class ProcessManager implements IProcessManager {
           // Windows: taskkill without /F (sends WM_CLOSE)
           try {
             await this.execTaskKill(pid, false);
+            span.addEvent('process.signal.sent', { 
+              'process.signal': 'WM_CLOSE',
+              'process.timeout': timeoutMs
+            });
             span.addEvent('process.graceful_signal_sent', { signal: 'WM_CLOSE' });
           } catch (error) {
             // Process might not exist, that's okay
@@ -206,6 +222,10 @@ export class ProcessManager implements IProcessManager {
           // Unix: Send SIGTERM
           try {
             process.kill(pid, 'SIGTERM');
+            span.addEvent('process.signal.sent', {
+              'process.signal': 'SIGTERM',
+              'process.timeout': timeoutMs
+            });
             span.addEvent('process.graceful_signal_sent', { signal: 'SIGTERM' });
             this.logger.debug('Sent SIGTERM to process', { pid });
           } catch (error) {
@@ -233,6 +253,9 @@ export class ProcessManager implements IProcessManager {
         // Step 3: Force kill if still running
         if (this.processExists(pid)) {
           span.addEvent('process.graceful_timeout', { timeoutMs });
+          span.addEvent('process.force.kill', {
+            'process.reason': 'graceful-timeout'
+          });
           this.logger.warn('Process did not exit gracefully, forcing kill', { pid, timeoutMs });
           span.setAttribute('process.kill.graceful', false);
           await this.kill(pid);

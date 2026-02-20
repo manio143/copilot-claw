@@ -96,6 +96,12 @@ export class PluginDiscoveryService implements IPluginDiscoveryService {
           try {
             const pluginsInDir = await this.discoverInDirectory(directory);
             discovered.push(...pluginsInDir);
+            
+            // Add event for successful directory scan
+            span.addEvent('plugin.discovery.directory.scanned', {
+              'directory.path': directory,
+              'plugins.found': pluginsInDir.length
+            });
 
             this.logger.debug('Directory scan complete', {
               directory,

@@ -202,6 +202,11 @@ export class MCPManager implements IMCPManager {
       try {
         const allTools: MCPTool[] = [];
         
+        // Add event for discovery start
+        span.addEvent('mcp.discovery.started', {
+          'server.count': this.connections.size
+        });
+        
         for (const connection of this.connections.values()) {
           if (!connection.isConnected()) {
             continue;
@@ -211,6 +216,12 @@ export class MCPManager implements IMCPManager {
           if (toolsResult.isSuccess()) {
             const tools = toolsResult.getValue();
             allTools.push(...tools);
+            
+            // Add event for each server's tools discovered
+            span.addEvent('mcp.server.tools.discovered', {
+              'server.id': connection.serverId,
+              'tools.count': tools.length
+            });
             
             // Register in tool registry
             this.toolRegistry.register(tools);
@@ -231,6 +242,11 @@ export class MCPManager implements IMCPManager {
           eventName: 'mcp.tools.discovered',
           occurredAt: new Date(),
           payload: { count: allTools.length }
+        });
+        
+        // Add event for discovery completion
+        span.addEvent('mcp.discovery.completed', {
+          'tools.total': allTools.length
         });
         
         span.setAttribute('mcp.tools.count', allTools.length);
