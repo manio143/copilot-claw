@@ -11,10 +11,20 @@
 Each implementation cycle follows this pattern:
 
 ```
-Context Gathering → Testing Plan → Implementation → Validation → Documentation → Commit
+Context Gathering → Testing Plan → Implementation → Validation → Documentation → Git Commit
 ```
 
+**⚠️ CRITICAL: All 6 steps are MANDATORY. You are NOT done until committed to git.**
+
 **Time box:** 2-4 hours per cycle (covering 2-3 tasks from a PBI)
+
+**Success criteria:**
+1. ✅ All quality gates pass (build, test, type-check, lint)
+2. ✅ Code is committed to git with proper message
+3. ✅ `git log -1` shows your commit
+4. ✅ `git status` is clean
+
+**❌ Claiming "complete" without a git commit = FAILURE**
 
 ---
 
@@ -431,37 +441,19 @@ const normalizedPath = PlatformPaths.normalize(pluginPath);
 
 ---
 
-## Step 6: Commit (5-10 minutes)
+## Step 6: Git Commit (5-10 minutes)
 
-### Commit Message Format
+### 🚨 COMMITTING IS MANDATORY - NOT OPTIONAL 🚨
 
-```
-[Slice] Short description (50 chars max)
+**YOU ARE NOT DONE UNTIL YOUR WORK IS COMMITTED TO GIT.**
 
-Longer explanation of what changed and why (optional, wrap at 72 chars).
+A task is only complete when:
+1. All quality gates pass
+2. Code is staged in git
+3. Commit is created with proper message
+4. **Git log shows your commit**
 
-- Bullet point 1
-- Bullet point 2
-
-Closes: PBI-X.Y
-Task: Task-X.Y.Z
-```
-
-**Example:**
-```
-[plugins] Add filesystem plugin repository
-
-Implements FileSystemPluginRepository with support for loading plugins
-from disk. Validates skill.json manifest and loads tool definitions.
-
-- Added IPluginRepository interface
-- Implemented FileSystemPluginRepository
-- Added validation for plugin manifest schema
-- Added comprehensive unit and integration tests
-
-Closes: PBI-1.2
-Task: Task-1.2.1, Task-1.2.2
-```
+**❌ CLAIMING "COMPLETE" WITHOUT COMMITTING = FAILURE**
 
 ### 🚨 MANDATORY Pre-Commit Checklist 🚨
 
@@ -483,22 +475,233 @@ Task: Task-1.2.1, Task-1.2.2
 
 **NO EXCEPTIONS. NO PARTIAL COMMITS. NO "I'll FIX IT LATER."**
 
-### Commit and Push
+---
+
+### Commit Message Format (Conventional Commits)
+
+```
+feat(slice): Short description (50 chars max)
+
+Longer explanation of what changed and why (wrap at 72 chars).
+Explain the problem being solved and your approach.
+
+## Added
+- New feature 1
+- New feature 2
+
+## Changed
+- Modified behavior
+
+## Tests
+- X unit tests added
+- Y integration tests added
+- All tests passing: N/N (100%)
+
+PBI-X.Y complete.
+See: docs/implementation/PBI-X.Y-handoff-summary.md
+```
+
+**Commit Type Prefixes:**
+- `feat(slice):` - New feature
+- `fix(slice):` - Bug fix
+- `refactor(slice):` - Code refactoring (no behavior change)
+- `test(slice):` - Adding or updating tests
+- `docs:` - Documentation only
+- `chore:` - Maintenance (dependencies, build config)
+
+**Example:**
+```
+feat(plugins): PBI-1.2 Enhanced Plugin Discovery System
+
+Implements comprehensive plugin discovery with multi-directory scanning,
+manifest validation, SKILL.md parsing, and conflict detection.
+
+## Added
+- PluginDiscoveryService: Multi-directory plugin scanning
+- PluginManifestValidator: Zod schema validation for skill.json
+- SkillMdParser: Extracts Instructions/Examples sections
+- PluginConflictDetector: Detects duplicate names/IDs/tools
+- PluginOrchestrator.discoverAndLoadAll(): Complete workflow
+
+## Tests
+- Added 103 tests (86 for core services + 17 for orchestrator)
+- All tests passing: 1004/1004 (100%)
+- Test fixtures for various plugin scenarios
+
+PBI-1.2 complete and production-ready.
+See: docs/implementation/PBI-1.2-handoff-summary.md
+```
+
+---
+
+### Step-by-Step Commit Process
+
+**1. Review what you're committing:**
+```bash
+git status
+```
+
+**Expected:** Should see your modified/new files listed
+
+**2. Stage files (only what's relevant to this task):**
+```bash
+# Stage specific files
+git add src/[slice]/...
+git add tests/...
+git add docs/...
+
+# OR stage all (if you only worked on this task)
+git add .
+```
+
+**3. Review staged changes:**
+```bash
+git diff --staged
+```
+
+**Expected:** Should see only the changes for this task (no unrelated changes)
+
+**4. Commit with message:**
+```bash
+git commit -m "feat(slice): Short description
+
+Longer explanation...
+
+## Added
+- Feature 1
+- Feature 2
+
+## Tests
+- X tests added
+- All passing: N/N
+
+PBI-X.Y complete."
+```
+
+**5. 🚨 VERIFY THE COMMIT WAS CREATED:**
+```bash
+git log -1 --oneline
+```
+
+**REQUIRED OUTPUT:** Must show your commit (first line should be your commit message)
+
+**Example output:**
+```
+a1b2c3d feat(plugins): PBI-1.2 Enhanced Plugin Discovery System
+```
+
+**6. Show full commit for verification:**
+```bash
+git log -1
+```
+
+**Expected:** Shows your full commit message, author, date, files changed
+
+**7. Verify clean working directory:**
+```bash
+git status
+```
+
+**Expected:** Should show "nothing to commit, working tree clean" (unless you have intentional WIP)
+
+---
+
+### 🚨 MANDATORY Commit Verification
+
+**BEFORE REPORTING "COMPLETE", RUN THESE COMMANDS AND SHOW OUTPUT:**
 
 ```bash
-# Stage files
-git add [files]
-
-# Review what's staged
-git status
-git diff --staged
-
-# Commit
-git commit -m "[Commit message]"
-
-# Push
-git push origin [branch]
+echo "=== COMMIT VERIFICATION ==="
+echo ""
+echo "Latest commit:"
+git log -1 --oneline
+echo ""
+echo "Commit details:"
+git log -1 --stat
+echo ""
+echo "Working directory status:"
+git status --short
+echo ""
+echo "✅ Commit verification complete"
 ```
+
+**REQUIRED OUTPUT:**
+- ✅ `git log -1 --oneline` shows your commit
+- ✅ `git log -1 --stat` shows files you changed
+- ✅ `git status --short` is empty (or only intentional uncommitted files)
+
+**❌ IF ANY FAILS:**
+- You did NOT commit successfully
+- DO NOT report "complete"
+- Fix the issue and commit again
+
+---
+
+### Common Commit Mistakes to Avoid
+
+**❌ WRONG:**
+```bash
+# Forgetting to commit entirely (most common!)
+# Agent reports "complete" but git log shows nothing
+
+# Committing without verification
+git commit -m "changes"  # Then never checking if it worked
+
+# Vague commit messages
+git commit -m "updates"
+git commit -m "fixes"
+
+# Committing broken code
+git commit -m "WIP - tests failing"
+
+# Committing unrelated changes
+git add .  # Without reviewing what's staged
+```
+
+**✅ RIGHT:**
+```bash
+# Clear commit message
+git commit -m "feat(plugins): Add PluginDiscoveryService
+
+Implements multi-directory plugin scanning with support for
+configured paths, defaults, and environment variables.
+
+## Added
+- PluginDiscoveryService with directory scanning
+- Support for plugin.paths config array
+- PLUGIN_PATHS environment variable
+- 15 unit tests
+
+## Tests
+- All 15 tests passing
+- Coverage: 95%
+
+PBI-1.2 Task 2.1 complete."
+
+# THEN verify it worked
+git log -1 --oneline
+# Output: "abc123 feat(plugins): Add PluginDiscoveryService"
+# ✅ Commit verified!
+```
+
+---
+
+### Commit Checklist (MANDATORY)
+
+**DO NOT report "complete" unless ALL of these are TRUE:**
+
+- [ ] ✅ **All quality gates passed** (build, test, type-check, lint)
+- [ ] ✅ **Files staged:** `git status` shows staged changes
+- [ ] ✅ **Commit created:** `git commit` executed successfully
+- [ ] ✅ **Commit verified:** `git log -1` shows your commit
+- [ ] ✅ **Message follows format:** Conventional commits style
+- [ ] ✅ **Working directory clean:** `git status` shows no unexpected changes
+- [ ] ✅ **Commit includes:** Code + tests + docs for this task only
+
+**IF ANY BOX UNCHECKED:**
+- ❌ Task is NOT complete
+- ❌ DO NOT report success
+- ❌ Fix the issue first
 
 ---
 
@@ -614,37 +817,107 @@ git push origin [branch]
 
 ## Quality Gates
 
-### 🚨 MANDATORY: Before ANY Commit
+### 🚨 MANDATORY: Before Reporting "COMPLETE"
 
-**ZERO TOLERANCE POLICY:**
+**ZERO TOLERANCE POLICY - ALL MUST PASS:**
 
-1. **`npm run build`** → Must complete with ZERO errors
-2. **`npm test`** → Must show 100% passing (0 failures, 0 hangs)
-3. **`npm run type-check`** → Must show ZERO TypeScript errors
-4. **`npm run lint`** → Must show ZERO ESLint errors
+**1. Build:**
+```bash
+npm run build
+echo "Build exit code: $?"
+```
+→ Must show: "Build exit code: 0"
 
-**IF ANY FAIL:** Stop. Fix. Re-run. Repeat until all pass.
+**2. Tests:**
+```bash
+npm test
+echo "Test exit code: $?"
+```
+→ Must show: "Test exit code: 0" and "N/N tests passing"
+
+**3. Type Check:**
+```bash
+npm run type-check
+echo "Type check exit code: $?"
+```
+→ Must show: "Type check exit code: 0"
+
+**4. Lint:**
+```bash
+npm run lint
+echo "Lint exit code: $?"
+```
+→ Must show: "Lint exit code: 0" (or only pre-existing warnings)
+
+**5. Git Commit:**
+```bash
+git log -1 --oneline
+git status --short
+```
+→ Must show: Your commit in log, empty/clean status
+
+**IF ANY FAIL:** Stop. Fix. Re-run. Repeat until ALL pass.
 
 **NO EXCEPTIONS:**
 - ❌ No "I'll fix it in the next commit"
 - ❌ No "The tests were already broken"
 - ❌ No "It's just a small error"
 - ❌ No "It works on my machine"
+- ❌ No "I forgot to commit but the code works"
 
-### Before Starting Next Task
+---
 
-Ensure all quality gates are met:
+### Task Completion Checklist
+
+**A task is ONLY complete when ALL of these are TRUE:**
 
 - [ ] **Tests:** 100% passing, >90% coverage for functional core
 - [ ] **Types:** No TypeScript errors, no `any` types
 - [ ] **Lint:** No ESLint errors or warnings
-- [ ] **Build:** Clean build with no errors
+- [ ] **Build:** Clean build with no errors (`npm run build` → exit code 0)
 - [ ] **Validation:** Manual testing confirms feature works
-- [ ] **Documentation:** All docs updated
-- [ ] **Commit:** Pushed with clear commit message
-- [ ] **Handoff:** Summary document created
+- [ ] **Documentation:** All docs updated (code comments, handoff, README if needed)
+- [ ] **Git Commit:** Code committed with proper message (`git log -1` shows it)
+- [ ] **Git Status:** Working directory clean (`git status --short` is empty)
+- [ ] **Handoff:** Summary document created with verification output
 
-**If any gate fails, fix it before proceeding.**
+**If any checkbox is unchecked, the task is NOT complete.**
+
+---
+
+### Verification Output Template
+
+**When reporting completion, include this verification output:**
+
+```bash
+echo "=== QUALITY GATES VERIFICATION ==="
+echo ""
+echo "1. BUILD:"
+npm run build
+echo "Exit code: $?"
+echo ""
+echo "2. TESTS:"
+npm test 2>&1 | tail -5
+echo "Exit code: $?"
+echo ""
+echo "3. TYPE CHECK:"
+npm run type-check
+echo "Exit code: $?"
+echo ""
+echo "4. LINT:"
+npm run lint 2>&1 | tail -3
+echo "Exit code: $?"
+echo ""
+echo "5. GIT COMMIT:"
+git log -1 --oneline
+echo ""
+echo "6. GIT STATUS:"
+git status --short
+echo ""
+echo "✅ All quality gates passed"
+```
+
+**ALL exit codes must be 0. Git log must show your commit. Git status must be clean.**
 
 ---
 
@@ -672,13 +945,30 @@ Ensure all quality gates are met:
 ## Summary
 
 The inner loop ensures:
-- ✅ **Quality:** Real tests, real validation
-- ✅ **Consistency:** Follows architecture patterns
-- ✅ **Completeness:** Documentation and handoff
-- ✅ **Efficiency:** Focused work in manageable chunks
+- ✅ **Quality:** Real tests, real validation, real verification
+- ✅ **Consistency:** Follows architecture patterns (DIP, Vertical Slices, Result type)
+- ✅ **Completeness:** Documentation, handoff, **and git commit**
+- ✅ **Efficiency:** Focused work in manageable chunks (2-4 hours)
+- ✅ **Traceability:** Every completed task has a git commit to prove it
 
-**Follow this loop for every implementation cycle. No shortcuts.**
+**Follow this loop for every implementation cycle. No shortcuts. No skipped steps.**
+
+**🚨 REMEMBER: YOU ARE NOT DONE UNTIL YOUR CODE IS COMMITTED TO GIT 🚨**
+
+A task with passing tests but no commit = incomplete work = failure.
 
 ---
 
-**Remember:** You're building a production system. Quality > speed. Do it right the first time.
+**The 6 mandatory steps:**
+1. Context Gathering (understand what you're building)
+2. Testing Plan (plan before coding)
+3. Implementation (write the code)
+4. Validation (verify it works - build, test, type-check, lint)
+5. Documentation (document what you built)
+6. **Git Commit (commit to git and VERIFY with `git log -1`)**
+
+**Skip any step = incomplete = not done = try again.**
+
+---
+
+**Remember:** You're building a production system. Quality > speed. Do it right the first time. **And commit your work.**
