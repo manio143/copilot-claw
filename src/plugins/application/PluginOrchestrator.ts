@@ -25,13 +25,19 @@ import { ILogger } from '../../core/interfaces/ILogger';
 import { ITracer } from '../../core/interfaces/ITracer';
 import { IEventBus } from '../../core/interfaces/IEventBus';
 import { ValidationError } from '../../core/errors/ValidationError';
+import { PluginError } from '../../core/errors/PluginError';
+import { IPluginWatcher, PluginChangeEvent } from '../domain/IPluginWatcher';
+import { IPluginOrchestrator } from '../domain/IPluginOrchestrator';
+import { PluginWatcher } from './PluginWatcher';
+import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths';
 import * as fs from 'fs/promises';
+import * as path from 'path';
 
 /**
  * Plugin Orchestrator
  * 
  * Main entry point for plugin operations. Coordinates command and query handlers
- * to provide a clean, high-level API.
+ * to provide a clean, high-level API with hot-reload support.
  * 
  * @example
  * ```typescript
@@ -52,9 +58,15 @@ import * as fs from 'fs/promises';
  * 
  * // Discover and load all plugins
  * const discoverResult = await orchestrator.discoverAndLoadAll();
+ * 
+ * // Enable hot-reload
+ * await orchestrator.enableHotReload();
  * ```
  */
-export class PluginOrchestrator {
+export class PluginOrchestrator implements IPluginOrchestrator {
+  private pluginWatcher: IPluginWatcher | null = null;
+  private hotReloadEnabled = false;
+
   constructor(
     private readonly loadPluginHandler: LoadPluginHandler,
     private readonly listPluginsHandler: ListPluginsHandler,
@@ -65,7 +77,8 @@ export class PluginOrchestrator {
     private readonly conflictDetector?: IPluginConflictDetector,
     private readonly logger?: ILogger,
     private readonly tracer?: ITracer,
-    private readonly eventBus?: IEventBus
+    private readonly eventBus?: IEventBus,
+    private readonly platformPaths?: IPlatformPaths
   ) {}
 
   /**
@@ -313,6 +326,450 @@ export class PluginOrchestrator {
         span.setStatus('error', err.message);
         return Result.fail(err);
       }
+    });
+  }
+
+  /**
+   * Enable hot-reload by watching plugin directories
+   */
+  async enableHotReload(): Promise<Result<void, PluginError>> {
+    if (!this.logger || !this.tracer) {
+      return Result.fail(
+        new PluginError(
+          'HOT_RELOAD_ENABLE_FAILED',
+          'Required dependencies (logger, tracer) not configured'
+        )
+      );
+    }
+
+    return await this.tracer.span('PluginOrchestrator.enableHotReload', async (span) => {
+      try {
+        if (this.hotReloadEnabled) {
+          span.addEvent('hot_reload.already_enabled');
+          this.logger!.warn('Hot-reload already enabled');
+          return Result.ok(undefined);
+        }
+
+        // Create watcher
+        this.pluginWatcher = new PluginWatcher(this.logger!, this.tracer!);
+
+        // Register change callback
+        this.pluginWatcher.onChange((event) => {
+          this.handlePluginChange(event);
+        });
+
+        // Get search paths
+        const searchPaths = await this.getSearchPaths();
+        if (searchPaths.length === 0) {
+          return Result.fail(
+            new PluginError(
+              'HOT_RELOAD_NO_PATHS',
+              'No plugin directories configured to watch'
+            )
+          );
+        }
+
+        // Start watching all search paths
+        const startResult = await this.pluginWatcher.start(searchPaths);
+
+        if (startResult.isFailure()) {
+          return Result.fail(
+            new PluginError(
+              'HOT_RELOAD_START_FAILED',
+              `Failed to start watcher: ${startResult.getError().message}`
+            )
+          );
+        }
+
+        this.hotReloadEnabled = true;
+
+        this.logger!.info('Hot-reload enabled', {
+          directories: searchPaths.length,
+        });
+
+        span.addEvent('hot_reload.enabled', {
+          'hot_reload.directories.count': searchPaths.length,
+        });
+        span.setStatus('ok');
+
+        return Result.ok(undefined);
+
+      } catch (error: any) {
+        span.setStatus('error', error.message);
+
+        return Result.fail(
+          new PluginError(
+            'HOT_RELOAD_ENABLE_FAILED',
+            `Failed to enable hot-reload: ${error.message}`
+          )
+        );
+      }
+    });
+  }
+
+  /**
+   * Disable hot-reload and stop watching
+   */
+  async disableHotReload(): Promise<Result<void, PluginError>> {
+    if (!this.logger || !this.tracer) {
+      return Result.fail(
+        new PluginError(
+          'HOT_RELOAD_DISABLE_FAILED',
+          'Required dependencies (logger, tracer) not configured'
+        )
+      );
+    }
+
+    return await this.tracer.span('PluginOrchestrator.disableHotReload', async (span) => {
+      try {
+        if (!this.pluginWatcher) {
+          span.addEvent('hot_reload.not_enabled');
+          return Result.ok(undefined);
+        }
+
+        await this.pluginWatcher.stop();
+        this.pluginWatcher = null;
+        this.hotReloadEnabled = false;
+
+        this.logger!.info('Hot-reload disabled');
+        span.addEvent('hot_reload.disabled');
+        span.setStatus('ok');
+
+        return Result.ok(undefined);
+
+      } catch (error: any) {
+        span.setStatus('error', error.message);
+
+        return Result.fail(
+          new PluginError(
+            'HOT_RELOAD_DISABLE_FAILED',
+            `Failed to disable hot-reload: ${error.message}`
+          )
+        );
+      }
+    });
+  }
+
+  /**
+   * Reload a specific plugin by path
+   */
+  async reloadPlugin(pluginPath: string): Promise<Result<void, PluginError>> {
+    if (!this.logger || !this.tracer) {
+      return Result.fail(
+        new PluginError(
+          'PLUGIN_RELOAD_FAILED',
+          'Required dependencies (logger, tracer) not configured'
+        )
+      );
+    }
+
+    return await this.tracer.span('PluginOrchestrator.reloadPlugin', async (span) => {
+      try {
+        span.setAttribute('plugin.reload.path', pluginPath);
+
+        // Find plugin directory from file path
+        const pluginDir = await this.findPluginDirectory(pluginPath);
+        if (!pluginDir) {
+          const error = new PluginError(
+            'PLUGIN_DIR_NOT_FOUND',
+            `Could not find plugin directory for path: ${pluginPath}`
+          );
+          span.setStatus('error', error.message);
+          return Result.fail(error);
+        }
+
+        span.setAttribute('plugin.reload.directory', pluginDir);
+
+        // Find existing plugin by directory
+        const allPluginsResult = await this.pluginRepository.getAll();
+        if (allPluginsResult.isFailure()) {
+          return Result.fail(
+            new PluginError(
+              'PLUGIN_RELOAD_FAILED',
+              `Failed to get plugins: ${allPluginsResult.getError().message}`
+            )
+          );
+        }
+
+        const existingPlugin = allPluginsResult
+          .getValue()
+          .find((p) => p.path === pluginDir);
+
+        if (!existingPlugin) {
+          span.addEvent('plugin.not_loaded');
+          // Plugin wasn't loaded yet, try to load it
+          return await this.loadPluginFromDirectory(pluginDir);
+        }
+
+        span.setAttribute('plugin.id', existingPlugin.id.value);
+        span.setAttribute('plugin.name', existingPlugin.name);
+
+        // Unload existing plugin
+        const unloadResult = await this.unloadPlugin(existingPlugin.id);
+        if (unloadResult.isFailure()) {
+          return unloadResult;
+        }
+
+        // Reload plugin
+        const reloadResult = await this.loadPluginFromDirectory(pluginDir);
+        if (reloadResult.isFailure()) {
+          return reloadResult;
+        }
+
+        // Publish reload event
+        if (this.eventBus) {
+          await this.eventBus.publish({
+            eventName: 'plugin.reloaded',
+            occurredAt: new Date(),
+            payload: {
+              pluginId: existingPlugin.id.value,
+              pluginName: existingPlugin.name,
+              directory: pluginDir,
+            },
+          });
+        }
+
+        span.addEvent('plugin.reloaded', {
+          'plugin.id': existingPlugin.id.value,
+          'plugin.name': existingPlugin.name,
+        });
+        span.setStatus('ok');
+
+        return Result.ok(undefined);
+
+      } catch (error: any) {
+        span.setStatus('error', error.message);
+
+        return Result.fail(
+          new PluginError(
+            'PLUGIN_RELOAD_FAILED',
+            `Failed to reload plugin: ${error.message}`
+          )
+        );
+      }
+    });
+  }
+
+  /**
+   * Check if hot-reload is currently enabled
+   */
+  isHotReloadEnabled(): boolean {
+    return this.hotReloadEnabled;
+  }
+
+  /**
+   * Handle plugin file change event
+   * Called by PluginWatcher when a file changes
+   */
+  private handlePluginChange(event: PluginChangeEvent): void {
+    if (!this.logger) {
+      return;
+    }
+
+    this.logger.info('Plugin file changed, reloading...', {
+      type: event.type,
+      path: event.path,
+    });
+
+    // Reload plugin asynchronously (don't block watcher callback)
+    this.reloadPlugin(event.path).then((result) => {
+      if (result.isFailure()) {
+        this.logger!.error('Failed to reload plugin', result.getError());
+      } else {
+        this.logger!.info('Plugin reloaded successfully', {
+          path: event.path,
+        });
+      }
+    });
+  }
+
+  /**
+   * Find plugin directory from a file path
+   * Walks up the directory tree looking for skill.json
+   */
+  private async findPluginDirectory(filePath: string): Promise<string | null> {
+    let dir = path.dirname(filePath);
+
+    // Walk up max 5 levels
+    for (let i = 0; i < 5; i++) {
+      const skillJsonPath = path.join(dir, 'skill.json');
+      try {
+        await fs.access(skillJsonPath);
+        return dir;
+      } catch {
+        // File doesn't exist, continue
+      }
+
+      const parentDir = path.dirname(dir);
+      if (parentDir === dir) {
+        // Reached root
+        break;
+      }
+      dir = parentDir;
+    }
+
+    return null;
+  }
+
+  /**
+   * Get all search paths from configured locations
+   */
+  private async getSearchPaths(): Promise<string[]> {
+    if (!this.platformPaths) {
+      return [];
+    }
+
+    const paths: string[] = [];
+
+    // Get default skills directory
+    const defaultSkillsDir = this.platformPaths.getSkillsDir();
+    paths.push(defaultSkillsDir);
+
+    // TODO: Add config-based search paths when config is available
+    // For now, just use default
+
+    return paths;
+  }
+
+  /**
+   * Load a single plugin from directory
+   */
+  private async loadPluginFromDirectory(directory: string): Promise<Result<void, PluginError>> {
+    if (!this.discoveryService || !this.tracer || !this.logger) {
+      return Result.fail(
+        new PluginError(
+          'PLUGIN_LOAD_FAILED',
+          'Required services not configured'
+        )
+      );
+    }
+
+    return await this.tracer.span('PluginOrchestrator.loadPluginFromDirectory', async (span) => {
+      span.setAttribute('plugin.directory', directory);
+
+      // Use discovery service to load this specific directory
+      const discoverResult = await this.discoveryService!.discover([directory]);
+      if (discoverResult.isFailure()) {
+        return Result.fail(
+          new PluginError(
+            'PLUGIN_DISCOVERY_FAILED',
+            `Failed to discover plugin: ${discoverResult.getError().message}`
+          )
+        );
+      }
+
+      const discovered = discoverResult.getValue();
+      if (discovered.length === 0) {
+        const error = new PluginError(
+          'PLUGIN_NOT_FOUND',
+          `No plugin found in directory: ${directory}`
+        );
+        span.setStatus('error', error.message);
+        return Result.fail(error);
+      }
+
+      // Load and validate the plugin
+      const loadResult = await this.loadAndValidatePlugin(discovered[0]);
+      if (loadResult.isFailure()) {
+        return Result.fail(
+          new PluginError(
+            'PLUGIN_LOAD_FAILED',
+            `Failed to load plugin: ${loadResult.getError().message}`
+          )
+        );
+      }
+
+      const plugin = loadResult.getValue();
+
+      // Save to repository
+      await this.pluginRepository.save(plugin);
+
+      // Publish event
+      if (this.eventBus) {
+        await this.eventBus.publish({
+          eventName: 'plugin.loaded',
+          occurredAt: new Date(),
+          payload: { plugin: plugin.id.value },
+        });
+      }
+
+      span.addEvent('plugin.loaded', {
+        'plugin.id': plugin.id.value,
+        'plugin.name': plugin.name,
+      });
+      span.setStatus('ok');
+
+      return Result.ok(undefined);
+    });
+  }
+
+  /**
+   * Unload a plugin by ID
+   */
+  private async unloadPlugin(pluginId: PluginId): Promise<Result<void, PluginError>> {
+    if (!this.tracer || !this.logger) {
+      return Result.fail(
+        new PluginError(
+          'PLUGIN_UNLOAD_FAILED',
+          'Required services not configured'
+        )
+      );
+    }
+
+    return await this.tracer.span('PluginOrchestrator.unloadPlugin', async (span) => {
+      span.setAttribute('plugin.id', pluginId.value);
+
+      // Get all plugins
+      const allPluginsResult = await this.pluginRepository.getAll();
+      if (allPluginsResult.isFailure()) {
+        return Result.fail(
+          new PluginError(
+            'PLUGIN_UNLOAD_FAILED',
+            `Failed to get plugins: ${allPluginsResult.getError().message}`
+          )
+        );
+      }
+
+      const plugins = allPluginsResult.getValue();
+      const plugin = plugins.find((p) => p.id.equals(pluginId));
+
+      if (!plugin) {
+        const error = new PluginError(
+          'PLUGIN_NOT_LOADED',
+          `Plugin not found: ${pluginId.value}`
+        );
+        span.setStatus('error', error.message);
+        return Result.fail(error);
+      }
+
+      // Note: FileSystemPluginRepository doesn't have a delete method yet
+      // For now, we just publish the unloaded event
+      // TODO: Add delete method to IPluginRepository in future PBI
+
+      // Publish event
+      if (this.eventBus) {
+        await this.eventBus.publish({
+          eventName: 'plugin.unloaded',
+          occurredAt: new Date(),
+          payload: {
+            pluginId: pluginId.value,
+            pluginName: plugin.name,
+          },
+        });
+      }
+
+      span.addEvent('plugin.unloaded', {
+        'plugin.id': pluginId.value,
+        'plugin.name': plugin.name,
+      });
+      span.setStatus('ok');
+
+      this.logger!.info('Plugin unloaded', {
+        pluginId: pluginId.value,
+        pluginName: plugin.name,
+      });
+
+      return Result.ok(undefined);
     });
   }
 }

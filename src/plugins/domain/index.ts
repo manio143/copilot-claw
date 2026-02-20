@@ -27,3 +27,4 @@ export type { IPluginRepository } from './repositories/IPluginRepository';
 
 // Services (interfaces)
 export type { IPluginWatcher, PluginChangeEvent } from './IPluginWatcher';
+export type { IPluginOrchestrator } from './IPluginOrchestrator';

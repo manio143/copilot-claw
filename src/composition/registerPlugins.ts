@@ -99,7 +99,8 @@ export function registerPlugins(): void {
       conflictDetector,
       logger,
       tracer,
-      eventBus
+      eventBus,
+      platformPaths
     )
   );
 
