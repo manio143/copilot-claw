@@ -165,7 +165,10 @@ export { validateManifest, isValidSemver, isValidPluginType, isValidToolType } f
 /**
  * Validation types
  */
-export type { ValidationResult, ValidationIssue } from './infrastructure/PluginValidator';
+export type { 
+  ValidationResult as PluginValidationResult, 
+  ValidationIssue 
+} from './infrastructure/PluginValidator';
 
 // ============================================================
 // DOCUMENTATION

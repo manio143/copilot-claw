@@ -4,7 +4,7 @@
  * Tests template expansion, environment variables, and config loading
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { ConfigLoader } from '../../../src/core/config/ConfigLoader';
 import { MockPlatformPaths } from '../../helpers/MockPlatformPaths';
 import os from 'os';

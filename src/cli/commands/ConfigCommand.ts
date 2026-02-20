@@ -104,7 +104,7 @@ export class ConfigCommand extends BaseCommand {
    */
   private async handleShow(options: ConfigShowOptions): Promise<Result<void, Error>> {
     try {
-      this.logger.debug('Executing config show command', options);
+      this.logger.debug('Executing config show command', options as Record<string, unknown>);
 
       if (options.path) {
         // Show specific config path
@@ -134,7 +134,7 @@ export class ConfigCommand extends BaseCommand {
    */
   private async handleInit(options: ConfigInitOptions): Promise<Result<void, Error>> {
     try {
-      this.logger.info('Executing config init command', options);
+      this.logger.info('Executing config init command', options as Record<string, unknown>);
 
       const configDir = this.platformPaths.getConfigDir();
       const configPath = path.join(configDir, 'config.json');

@@ -8,7 +8,6 @@ import { registerTracing } from './registerTracing';
 import { registerPlugins } from './registerPlugins';
 import { registerAgent } from './registerAgent';
 import { registerTools } from './registerTools';
-import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
 import { ILogger } from '../core/interfaces/ILogger';
 import { LogLevel } from '../core/infrastructure/ConsoleLogger';
 import { PlatformPaths } from '../core/infrastructure/PlatformPaths';

@@ -64,7 +64,7 @@ export class StartCommand extends BaseCommand {
 
   async execute(options: StartCommandOptions): Promise<Result<void, Error>> {
     try {
-      this.logger.info('Starting agent session', options);
+      this.logger.info('Starting agent session', options as Record<string, unknown>);
 
       // Validate model
       const model = options.model || this.config.agent.model.defaultModel;

@@ -4,7 +4,7 @@
  * Tests full end-to-end config loading with filesystem and bootstrap integration
  */
 
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { ConfigLoader } from '../../../src/core/config/ConfigLoader';
 import { PlatformPaths } from '../../../src/core/infrastructure/PlatformPaths';
 import os from 'os';

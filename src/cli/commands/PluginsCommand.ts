@@ -107,7 +107,7 @@ export class PluginsCommand extends BaseCommand {
           console.log(`   ID: ${plugin.id.value}`);
           console.log(`   Tools: ${plugin.tools.length}`);
           if (plugin.tools.length > 0) {
-            plugin.tools.forEach(tool => {
+            plugin.tools.forEach((tool: any) => {
               console.log(`     - ${tool.name}: ${tool.description}`);
             });
           }
@@ -152,7 +152,7 @@ export class PluginsCommand extends BaseCommand {
       console.log(`   Tools: ${plugin.tools.length}`);
       if (plugin.tools.length > 0) {
         console.log('');
-        plugin.tools.forEach(tool => {
+        plugin.tools.forEach((tool: any) => {
           console.log(`     - ${tool.name}: ${tool.description}`);
         });
       }
