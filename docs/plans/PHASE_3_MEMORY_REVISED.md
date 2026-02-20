@@ -1044,6 +1044,7 @@ Before starting Phase 4, verify:
 
 ## Future Enhancements (Post-Phase 3)
 
+- **Large tool output handling:** When tools return >2KB output, save to temp file and give agent metadata so it can decide whether to read full/partial content. Reduces context window consumption and gives agent autonomy. See `docs/FEATURE_BACKLOG.md` for full spec.
 - **Graph-based memory:** Link related memories, build knowledge graph
 - **Temporal reasoning:** "What was I working on last Tuesday?"
 - **Multi-modal memory:** Index images, audio, files (not just text)
