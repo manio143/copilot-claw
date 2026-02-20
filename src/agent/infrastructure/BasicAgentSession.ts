@@ -23,6 +23,7 @@ import {
   SessionConfig,
   Message,
   AssistantResponse,
+  ToolCall,
 } from '../domain/interfaces/ICopilotClient';
 import { ILogger } from '../../core/interfaces/ILogger';
 import { ITracer } from '../../core/interfaces/ITracer';
@@ -32,6 +33,13 @@ import { SessionId } from '../domain/value-objects/SessionId';
 import { ConversationHistory } from '../domain/value-objects/ConversationHistory';
 import { SessionStartedEvent } from '../domain/events/SessionStartedEvent';
 import { SessionEndedEvent } from '../domain/events/SessionEndedEvent';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
+import { ToolInvoker } from '../../tools/application/ToolExecutor';
+
+/**
+ * Maximum number of tool call iterations to prevent infinite loops
+ */
+const MAX_TOOL_CALL_ITERATIONS = 5;
 
 export class BasicAgentSession implements IAgentSession {
   private sessionId: SessionId;
@@ -39,16 +47,23 @@ export class BasicAgentSession implements IAgentSession {
   private state: SessionState = 'idle';
   private history: ConversationHistory;
   private startTime: Date | null = null;
+  private toolInvoker: ToolInvoker | null = null;
 
   constructor(
     private readonly copilotClient: ICopilotClient,
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
     private readonly eventBus: IEventBus,
-    private readonly config: SessionConfig
+    private readonly config: SessionConfig,
+    toolRegistry?: IToolRegistry
   ) {
     this.sessionId = SessionId.create();
     this.history = ConversationHistory.empty();
+
+    // Create tool invoker if registry provided
+    if (toolRegistry) {
+      this.toolInvoker = new ToolInvoker(toolRegistry, logger, tracer);
+    }
   }
 
   /**
@@ -125,6 +140,15 @@ export class BasicAgentSession implements IAgentSession {
 
   /**
    * Send a message to the agent
+   * 
+   * Handles tool calling loop:
+   * 1. Send user message
+   * 2. Receive response
+   * 3. If response contains tool calls:
+   *    a. Invoke each tool
+   *    b. Send tool results back
+   *    c. Repeat (with loop protection)
+   * 4. Return final response
    */
   async sendMessage(content: string): Promise<Result<AssistantResponse, Error>> {
     return this.tracer.span('AgentSession.sendMessage', async (span) => {
@@ -156,6 +180,7 @@ export class BasicAgentSession implements IAgentSession {
       this.logger.debug('Sending message', {
         sessionId: this.sessionId.toString(),
         contentLength: content.length,
+        hasToolSupport: !!this.toolInvoker,
       });
 
       // Create user message
@@ -167,17 +192,53 @@ export class BasicAgentSession implements IAgentSession {
       // Add to history (before sending, to track what we attempted)
       this.history = this.history.append(userMessage);
 
-      // Send to Copilot
+      // Send to Copilot with tool call loop handling
+      const finalResponse = await this.sendMessageWithToolLoop(userMessage, span);
+
+      if (finalResponse.isFailure()) {
+        return finalResponse;
+      }
+
+      span.setStatus('ok');
+      return finalResponse;
+    });
+  }
+
+  /**
+   * Send message with tool call loop handling
+   * 
+   * Handles the iterative tool calling process until the model
+   * returns a response without tool calls.
+   */
+  private async sendMessageWithToolLoop(
+    initialMessage: Message,
+    parentSpan: any
+  ): Promise<Result<AssistantResponse, Error>> {
+    let currentMessage = initialMessage;
+    let iterationCount = 0;
+
+    while (iterationCount < MAX_TOOL_CALL_ITERATIONS) {
+      iterationCount++;
+
+      parentSpan.setAttribute('toolCallIteration', iterationCount);
+
+      this.logger.debug('Tool call iteration', {
+        iteration: iterationCount,
+        sessionId: this.sessionId.toString(),
+      });
+
+      // Send message to Copilot
       const result = await this.copilotClient.sendMessage(
-        this.copilotSessionId,
-        userMessage
+        this.copilotSessionId!,
+        currentMessage
       );
 
       if (result.isFailure()) {
         this.logger.error('Failed to send message to Copilot', result.getError(), {
           sessionId: this.sessionId.toString(),
+          iteration: iterationCount,
         });
-        span.setStatus('error', result.getError().message);
+        parentSpan.setStatus('error', result.getError().message);
         return Result.fail(result.getError());
       }
 
@@ -194,15 +255,142 @@ export class BasicAgentSession implements IAgentSession {
         sessionId: this.sessionId.toString(),
         finishReason: response.finishReason,
         responseLength: response.content.length,
+        hasToolCalls: !!response.toolCalls && response.toolCalls.length > 0,
         historyLength: this.history.length,
       });
 
-      span.setAttribute('finishReason', response.finishReason);
-      span.setAttribute('historyLength', this.history.length);
-      span.setStatus('ok');
+      // Check if response contains tool calls
+      if (!response.toolCalls || response.toolCalls.length === 0) {
+        // No tool calls - return final response
+        parentSpan.setAttribute('totalIterations', iterationCount);
+        parentSpan.setAttribute('finishReason', response.finishReason);
+        parentSpan.setAttribute('historyLength', this.history.length);
+        return Result.ok(response);
+      }
 
-      return Result.ok(response);
+      // Tool calls present - invoke tools if we have tool support
+      if (!this.toolInvoker) {
+        this.logger.warn('Tool calls received but no tool registry configured', {
+          sessionId: this.sessionId.toString(),
+          toolCallCount: response.toolCalls.length,
+        });
+        // Return response anyway (model might include explanation)
+        return Result.ok(response);
+      }
+
+      // Invoke all tools
+      const toolResultsResult = await this.invokeTools(response.toolCalls!);
+
+      if (toolResultsResult.isFailure()) {
+        return Result.fail(toolResultsResult.getError());
+      }
+
+      const toolResults = toolResultsResult.getValue();
+
+      // Create message with tool results to send back to Copilot
+      // Format tool results as a message (simplified - adjust based on SDK requirements)
+      const toolResultsMessage: Message = {
+        role: 'user',
+        content: this.formatToolResultsAsMessage(toolResults),
+      };
+
+      // Add tool results to history
+      this.history = this.history.append(toolResultsMessage);
+
+      // Continue loop with tool results as the next message
+      currentMessage = toolResultsMessage;
+    }
+
+    // Loop limit exceeded
+    const error = new Error(
+      `Tool call loop limit exceeded (max ${MAX_TOOL_CALL_ITERATIONS} iterations)`
+    );
+    this.logger.error('Tool call loop limit exceeded', error, {
+      sessionId: this.sessionId.toString(),
+      iterations: iterationCount,
     });
+    parentSpan.setAttribute('loopLimitExceeded', true);
+    parentSpan.setStatus('error', error.message);
+    return Result.fail(error);
+  }
+
+  /**
+   * Invoke all tools from tool calls
+   */
+  private async invokeTools(
+    toolCalls: ToolCall[]
+  ): Promise<Result<Array<{ toolCall: ToolCall; result: string; success: boolean }>, Error>> {
+    const results: Array<{ toolCall: ToolCall; result: string; success: boolean }> = [];
+
+    for (const toolCall of toolCalls) {
+      this.logger.debug('Invoking tool', {
+        toolName: toolCall.name,
+        toolCallId: toolCall.id,
+        sessionId: this.sessionId.toString(),
+      });
+
+      const invokeResult = await this.toolInvoker!.invoke(
+        toolCall.name,
+        toolCall.parameters
+      );
+
+      if (invokeResult.isFailure()) {
+        // Tool invocation failed - record error but continue with other tools
+        const errorMessage = `Tool '${toolCall.name}' failed: ${invokeResult.getError().message}`;
+        this.logger.warn('Tool invocation failed', {
+          toolName: toolCall.name,
+          error: invokeResult.getError().message,
+        });
+        results.push({
+          toolCall,
+          result: errorMessage,
+          success: false,
+        });
+        continue;
+      }
+
+      const toolResult = invokeResult.getValue();
+
+      if (toolResult.isError()) {
+        // Tool returned error result
+        const errorMessage = `Tool '${toolCall.name}' returned error: ${toolResult.getError().message}`;
+        results.push({
+          toolCall,
+          result: errorMessage,
+          success: false,
+        });
+      } else {
+        // Tool succeeded
+        const successMessage = JSON.stringify(toolResult.getData());
+        results.push({
+          toolCall,
+          result: successMessage,
+          success: true,
+        });
+        this.logger.info('Tool invoked successfully', {
+          toolName: toolCall.name,
+          toolCallId: toolCall.id,
+        });
+      }
+    }
+
+    return Result.ok(results);
+  }
+
+  /**
+   * Format tool results as a message to send back to the model
+   */
+  private formatToolResultsAsMessage(
+    results: Array<{ toolCall: ToolCall; result: string; success: boolean }>
+  ): string {
+    // Format results as a structured message
+    // The model needs to understand which tool was called and what the result was
+    const formattedResults = results.map((r) => {
+      const status = r.success ? '✓' : '✗';
+      return `${status} Tool '${r.toolCall.name}' (id: ${r.toolCall.id}): ${r.result}`;
+    });
+
+    return `Tool execution results:\n${formattedResults.join('\n')}`;
   }
 
   /**
