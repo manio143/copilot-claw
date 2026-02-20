@@ -8,6 +8,7 @@ import { IProcessManager } from '../../../../src/core/interfaces/IProcessManager
 // Mock MCP SDK
 jest.mock('@modelcontextprotocol/sdk/client/index.js');
 jest.mock('@modelcontextprotocol/sdk/client/stdio.js');
+jest.mock('@modelcontextprotocol/sdk/client/streamableHttp.js');
 
 describe('MCPServerConnection', () => {
   let connection: MCPServerConnection;
@@ -116,27 +117,6 @@ describe('MCPServerConnection', () => {
       expect(result.isFailure()).toBe(true);
       expect(result.getError().code).toBe('MCP_CONNECTION_FAILED');
       expect(badConnection.status).toBe(ConnectionStatus.Failed);
-    });
-    
-    it('should fail if transport is not stdio', async () => {
-      const httpServer = MCPServer.create({
-        id: 'http-server',
-        name: 'HTTP Server',
-        transport: 'http',
-        config: { url: 'http://localhost:3000' }
-      });
-      
-      const httpConnection = new MCPServerConnection(
-        httpServer,
-        mockProcessManager,
-        mockLogger,
-        mockTracer
-      );
-      
-      const result = await httpConnection.connect();
-      
-      expect(result.isFailure()).toBe(true);
-      expect(result.getError().message).toContain('not yet implemented');
     });
     
     it('should handle connection errors', async () => {
@@ -256,6 +236,110 @@ describe('MCPServerConnection', () => {
       
       expect(result.isFailure()).toBe(true);
       expect(result.getError().code).toBe('MCP_TOOL_ERROR');
+    });
+  });
+  
+  describe('connect (HTTP transport)', () => {
+    let mockHttpTransport: any;
+    
+    beforeEach(() => {
+      // Mock HTTP transport
+      jest.mock('@modelcontextprotocol/sdk/client/streamableHttp.js');
+      const { StreamableHTTPClientTransport } = require('@modelcontextprotocol/sdk/client/streamableHttp.js');
+      
+      mockHttpTransport = {};
+      (StreamableHTTPClientTransport as jest.Mock).mockImplementation(() => mockHttpTransport);
+      
+      // Create HTTP server
+      mockServer = MCPServer.create({
+        id: 'http-server',
+        name: 'HTTP Server',
+        transport: 'http',
+        config: {
+          url: 'http://localhost:3000/mcp',
+          headers: { 'Authorization': 'Bearer token123' }
+        }
+      });
+      
+      connection = new MCPServerConnection(
+        mockServer,
+        mockProcessManager,
+        mockLogger,
+        mockTracer
+      );
+    });
+    
+    it('should connect to HTTP MCP server', async () => {
+      mockClient.connect.mockResolvedValue(undefined);
+      
+      const result = await connection.connect();
+      
+      expect(result.isSuccess()).toBe(true);
+      expect(connection.status).toBe(ConnectionStatus.Connected);
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        expect.stringContaining('connected'),
+        expect.objectContaining({
+          serverId: 'http-server',
+          transport: 'http',
+          url: 'http://localhost:3000/mcp'
+        })
+      );
+    });
+    
+    it('should fail if URL is missing', async () => {
+      const badServer = MCPServer.create({
+        id: 'bad-http',
+        name: 'Bad HTTP',
+        transport: 'http',
+        config: {} // No URL
+      });
+      
+      const badConnection = new MCPServerConnection(
+        badServer,
+        mockProcessManager,
+        mockLogger,
+        mockTracer
+      );
+      
+      const result = await badConnection.connect();
+      
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().message).toContain('url');
+      expect(badConnection.status).toBe(ConnectionStatus.Failed);
+    });
+    
+    it('should handle HTTP connection errors', async () => {
+      mockClient.connect.mockRejectedValue(new Error('Connection refused'));
+      
+      const result = await connection.connect();
+      
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().code).toBe('MCP_CONNECTION_FAILED');
+      expect(connection.status).toBe(ConnectionStatus.Failed);
+    });
+  });
+  
+  describe('connect (unknown transport)', () => {
+    it('should fail with unknown transport', async () => {
+      const unknownServer = MCPServer.create({
+        id: 'unknown-server',
+        name: 'Unknown Server',
+        transport: 'websocket' as any, // Unknown transport
+        config: {}
+      });
+      
+      const unknownConnection = new MCPServerConnection(
+        unknownServer,
+        mockProcessManager,
+        mockLogger,
+        mockTracer
+      );
+      
+      const result = await unknownConnection.connect();
+      
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().message).toContain('Unknown transport');
+      expect(unknownConnection.status).toBe(ConnectionStatus.Failed);
     });
   });
   

@@ -16,6 +16,12 @@ A lightweight, production-ready AI agent platform built on GitHub Copilot SDK wi
 - 🤖 **AI Agent** - Conversational agent powered by GitHub Copilot SDK
 - 🔌 **Plugin System** - Discover and load extensions from filesystem
 - 🛠️ **Dynamic Tools** - Agents can invoke tools dynamically with JSON schema validation
+- 🌐 **MCP Integration** - Connect to Model Context Protocol servers
+  - stdio transport for local MCP servers
+  - HTTP transport for remote MCP servers (Streamable HTTP/SSE)
+  - Multi-server orchestration
+  - Global tool registry with namespacing
+  - See: [MCP Module README](src/mcp/README.md)
 - 🔍 **Full Observability** - OpenTelemetry-based distributed tracing
 - 🏗️ **Clean Architecture** - Vertical Slice Architecture + Dependency Inversion
 - 🧪 **Comprehensive Testing** - 787 tests, 100% passing, 73% coverage

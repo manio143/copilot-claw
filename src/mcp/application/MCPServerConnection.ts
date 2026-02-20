@@ -11,11 +11,14 @@ import { IProcessManager } from '../../core/interfaces/IProcessManager';
 // See: docs/implementation/MCP_API_REFERENCE.md for API patterns
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 /**
  * Concrete implementation of IMCPServerConnection for connecting to MCP servers.
  * 
- * Supports stdio transport only (HTTP transport will be added in Chunk 3).
+ * Supports both stdio and HTTP transports:
+ * - stdio: Local MCP servers via command-line processes
+ * - HTTP: Remote MCP servers via Streamable HTTP/SSE
  * 
  * This class wraps the MCP SDK Client and provides:
  * - Connection lifecycle management (connect, disconnect, reconnect)
@@ -40,7 +43,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
  */
 export class MCPServerConnection implements IMCPServerConnection {
   private client?: Client;
-  private transport?: StdioClientTransport;
+  private transport?: StdioClientTransport | StreamableHTTPClientTransport;
   private _status: ConnectionStatus = ConnectionStatus.Disconnected;
   
   constructor(
@@ -64,6 +67,9 @@ export class MCPServerConnection implements IMCPServerConnection {
    * For stdio transport, spawns the server process and establishes
    * stdin/stdout communication.
    * 
+   * For HTTP transport, establishes Streamable HTTP/SSE connection
+   * to a remote MCP server.
+   * 
    * @returns Result.ok() on success, Result.fail() with MCPConnectionError on failure
    */
   async connect(): Promise<Result<void, MCPConnectionError>> {
@@ -74,34 +80,58 @@ export class MCPServerConnection implements IMCPServerConnection {
         
         this._status = ConnectionStatus.Connecting;
         
-        // Only handle stdio for now (HTTP in Chunk 3)
-        if (this.server.transport !== 'stdio') {
+        // Handle stdio transport
+        if (this.server.transport === 'stdio') {
+          // Validate stdio config
+          if (!this.server.config.command) {
+            this._status = ConnectionStatus.Failed;
+            span.setStatus('error', 'stdio transport requires command');
+            return Result.fail(
+              new MCPConnectionError('stdio transport requires command', { serverId: this.serverId })
+            );
+          }
+          
+          // Create stdio transport
+          // See: MCP SDK docs - StdioClientTransport spawns child process
+          this.transport = new StdioClientTransport({
+            command: this.server.config.command,
+            args: this.server.config.args,
+            env: this.server.config.env
+          });
+          
+        } else if (this.server.transport === 'http') {
+          // Validate HTTP config
+          if (!this.server.config.url) {
+            this._status = ConnectionStatus.Failed;
+            span.setStatus('error', 'http transport requires url');
+            return Result.fail(
+              new MCPConnectionError('http transport requires url', { serverId: this.serverId })
+            );
+          }
+          
+          // Create HTTP transport
+          // See: MCP SDK docs - StreamableHTTPClientTransport for SSE-based communication
+          const requestInit: RequestInit = {};
+          if (this.server.config.headers) {
+            requestInit.headers = this.server.config.headers;
+          }
+          
+          this.transport = new StreamableHTTPClientTransport(
+            new URL(this.server.config.url),
+            requestInit.headers ? { requestInit } : undefined
+          );
+          
+        } else {
+          // Unknown transport
           this._status = ConnectionStatus.Failed;
-          span.setStatus('error', `Transport ${this.server.transport} not yet implemented`);
+          span.setStatus('error', `Unknown transport: ${this.server.transport}`);
           return Result.fail(
             new MCPConnectionError(
-              `Transport ${this.server.transport} not yet implemented`,
+              `Unknown transport: ${this.server.transport}`,
               { serverId: this.serverId }
             )
           );
         }
-        
-        // Validate stdio config
-        if (!this.server.config.command) {
-          this._status = ConnectionStatus.Failed;
-          span.setStatus('error', 'stdio transport requires command');
-          return Result.fail(
-            new MCPConnectionError('stdio transport requires command', { serverId: this.serverId })
-          );
-        }
-        
-        // Create stdio transport
-        // See: MCP SDK docs - StdioClientTransport spawns child process
-        this.transport = new StdioClientTransport({
-          command: this.server.config.command,
-          args: this.server.config.args,
-          env: this.server.config.env
-        });
         
         // Create MCP client
         // See: MCP SDK docs - Client manages protocol communication
@@ -121,7 +151,8 @@ export class MCPServerConnection implements IMCPServerConnection {
         this._status = ConnectionStatus.Connected;
         this.logger.info(`MCP server connected: ${this.serverId}`, {
           serverId: this.serverId,
-          transport: this.server.transport
+          transport: this.server.transport,
+          ...(this.server.transport === 'http' && { url: this.server.config.url })
         });
         
         span.setStatus('ok');

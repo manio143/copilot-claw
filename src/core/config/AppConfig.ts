@@ -87,6 +87,9 @@ export type TracingConfig = z.infer<typeof TracingConfigSchema>;
  * MCP Server configuration
  */
 export const MCPServerConfigSchema = z.object({
+  name: z.string().optional(),
+  transport: z.enum(['stdio', 'http']),
+  
   // stdio config
   command: z.string().optional(),
   args: z.array(z.string()).optional(),

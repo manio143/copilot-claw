@@ -1,0 +1,26 @@
+{
+  "_comment": "Example MCP server configuration. Copy to config.json under 'mcp' key.",
+  "_usage": "Environment variables in ${VAR} format are interpolated at runtime.",
+  "servers": {
+    "filesystem": {
+      "name": "Filesystem MCP Server",
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/path/to/allowed/directory"],
+      "reconnect": true,
+      "reconnectDelay": 1000,
+      "maxReconnectAttempts": 5
+    },
+    "example-http": {
+      "name": "Example HTTP MCP Server",
+      "transport": "http",
+      "url": "http://localhost:3000/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MCP_AUTH_TOKEN}"
+      },
+      "reconnect": true,
+      "reconnectDelay": 2000,
+      "maxReconnectAttempts": 3
+    }
+  }
+}

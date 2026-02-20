@@ -9,4 +9,4 @@ export * from './registerTracing';
 export * from './registerPlugins';
 export * from './registerAgent';
 export * from './registerTools';
-// export * from './registerMCP'; // Temporarily disabled due to compilation errors
+export * from './registerMCP';

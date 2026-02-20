@@ -8,7 +8,7 @@ import { registerTracing } from './registerTracing';
 import { registerPlugins } from './registerPlugins';
 import { registerAgent } from './registerAgent';
 import { registerTools } from './registerTools';
-// import { registerMCP } from './registerMCP'; // Temporarily disabled due to compilation errors
+import { registerMCP } from './registerMCP';
 import { ILogger } from '../core/interfaces/ILogger';
 import { LogLevel } from '../core/infrastructure/ConsoleLogger';
 import { PlatformPaths } from '../core/infrastructure/PlatformPaths';
@@ -102,7 +102,7 @@ export async function bootstrap(options?: BootstrapConfig): Promise<void> {
   // 3. Register slices
   registerPlugins();
   registerTools();
-  // registerMCP(); // Temporarily disabled due to compilation errors
+  registerMCP();
   registerAgent(config);
   logger.info('Service slices registered');
 
