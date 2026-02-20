@@ -3,15 +3,15 @@
  */
 
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { PluginsCommand } from '../../../src/cli/commands/PluginsCommand';
+import { PluginsCommand } from '../../../../src/cli/commands/PluginsCommand';
 import { Command as CommanderCommand } from 'commander';
-import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
-import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler';
-import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler';
-import { Result } from '../../../src/core/types/Result';
-import { Plugin } from '../../../src/plugins/domain/entities/Plugin';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
-import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest';
+import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
+import { ListPluginsHandler } from '../../../../src/plugins/application/queries/ListPluginsHandler';
+import { LoadPluginHandler } from '../../../../src/plugins/application/commands/LoadPluginHandler';
+import { Result } from '../../../../src/core/types/Result';
+import { Plugin } from '../../../../src/plugins/domain/entities/Plugin';
+import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId';
+import { PluginManifest } from '../../../../src/plugins/domain/entities/PluginManifest';
 
 describe('PluginsCommand', () => {
   let logger: ConsoleLogger;

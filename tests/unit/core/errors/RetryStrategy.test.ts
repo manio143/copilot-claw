@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
-import { RetryStrategy, CircuitState } from '../../../src/core/errors/RetryStrategy';
+import { RetryStrategy, CircuitState } from '../../../../src/core/errors/RetryStrategy';
 
 describe('RetryStrategy', () => {
   describe('Basic Retry', () => {

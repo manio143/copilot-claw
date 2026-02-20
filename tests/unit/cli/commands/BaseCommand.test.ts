@@ -3,9 +3,9 @@
  */
 
 import { describe, it, expect } from '@jest/globals';
-import { BaseCommand } from '../../../src/cli/commands/BaseCommand';
+import { BaseCommand } from '../../../../src/cli/commands/BaseCommand';
 import { Command as CommanderCommand } from 'commander';
-import { Result } from '../../../src/core/types/Result';
+import { Result } from '../../../../src/core/types/Result';
 
 /**
  * Concrete implementation of BaseCommand for testing

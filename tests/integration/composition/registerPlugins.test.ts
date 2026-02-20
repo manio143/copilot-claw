@@ -68,7 +68,7 @@ describe('registerPlugins Integration Tests', () => {
     it('should register LoadPluginHandler', () => {
       registerPlugins();
 
-      const handler = Container.resolve<LoadPluginHandler>('LoadPluginHandler');
+      const handler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
 
       expect(handler).toBeDefined();
       expect(handler).toBeInstanceOf(LoadPluginHandler);
@@ -77,7 +77,7 @@ describe('registerPlugins Integration Tests', () => {
     it('should register ListPluginsHandler', () => {
       registerPlugins();
 
-      const handler = Container.resolve<ListPluginsHandler>('ListPluginsHandler');
+      const handler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
 
       expect(handler).toBeDefined();
       expect(handler).toBeInstanceOf(ListPluginsHandler);
@@ -97,7 +97,7 @@ describe('registerPlugins Integration Tests', () => {
     it('should inject dependencies into handlers', () => {
       registerPlugins();
 
-      const handler = Container.resolve<LoadPluginHandler>('LoadPluginHandler');
+      const handler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
       
       // Handler should have dependencies injected
       // We can't directly check private fields, but we can verify it works

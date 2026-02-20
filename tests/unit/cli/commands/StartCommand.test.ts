@@ -3,10 +3,10 @@
  */
 
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { StartCommand } from '../../../src/cli/commands/StartCommand';
+import { StartCommand } from '../../../../src/cli/commands/StartCommand';
 import { Command as CommanderCommand } from 'commander';
-import { AppConfig, defaultConfig } from '../../../src/core/config/AppConfig';
-import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
+import { AppConfig, defaultConfig } from '../../../../src/core/config/AppConfig';
+import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
 
 describe('StartCommand', () => {
   let config: AppConfig;

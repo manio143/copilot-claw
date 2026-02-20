@@ -1,8 +1,8 @@
-import { describe, it, expect, vi, beforeEach } from '@jest/globals';
-import { ErrorTelemetry } from '../../../src/core/errors/ErrorTelemetry';
-import { IEventBus } from '../../../src/core/interfaces/IEventBus';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ErrorEvent } from '../../../src/core/errors/ErrorEvent';
+import { describe, it, expect, beforeEach } from '@jest/globals';
+import { ErrorTelemetry } from '../../../../src/core/errors/ErrorTelemetry';
+import { IEventBus } from '../../../../src/core/interfaces/IEventBus';
+import { ILogger } from '../../../../src/core/interfaces/ILogger';
+import { ErrorEvent } from '../../../../src/core/errors/ErrorEvent';
 
 describe('ErrorTelemetry', () => {
   let mockEventBus: IEventBus;

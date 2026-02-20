@@ -1,6 +1,6 @@
 import { describe, it, expect } from '@jest/globals';
-import { ErrorRecovery, DegradationLevel } from '../../../src/core/errors/ErrorRecovery';
-import { Result } from '../../../src/core/types/Result';
+import { ErrorRecovery, DegradationLevel } from '../../../../src/core/errors/ErrorRecovery';
+import { Result } from '../../../../src/core/types/Result';
 
 describe('ErrorRecovery', () => {
   describe('withFallback', () => {

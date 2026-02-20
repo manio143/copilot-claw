@@ -3,11 +3,11 @@
  */
 
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { ConfigCommand } from '../../../src/cli/commands/ConfigCommand';
+import { ConfigCommand } from '../../../../src/cli/commands/ConfigCommand';
 import { Command as CommanderCommand } from 'commander';
-import { AppConfig, defaultConfig } from '../../../src/core/config/AppConfig';
-import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
+import { AppConfig, defaultConfig } from '../../../../src/core/config/AppConfig';
+import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
+import { IPlatformPaths } from '../../../../src/core/interfaces/IPlatformPaths';
 import * as fs from 'fs/promises';
 
 // Mock fs/promises

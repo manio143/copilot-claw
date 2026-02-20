@@ -78,7 +78,7 @@ export class CommandRouter {
     command.configure(cmd);
 
     // Set the action handler
-    cmd.action(async (options: any, ...args: any[]) => {
+    cmd.action(async (options: unknown, ...args: unknown[]) => {
       const result = await this.executeCommand(command, options, ...args);
       if (result.isFailure()) {
         console.error(`\n❌ Error: ${result.getError().message}\n`);

@@ -5,11 +5,9 @@
  * Not just stubs - they have real implementations.
  */
 
-import { ITool } from '../../src/tools/domain/interfaces/ITool';
+import { ITool, ToolResult, JSONSchema } from '../../src/tools';
 import { Result } from '../../src/core/types/Result';
-import { ToolResult } from '../../src/tools/domain/value-objects/ToolResult';
-import { JSONSchema } from '../../src/tools/domain/types/JSONSchema';
-import { PluginId } from '../../src/plugins/domain/value-objects/PluginId';
+import { PluginId } from '../../src/plugins';
 
 /**
  * Mock Add Tool - Adds two numbers

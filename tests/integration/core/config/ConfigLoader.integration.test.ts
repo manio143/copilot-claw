@@ -5,8 +5,8 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { ConfigLoader } from '../../../src/core/config/ConfigLoader';
-import { PlatformPaths } from '../../../src/core/infrastructure/PlatformPaths';
+import { ConfigLoader } from '../../../../src/core/config/ConfigLoader';
+import { PlatformPaths } from '../../../../src/core/infrastructure/PlatformPaths';
 import os from 'os';
 import path from 'path';
 import fs from 'fs/promises';

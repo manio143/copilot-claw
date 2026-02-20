@@ -19,7 +19,7 @@ import { AppConfig } from '../core/config/AppConfig';
  * Bootstrap configuration type
  * Can be full AppConfig, partial config, config file path, or undefined (uses defaults)
  */
-export type BootstrapConfig = AppConfig | { configPath?: string };
+export type BootstrapConfig = AppConfig | Partial<AppConfig> | { configPath?: string };
 
 /**
  * Bootstrap the application
