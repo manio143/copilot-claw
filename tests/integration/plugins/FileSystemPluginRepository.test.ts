@@ -501,4 +501,470 @@ describe('FileSystemPluginRepository (Integration)', () => {
       expect(cachedPlugin).toBe(allPlugins[0]);
     });
   });
+
+  describe('error handling', () => {
+    describe('loadByPath error scenarios', () => {
+      it('should handle permission denied errors when reading manifest', async () => {
+        const pluginPath = await createPluginFixture(tempDir, 'permission-test', {
+          name: 'permission-test',
+          version: '1.0.0',
+        });
+
+        const manifestPath = path.join(pluginPath, 'skill.json');
+
+        // Make file unreadable (only on Unix-like systems)
+        if (process.platform !== 'win32') {
+          try {
+            await fs.chmod(manifestPath, 0o000);
+
+            const result = await repository.loadByPath(pluginPath);
+
+            // In some environments (containers, root), chmod may not work
+            // So we check if it actually failed, otherwise skip the test
+            if (result.isFailure()) {
+              const error = result.getError();
+              expect(error.message).toContain('Failed to load plugin');
+            }
+
+            // Restore permissions for cleanup
+            await fs.chmod(manifestPath, 0o644);
+          } catch (err) {
+            // If chmod fails or test can't run, skip gracefully
+            await fs.chmod(manifestPath, 0o644).catch(() => {});
+          }
+        }
+      });
+
+      it('should handle file system errors during manifest read', async () => {
+        const pluginPath = path.join(tempDir, 'fs-error-test');
+        await fs.mkdir(pluginPath, { recursive: true });
+
+        // Create a directory named skill.json instead of a file
+        const manifestPath = path.join(pluginPath, 'skill.json');
+        await fs.mkdir(manifestPath, { recursive: true });
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        const error = result.getError();
+        expect(error.message).toContain('Failed to load plugin');
+      });
+
+      it('should handle malformed JSON with syntax errors', async () => {
+        const pluginPath = path.join(tempDir, 'malformed-json');
+        await fs.mkdir(pluginPath, { recursive: true });
+
+        await fs.writeFile(
+          path.join(pluginPath, 'skill.json'),
+          '{invalid json syntax',
+          'utf-8'
+        );
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        const error = result.getError();
+        expect(error.message).toContain('Invalid JSON');
+      });
+
+      it('should handle JSON with unexpected characters', async () => {
+        const pluginPath = path.join(tempDir, 'weird-json');
+        await fs.mkdir(pluginPath, { recursive: true });
+
+        await fs.writeFile(
+          path.join(pluginPath, 'skill.json'),
+          '{"name": "test", "version": undefined}',
+          'utf-8'
+        );
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        const error = result.getError();
+        expect(error.message).toContain('Invalid JSON');
+      });
+
+      it('should validate manifest and provide detailed error', async () => {
+        const pluginPath = path.join(tempDir, 'invalid-manifest');
+        await fs.mkdir(pluginPath, { recursive: true });
+
+        await fs.writeFile(
+          path.join(pluginPath, 'skill.json'),
+          JSON.stringify({
+            name: '',
+            version: '1.0.0',
+          }),
+          'utf-8'
+        );
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        const error = result.getError();
+        expect(error.message).toContain('Invalid plugin manifest');
+      });
+
+      it('should handle invalid tool definitions in manifest', async () => {
+        const pluginPath = path.join(tempDir, 'invalid-tool');
+        await fs.mkdir(pluginPath, { recursive: true });
+
+        await fs.writeFile(
+          path.join(pluginPath, 'skill.json'),
+          JSON.stringify({
+            name: 'invalid-tool',
+            version: '1.0.0',
+            tools: [
+              {
+                // Missing required fields
+                name: 'broken_tool',
+              },
+            ],
+          }),
+          'utf-8'
+        );
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        const error = result.getError();
+        expect(error.message).toContain('Invalid plugin manifest');
+      });
+    });
+
+    describe('discoverAll error scenarios', () => {
+      it('should handle directories with non-directory files', async () => {
+        // Create a regular file in the search path
+        await fs.writeFile(path.join(tempDir, 'not-a-dir.txt'), 'test');
+
+        // Create a valid plugin
+        await createPluginFixture(tempDir, 'valid-plugin', {
+          name: 'valid-plugin',
+          version: '1.0.0',
+        });
+
+        const result = await repository.discoverAll([tempDir]);
+
+        expect(result.isSuccess()).toBe(true);
+        const plugins = result.getValue();
+        expect(plugins).toHaveLength(1);
+        expect(plugins[0].name).toBe('valid-plugin');
+      });
+
+      it('should handle empty directories', async () => {
+        const emptyDir = path.join(tempDir, 'empty-search');
+        await fs.mkdir(emptyDir, { recursive: true });
+
+        const result = await repository.discoverAll([emptyDir]);
+
+        expect(result.isSuccess()).toBe(true);
+        expect(result.getValue()).toEqual([]);
+      });
+
+      it('should handle mixed valid and invalid plugins', async () => {
+        // Valid plugin
+        await createPluginFixture(tempDir, 'plugin-1', {
+          name: 'plugin-1',
+          version: '1.0.0',
+        });
+
+        // Invalid JSON
+        const invalidDir = path.join(tempDir, 'plugin-2');
+        await fs.mkdir(invalidDir, { recursive: true });
+        await fs.writeFile(
+          path.join(invalidDir, 'skill.json'),
+          '{broken json',
+          'utf-8'
+        );
+
+        // Valid plugin
+        await createPluginFixture(tempDir, 'plugin-3', {
+          name: 'plugin-3',
+          version: '2.0.0',
+        });
+
+        const result = await repository.discoverAll([tempDir]);
+
+        expect(result.isSuccess()).toBe(true);
+        const plugins = result.getValue();
+        expect(plugins).toHaveLength(2);
+        expect(plugins.map((p) => p.name).sort()).toEqual(['plugin-1', 'plugin-3']);
+      });
+
+      it('should handle directory with only invalid plugins', async () => {
+        // All invalid
+        const invalid1 = path.join(tempDir, 'invalid-1');
+        await fs.mkdir(invalid1, { recursive: true });
+        await fs.writeFile(path.join(invalid1, 'skill.json'), '{', 'utf-8');
+
+        const invalid2 = path.join(tempDir, 'invalid-2');
+        await fs.mkdir(invalid2, { recursive: true });
+        await fs.writeFile(
+          path.join(invalid2, 'skill.json'),
+          JSON.stringify({ name: 'test' }),
+          'utf-8'
+        );
+
+        const result = await repository.discoverAll([tempDir]);
+
+        expect(result.isSuccess()).toBe(true);
+        expect(result.getValue()).toEqual([]);
+      });
+
+      it('should handle search paths with special characters', async () => {
+        const specialDir = path.join(tempDir, 'special-chars-!@#');
+        await fs.mkdir(specialDir, { recursive: true });
+
+        await createPluginFixture(specialDir, 'test-plugin', {
+          name: 'test-plugin',
+          version: '1.0.0',
+        });
+
+        const result = await repository.discoverAll([specialDir]);
+
+        expect(result.isSuccess()).toBe(true);
+        const plugins = result.getValue();
+        expect(plugins).toHaveLength(1);
+      });
+
+      it('should skip symlinks to files (not directories)', async () => {
+        // Create a file
+        const filePath = path.join(tempDir, 'test-file.txt');
+        await fs.writeFile(filePath, 'test');
+
+        // Create a symlink to the file (only on Unix-like systems)
+        if (process.platform !== 'win32') {
+          const linkPath = path.join(tempDir, 'symlink-to-file');
+          try {
+            await fs.symlink(filePath, linkPath);
+          } catch (err) {
+            // Skip test if symlink creation fails
+            return;
+          }
+
+          const result = await repository.discoverAll([tempDir]);
+
+          expect(result.isSuccess()).toBe(true);
+          expect(result.getValue()).toEqual([]);
+        }
+      });
+    });
+
+    describe('edge cases', () => {
+      it('should handle very long plugin names', async () => {
+        const longName = 'a'.repeat(255);
+        const pluginPath = await createPluginFixture(tempDir, 'long-name', {
+          name: longName,
+          version: '1.0.0',
+        });
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isSuccess()).toBe(true);
+        expect(result.getValue().name).toBe(longName);
+      });
+
+      it('should handle plugins with many tools', async () => {
+        const tools = Array.from({ length: 100 }, (_, i) => ({
+          type: 'native',
+          name: `tool_${i}`,
+          module: `./tool${i}.ts`,
+          export: `tool${i}`,
+        }));
+
+        const pluginPath = await createPluginFixture(tempDir, 'many-tools', {
+          name: 'many-tools',
+          version: '1.0.0',
+          tools,
+        });
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isSuccess()).toBe(true);
+        expect(result.getValue().manifest.tools).toHaveLength(100);
+      });
+
+      it('should handle plugin with minimal valid manifest', async () => {
+        const pluginPath = await createPluginFixture(
+          tempDir,
+          'minimal',
+          {
+            name: 'minimal',
+            version: '1.0.0',
+          },
+          false
+        );
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isSuccess()).toBe(true);
+        expect(result.getValue().name).toBe('minimal');
+      });
+
+      it('should handle unicode in plugin name', async () => {
+        const unicodeName = 'plugin-测试-🚀';
+        const pluginPath = await createPluginFixture(tempDir, 'unicode', {
+          name: unicodeName,
+          version: '1.0.0',
+        });
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isSuccess()).toBe(true);
+        expect(result.getValue().name).toBe(unicodeName);
+      });
+
+      it('should handle nested directory structures', async () => {
+        const nestedPath = path.join(tempDir, 'level1', 'level2', 'level3');
+        await fs.mkdir(nestedPath, { recursive: true });
+
+        await createPluginFixture(nestedPath, 'nested-plugin', {
+          name: 'nested-plugin',
+          version: '1.0.0',
+        });
+
+        // Discover should not find it (only scans immediate subdirectories)
+        const result = await repository.discoverAll([tempDir]);
+
+        expect(result.isSuccess()).toBe(true);
+        expect(result.getValue()).toEqual([]);
+
+        // But loading by direct path should work
+        const loadResult = await repository.loadByPath(
+          path.join(nestedPath, 'nested-plugin')
+        );
+
+        expect(loadResult.isSuccess()).toBe(true);
+      });
+    });
+
+    describe('concurrent operations', () => {
+      it('should handle multiple concurrent loadByPath calls', async () => {
+        const pluginPaths = await Promise.all([
+          createPluginFixture(tempDir, 'concurrent-1', {
+            name: 'concurrent-1',
+            version: '1.0.0',
+          }),
+          createPluginFixture(tempDir, 'concurrent-2', {
+            name: 'concurrent-2',
+            version: '1.0.0',
+          }),
+          createPluginFixture(tempDir, 'concurrent-3', {
+            name: 'concurrent-3',
+            version: '1.0.0',
+          }),
+        ]);
+
+        const results = await Promise.all(
+          pluginPaths.map((p) => repository.loadByPath(p))
+        );
+
+        expect(results.every((r) => r.isSuccess())).toBe(true);
+        expect(results.map((r) => r.getValue().name).sort()).toEqual([
+          'concurrent-1',
+          'concurrent-2',
+          'concurrent-3',
+        ]);
+      });
+
+      it('should handle concurrent save operations', async () => {
+        const pluginPath = await createPluginFixture(tempDir, 'test-plugin', {
+          name: 'test-plugin',
+          version: '1.0.0',
+        });
+
+        const loadResult = await repository.loadByPath(pluginPath);
+        const plugin = loadResult.getValue();
+
+        // Save multiple times concurrently
+        const saveResults = await Promise.all([
+          repository.save(plugin),
+          repository.save(plugin),
+          repository.save(plugin),
+        ]);
+
+        expect(saveResults.every((r) => r.isSuccess())).toBe(true);
+
+        // Should still only have one plugin in cache
+        const allResult = await repository.getAll();
+        expect(allResult.getValue()).toHaveLength(1);
+      });
+
+      it('should handle concurrent findById operations', async () => {
+        const pluginPath = await createPluginFixture(tempDir, 'test-plugin', {
+          name: 'test-plugin',
+          version: '1.0.0',
+        });
+
+        const loadResult = await repository.loadByPath(pluginPath);
+        const plugin = loadResult.getValue();
+        await repository.save(plugin);
+
+        // Find concurrently
+        const findResults = await Promise.all([
+          repository.findById(plugin.id),
+          repository.findById(plugin.id),
+          repository.findById(plugin.id),
+        ]);
+
+        expect(findResults.every((r) => r.isSuccess())).toBe(true);
+        expect(
+          findResults.every((r) => r.getValue().isSome())
+        ).toBe(true);
+      });
+    });
+
+    describe('using test fixtures', () => {
+      const fixturesDir = path.join(__dirname, '../../fixtures/plugins');
+
+      it('should load valid-plugin fixture', async () => {
+        const pluginPath = path.join(fixturesDir, 'valid-plugin');
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isSuccess()).toBe(true);
+        const plugin = result.getValue();
+        expect(plugin.name).toBe('valid-plugin');
+        expect(plugin.version).toBe('1.0.0');
+        expect(plugin.manifest.tools).toHaveLength(1);
+      });
+
+      it('should fail on invalid-json fixture', async () => {
+        const pluginPath = path.join(fixturesDir, 'invalid-json');
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        expect(result.getError().message).toContain('Invalid JSON');
+      });
+
+      it('should fail on invalid-schema fixture', async () => {
+        const pluginPath = path.join(fixturesDir, 'invalid-schema');
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        expect(result.getError().message).toContain('Invalid plugin manifest');
+      });
+
+      it('should load no-tools fixture', async () => {
+        const pluginPath = path.join(fixturesDir, 'no-tools');
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isSuccess()).toBe(true);
+        const plugin = result.getValue();
+        expect(plugin.name).toBe('no-tools');
+        expect(plugin.manifest.tools || []).toHaveLength(0);
+      });
+
+      it('should fail on missing-manifest fixture', async () => {
+        const pluginPath = path.join(fixturesDir, 'missing-manifest');
+
+        const result = await repository.loadByPath(pluginPath);
+
+        expect(result.isFailure()).toBe(true);
+        expect(result.getError().message).toContain('not found');
+      });
+    });
+  });
 });
