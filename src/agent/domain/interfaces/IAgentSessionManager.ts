@@ -51,6 +51,9 @@ export interface AgentSessionConfig {
 
   /** Enable tracing instrumentation */
   enableTracing?: boolean;
+
+  /** Enable hot-reload (default: true in development) */
+  enableHotReload?: boolean;
 }
 
 /**

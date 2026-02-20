@@ -31,8 +31,8 @@ describe('AgentSessionManager', () => {
       loadPlugin: jest.fn(),
       listPlugins: jest.fn(),
       findPlugin: jest.fn(),
-      enableHotReload: jest.fn(),
-      disableHotReload: jest.fn(),
+      enableHotReload: jest.fn().mockResolvedValue(Result.ok(undefined)),
+      disableHotReload: jest.fn().mockResolvedValue(Result.ok(undefined)),
       reloadPlugin: jest.fn(),
       isHotReloadEnabled: jest.fn(() => false),
     };

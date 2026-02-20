@@ -35,7 +35,7 @@ import { IMCPManager } from '../../mcp/domain/IMCPManager';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
 import { ILogger } from '../../core/interfaces/ILogger';
 import { ITracer } from '../../core/interfaces/ITracer';
-import { IEventBus } from '../../core/interfaces/IEventBus';
+import { IEventBus, DomainEvent } from '../../core/interfaces/IEventBus';
 import { Result } from '../../core/types/Result';
 
 /**
@@ -48,6 +48,7 @@ export class AgentSessionManager implements IAgentSessionManager {
   private running = false;
   private initialized = false;
   private config?: AgentSessionConfig;
+  private eventSubscriptions: Array<() => void> = []; // Track subscriptions for cleanup
 
   constructor(
     private readonly pluginOrchestrator: IPluginOrchestrator,
@@ -58,6 +59,84 @@ export class AgentSessionManager implements IAgentSessionManager {
     private readonly eventBus: IEventBus
   ) {
     this.logger.debug('AgentSessionManager constructed');
+    // Subscribe to plugin reload events
+    this.setupEventHandlers();
+  }
+
+  /**
+   * Setup event handlers for plugin lifecycle
+   */
+  private setupEventHandlers(): void {
+    // Handle plugin reload
+    const reloadHandler = (event: DomainEvent<any>) => {
+      this.handlePluginReloaded(event.payload as { pluginId: string; pluginName: string });
+    };
+    this.eventBus.subscribe('plugin.reloaded', reloadHandler);
+    this.eventSubscriptions.push(() => this.eventBus.unsubscribe('plugin.reloaded', reloadHandler));
+
+    // Handle plugin loaded (for initial discovery)
+    const loadedHandler = (event: DomainEvent<any>) => {
+      this.handlePluginLoaded(event.payload as { pluginId: string; pluginName: string });
+    };
+    this.eventBus.subscribe('plugin.loaded', loadedHandler);
+    this.eventSubscriptions.push(() => this.eventBus.unsubscribe('plugin.loaded', loadedHandler));
+
+    // Handle plugin unloaded
+    const unloadedHandler = (event: DomainEvent<any>) => {
+      this.handlePluginUnloaded(event.payload as { pluginId: string; pluginName: string });
+    };
+    this.eventBus.subscribe('plugin.unloaded', unloadedHandler);
+    this.eventSubscriptions.push(() => this.eventBus.unsubscribe('plugin.unloaded', unloadedHandler));
+  }
+
+  /**
+   * Handle plugin reloaded event
+   */
+  private handlePluginReloaded(payload: { pluginId: string; pluginName: string }): void {
+    // Use void return type for event handlers - don't await tracer.span
+    void this.tracer.span('AgentSessionManager.handlePluginReloaded', async (span) => {
+      try {
+        span.setAttribute('plugin.id', payload.pluginId);
+        span.setAttribute('plugin.name', payload.pluginName);
+
+        this.logger.info('Plugin reloaded, updating agent session', {
+          pluginId: payload.pluginId,
+          pluginName: payload.pluginName,
+        });
+
+        // Tools are automatically re-registered by PluginOrchestrator + ToolRegistry
+        // System prompt will be updated in Task 4
+
+        span.addEvent('plugin.reload_handled', {
+          'plugin.id': payload.pluginId,
+        });
+
+        span.setStatus('ok');
+      } catch (error: any) {
+        this.logger.error('Failed to handle plugin reload', error);
+        span.setStatus('error', error.message);
+      }
+    });
+  }
+
+  /**
+   * Handle plugin loaded event
+   */
+  private handlePluginLoaded(payload: { pluginId: string; pluginName: string }): void {
+    this.logger.debug('Plugin loaded', {
+      pluginId: payload.pluginId,
+      pluginName: payload.pluginName,
+    });
+  }
+
+  /**
+   * Handle plugin unloaded event
+   */
+  private handlePluginUnloaded(payload: { pluginId: string; pluginName: string }): void {
+    this.logger.debug('Plugin unloaded', {
+      pluginId: payload.pluginId,
+      pluginName: payload.pluginName,
+    });
   }
 
   /**
@@ -230,7 +309,30 @@ export class AgentSessionManager implements IAgentSessionManager {
         span.setAttribute('tools.mcp.count', mcpToolCount);
         this.logger.info('MCP tools registered', { count: mcpToolCount });
 
-        // 5. Mark as initialized
+        // 5. Enable hot-reload if configured
+        const enableHotReload = config.enableHotReload ?? true; // Default: enabled
+
+        if (enableHotReload) {
+          span.addEvent('hot_reload.enabling');
+
+          const hotReloadResult = await this.pluginOrchestrator.enableHotReload();
+
+          if (hotReloadResult.isSuccess()) {
+            this.logger.info('Hot-reload enabled');
+            span.setAttribute('hot_reload.enabled', true);
+          } else {
+            this.logger.warn('Failed to enable hot-reload', {
+              error: hotReloadResult.getError().message
+            });
+            span.setAttribute('hot_reload.enabled', false);
+            // Non-fatal: continue without hot-reload
+          }
+        } else {
+          span.setAttribute('hot_reload.enabled', false);
+          this.logger.info('Hot-reload disabled by configuration');
+        }
+
+        // 6. Mark as initialized
         this.initialized = true;
 
         const mcpConnections = this.mcpManager.getAllConnections();
@@ -357,17 +459,23 @@ export class AgentSessionManager implements IAgentSessionManager {
           payload: {},
         });
 
-        // 1. Disable hot-reload if enabled
+        // 1. Unsubscribe from events
+        for (const unsubscribe of this.eventSubscriptions) {
+          unsubscribe();
+        }
+        this.eventSubscriptions = [];
+
+        // 2. Disable hot-reload if enabled
         if (this.pluginOrchestrator.isHotReloadEnabled()) {
           this.logger.debug('Disabling hot-reload...');
           await this.pluginOrchestrator.disableHotReload();
         }
 
-        // 2. Disconnect MCP servers
+        // 3. Disconnect MCP servers
         this.logger.debug('Disconnecting MCP servers...');
         await this.mcpManager.disconnectAll();
 
-        // 3. Stop agent session
+        // 4. Stop agent session
         // TODO: Stop underlying Copilot SDK session
         this.running = false;
 
