@@ -1,10 +1,5 @@
 /**
  * Register plugin services in DI container
- * 
- * Wires up the plugin slice with all dependencies:
- * - Repository implementation
- * - Command and query handlers
- * - Orchestrator facade
  */
 
 import { Container, Tokens } from './Container';
@@ -13,34 +8,53 @@ import { FileSystemPluginRepository } from '../plugins/infrastructure/FileSystem
 import { LoadPluginHandler } from '../plugins/application/commands/LoadPluginHandler';
 import { ListPluginsHandler } from '../plugins/application/queries/ListPluginsHandler';
 import { PluginOrchestrator } from '../plugins/application/PluginOrchestrator';
+import { PluginDiscoveryService } from '../plugins/application/PluginDiscoveryService';
+import { PluginManifestValidator } from '../plugins/domain/PluginManifestSchema';
+import { SkillMdParser } from '../plugins/application/SkillMdParser';
+import { PluginConflictDetector } from '../plugins/application/PluginConflictDetector';
 import { ILogger } from '../core/interfaces/ILogger';
 import { ITracer } from '../core/interfaces/ITracer';
 import { IEventBus } from '../core/interfaces/IEventBus';
+import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
 import { AppConfig } from '../core/config/AppConfig';
 
 /**
  * Register plugin slice dependencies
- * 
- * Follows Dependency Inversion Principle:
- * - Registers interface → implementation mappings
- * - Handlers depend on interfaces (repository, logger, tracer)
- * - Orchestrator coordinates handlers
- * 
- * @example
- * ```typescript
- * // After registration, resolve services:
- * const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
- * await orchestrator.loadPlugin('/path/to/plugin');
- * ```
  */
 export function registerPlugins(): void {
   // Resolve configuration and dependencies
   const config = Container.resolve<AppConfig>(Tokens.AppConfig);
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
   const tracer = Container.resolve<ITracer>(Tokens.ITracer);
+  const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
 
-  // Register IPluginRepository → FileSystemPluginRepository
-  // Repository needs logger and tracer for observability
+  // Register Phase 1 services (PBI-1.2)
+  
+  // PluginDiscoveryService - discovers plugins from filesystem
+  Container.registerInstance(
+    Tokens.IPluginDiscoveryService,
+    new PluginDiscoveryService(platformPaths, logger, tracer)
+  );
+
+  // PluginManifestValidator - validates skill.json with Zod
+  Container.registerInstance(
+    Tokens.IPluginManifestValidator,
+    new PluginManifestValidator()
+  );
+
+  // SkillMdParser - parses SKILL.md files
+  Container.registerInstance(
+    Tokens.ISkillMdParser,
+    new SkillMdParser(logger, tracer)
+  );
+
+  // PluginConflictDetector - detects plugin conflicts (synchronous, no tracing)
+  Container.registerInstance(
+    Tokens.IPluginConflictDetector,
+    new PluginConflictDetector(logger)
+  );
+
+  // Register IPluginRepository → FileSystemPluginRepository (Phase 0)
   Container.registerInstance<IPluginRepository>(
     Tokens.IPluginRepository,
     new FileSystemPluginRepository(logger, tracer)
@@ -51,14 +65,12 @@ export function registerPlugins(): void {
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
 
   // Register LoadPluginHandler (command handler)
-  // Needs: repository, eventBus, logger, tracer
   Container.registerInstance(
     Tokens.LoadPluginHandler,
     new LoadPluginHandler(pluginRepository, eventBus, logger, tracer)
   );
 
   // Register ListPluginsHandler (query handler)
-  // Needs: repository, logger, tracer
   Container.registerInstance(
     Tokens.ListPluginsHandler,
     new ListPluginsHandler(pluginRepository, logger, tracer)
@@ -68,11 +80,27 @@ export function registerPlugins(): void {
   const loadPluginHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
   const listPluginsHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
 
-  // Register PluginOrchestrator (main facade)
-  // Coordinates handlers and provides clean API
+  // Resolve discovery services for orchestrator
+  const discoveryService = Container.resolve<PluginDiscoveryService>(Tokens.IPluginDiscoveryService);
+  const manifestValidator = Container.resolve<PluginManifestValidator>(Tokens.IPluginManifestValidator);
+  const skillMdParser = Container.resolve<SkillMdParser>(Tokens.ISkillMdParser);
+  const conflictDetector = Container.resolve<PluginConflictDetector>(Tokens.IPluginConflictDetector);
+
+  // Register PluginOrchestrator (main facade) - with discovery services (PBI-1.2, Task 2.8)
   Container.registerInstance<PluginOrchestrator>(
     Tokens.PluginOrchestrator,
-    new PluginOrchestrator(loadPluginHandler, listPluginsHandler, pluginRepository)
+    new PluginOrchestrator(
+      loadPluginHandler,
+      listPluginsHandler,
+      pluginRepository,
+      discoveryService,
+      manifestValidator,
+      skillMdParser,
+      conflictDetector,
+      logger,
+      tracer,
+      eventBus
+    )
   );
 
   logger.debug('Plugin slice registered', {

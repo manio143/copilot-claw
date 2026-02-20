@@ -1,0 +1,6 @@
+{
+  "name": "nested-plugin",
+  "version": "1.0.0",
+  "type": "skill",
+  "description": "Plugin in nested directory"
+}

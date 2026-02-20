@@ -5,6 +5,7 @@
 import { ILogger } from '../../src/core/interfaces/ILogger';
 import { ITracer, ISpan } from '../../src/core/interfaces/ITracer';
 import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus';
+import { IPlatformPaths } from '../../src/core/interfaces/IPlatformPaths';
 
 /**
  * Create a mock logger with jest spies
@@ -82,5 +83,21 @@ export function createTestEvent<T>(
     eventName,
     occurredAt: new Date(),
     payload,
+  };
+}
+
+/**
+ * Create a mock platform paths with jest spies
+ */
+export function createMockPlatformPaths(): jest.Mocked<IPlatformPaths> {
+  return {
+    getConfigDir: jest.fn().mockReturnValue('/home/test/.config/openclaw-lite'),
+    getDataDir: jest.fn().mockReturnValue('/home/test/.local/share/openclaw-lite'),
+    getLogsDir: jest.fn().mockReturnValue('/home/test/.local/share/openclaw-lite/logs'),
+    getSkillsDir: jest.fn().mockReturnValue('/home/test/.openclaw-lite/skills'),
+    getWorkspaceDir: jest.fn().mockReturnValue('/home/test/workspace'),
+    getTempDir: jest.fn().mockReturnValue('/home/test/.cache/openclaw-lite'),
+    getTracesDir: jest.fn().mockReturnValue('/home/test/.local/share/openclaw-lite/traces'),
+    ensureDirectories: jest.fn().mockResolvedValue(undefined),
   };
 }

@@ -1,0 +1,20 @@
+{
+  "name": "valid-skill",
+  "version": "1.0.0",
+  "type": "skill",
+  "description": "A valid skill plugin for testing",
+  "author": "Test Author",
+  "license": "MIT",
+  "skill": {
+    "instructions": "SKILL.md"
+  },
+  "tools": [
+    {
+      "type": "native",
+      "name": "test_tool",
+      "description": "A test tool",
+      "module": "./tool.ts",
+      "export": "testTool"
+    }
+  ]
+}

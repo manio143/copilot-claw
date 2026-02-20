@@ -84,6 +84,37 @@ export const TracingConfigSchema = z.object({
 export type TracingConfig = z.infer<typeof TracingConfigSchema>;
 
 /**
+ * MCP Server configuration
+ */
+export const MCPServerConfigSchema = z.object({
+  // stdio config
+  command: z.string().optional(),
+  args: z.array(z.string()).optional(),
+  env: z.record(z.string()).optional(),
+
+  // http config
+  url: z.string().optional(),
+  headers: z.record(z.string()).optional(),
+
+  // common
+  timeout: z.number().optional(),
+  reconnect: z.boolean().default(true),
+  reconnectDelay: z.number().default(1000),
+  maxReconnectAttempts: z.number().default(5),
+});
+
+export type MCPServerConfigType = z.infer<typeof MCPServerConfigSchema>;
+
+/**
+ * MCP configuration
+ */
+export const MCPConfigSchema = z.object({
+  servers: z.record(MCPServerConfigSchema).optional(),
+});
+
+export type MCPConfig = z.infer<typeof MCPConfigSchema>;
+
+/**
  * Complete application configuration
  */
 export const AppConfigSchema = z.object({
@@ -91,6 +122,7 @@ export const AppConfigSchema = z.object({
   agent: AgentConfigSchema.default({}),
   plugins: PluginConfigSchema.default({}),
   tracing: TracingConfigSchema.default({}),
+  mcp: MCPConfigSchema.optional(),
 });
 
 export type AppConfig = z.infer<typeof AppConfigSchema>;
