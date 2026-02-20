@@ -1,4 +1,4 @@
-import { DomainError } from '../../../core/errors/DomainError.js';
+import { DomainError } from '../../../core/errors/DomainError';
 
 export class MCPConnectionError extends DomainError {
   constructor(message: string, context?: Record<string, unknown>) {

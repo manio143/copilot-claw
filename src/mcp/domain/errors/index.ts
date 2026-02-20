@@ -1,1 +1,1 @@
-export * from './MCPError.js';
+export * from './MCPError';
