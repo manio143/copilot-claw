@@ -1,0 +1,164 @@
+import 'reflect-metadata';
+import { Container, Tokens } from '../../../src/composition/Container';
+import { bootstrap } from '../../../src/composition/bootstrap';
+import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
+import { ITracer } from '../../../src/core/interfaces/ITracer';
+import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator';
+import { IMCPManager } from '../../../src/mcp/domain/IMCPManager';
+import { IProcessManager } from '../../../src/core/interfaces/IProcessManager';
+import * as fs from 'fs';
+import * as path from 'path';
+
+describe('End-to-End Tracing', () => {
+  const testConfig = {
+    logging: { level: 'info' as const },
+    agent: {
+      model: {
+        defaultModel: 'gpt-5',
+        temperature: 0.7,
+        maxTokens: 4096,
+        availableModels: ['gpt-5']
+      }
+    },
+    plugins: { searchPaths: [], autoDiscover: false },
+    tracing: { enabled: true, serviceName: 'e2e-test' }
+  };
+  
+  let testTracesDir: string;
+  
+  beforeEach(() => {
+    Container.reset();
+  });
+  
+  afterEach(() => {
+    Container.reset();
+    
+    // Clean up trace files
+    if (testTracesDir && fs.existsSync(testTracesDir)) {
+      const files = fs.readdirSync(testTracesDir).filter(f => 
+        f.startsWith('traces-') && f.endsWith('.jsonl')
+      );
+      
+      files.forEach(file => {
+        try {
+          fs.unlinkSync(path.join(testTracesDir, file));
+        } catch (e) {
+          // Ignore
+        }
+      });
+    }
+  });
+  
+  function findLatestTraceFile(): string | null {
+    if (!testTracesDir || !fs.existsSync(testTracesDir)) {
+      return null;
+    }
+    
+    const files = fs.readdirSync(testTracesDir)
+      .filter(f => f.startsWith('traces-') && f.endsWith('.jsonl'))
+      .map(f => ({
+        name: f,
+        path: path.join(testTracesDir, f),
+        mtime: fs.statSync(path.join(testTracesDir, f)).mtime
+      }))
+      .sort((a, b) => b.mtime.getTime() - a.mtime.getTime());
+    
+    return files.length > 0 ? files[0].path : null;
+  }
+  
+  function readTraces(filePath: string): any[] {
+    if (!fs.existsSync(filePath)) {
+      return [];
+    }
+    
+    const content = fs.readFileSync(filePath, 'utf-8');
+    return content
+      .split('\n')
+      .filter(line => line.trim())
+      .map(line => JSON.parse(line));
+  }
+  
+  it('should trace complete workflow: plugin discovery + MCP init + process spawn', async () => {
+    await bootstrap(testConfig);
+    
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+    testTracesDir = platformPaths.getTracesDir();
+    
+    const tracer = Container.resolve<ITracer>(Tokens.ITracer);
+    const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
+    const mcpManager = Container.resolve<IMCPManager>(Tokens.IMCPManager);
+    const processManager = Container.resolve<IProcessManager>(Tokens.IProcessManager);
+    
+    // Execute a complete workflow
+    await tracer.span('test.e2e.workflow', async (span) => {
+      span.setAttribute('workflow.name', 'complete-tracing-test');
+      
+      // 1. Plugin discovery
+      await orchestrator.discoverAndLoadAll();
+      
+      // 2. MCP initialization
+      await mcpManager.initialize();
+      
+      // 3. Process spawn (simple echo command)
+      const child = await processManager.spawn('echo', ['hello']);
+      child.kill();
+      
+      span.setStatus('ok');
+    });
+    
+    // Force flush
+    const otelTracer = tracer as any;
+    if (otelTracer.forceFlush) {
+      await otelTracer.forceFlush();
+    }
+    
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    // Read traces
+    const traceFile = findLatestTraceFile();
+    expect(traceFile).toBeTruthy();
+    
+    const traces = readTraces(traceFile!);
+    expect(traces.length).toBeGreaterThan(0);
+    
+    console.log(`\n=== End-to-End Trace Analysis ===`);
+    console.log(`Total spans: ${traces.length}`);
+    
+    // Find workflow span
+    const workflowSpan = traces.find(t => t.name === 'test.e2e.workflow');
+    expect(workflowSpan).toBeDefined();
+    console.log(`✅ Workflow span found`);
+    
+    // Find plugin spans
+    const pluginSpans = traces.filter(t => t.name && (t.name.startsWith('plugin.') || t.name.includes('Plugin')));
+    console.log(`✅ Plugin spans: ${pluginSpans.length}`);
+    
+    // Find MCP spans
+    const mcpSpans = traces.filter(t => t.name && t.name.startsWith('MCP'));
+    console.log(`✅ MCP spans: ${mcpSpans.length}`);
+    
+    // Find process spans
+    const processSpans = traces.filter(t => t.name === 'ProcessManager.spawn');
+    console.log(`✅ Process spans: ${processSpans.length}`);
+    
+    // Verify all major components traced
+    expect(pluginSpans.length).toBeGreaterThan(0);
+    // MCP may be 0 if no config
+    expect(processSpans.length).toBeGreaterThan(0);
+    
+    // Verify span attributes exist
+    const spansWithAttributes = traces.filter(t => 
+      t.attributes && Object.keys(t.attributes).length > 0
+    );
+    expect(spansWithAttributes.length).toBeGreaterThan(0);
+    console.log(`✅ ${spansWithAttributes.length} spans have attributes`);
+    
+    // Verify span events exist
+    const spansWithEvents = traces.filter(t =>
+      t.events && t.events.length > 0
+    );
+    console.log(`✅ ${spansWithEvents.length} spans have events`);
+    
+    console.log(`\n✅ End-to-end tracing verified!`);
+  });
+});

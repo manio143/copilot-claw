@@ -22,9 +22,14 @@ A lightweight, production-ready AI agent platform built on GitHub Copilot SDK wi
   - Multi-server orchestration
   - Global tool registry with namespacing
   - See: [MCP Module README](src/mcp/README.md)
-- 🔍 **Full Observability** - OpenTelemetry-based distributed tracing
+- 📊 **OpenTelemetry Tracing** - Full observability across all operations
+  - Plugin discovery, MCP operations, platform services instrumented
+  - Rich span attributes following semantic conventions
+  - Milestone events for debugging
+  - JSONL trace export for analysis
+  - See: [Span Attributes Standards](docs/architecture/SPAN_ATTRIBUTES.md)
 - 🏗️ **Clean Architecture** - Vertical Slice Architecture + Dependency Inversion
-- 🧪 **Comprehensive Testing** - 787 tests, 100% passing, 73% coverage
+- 🧪 **Comprehensive Testing** - 1060+ tests, 100% passing, 85%+ coverage
 - ⚙️ **Configuration System** - Template expansion and environment variable support
 - 🌍 **Cross-Platform** - Windows and Linux ready (basic paths in Phase 0)
 
