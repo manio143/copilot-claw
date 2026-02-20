@@ -1,6 +1,4 @@
-/**
- * Core interfaces (abstractions) for dependency injection.
- * All slices depend on these interfaces, not implementations.
- */
-
-export {};
+export type { ILogger } from './ILogger';
+export type { ITracer, ISpan } from './ITracer';
+export type { IEventBus, DomainEvent, EventHandler } from './IEventBus';
+export type { IPlatformPaths } from './IPlatformPaths';
