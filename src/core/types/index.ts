@@ -1,5 +1,2 @@
-/**
- * Shared type system: Result<T,E>, Option<T>, DomainEvent
- */
-
-export {};
+export { Result } from './Result';
+export { Option } from './Option';
