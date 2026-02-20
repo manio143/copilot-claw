@@ -288,30 +288,68 @@ No restart required! 🎉
 
 See: `docs/architecture/PLUGIN_STATE_PRESERVATION.md` for architecture details.
 
-### Programmatic Usage
+---
+
+## Agent Session
+
+OpenClaw Lite provides a unified agent session manager that orchestrates all components.
+
+### Quick Start
 
 ```typescript
-import { bootstrap, Container, Tokens } from './src/composition';
-import { IAgentSession, PluginOrchestrator } from './src';
+import { bootstrap } from './composition/bootstrap';
+import { Container, Tokens } from './composition/Container';
+import { IAgentSessionManager } from './agent/domain/interfaces/IAgentSessionManager';
 
-// Bootstrap system
-await bootstrap();
+// Initialize application
+await bootstrap({
+  logging: { level: 'info' },
+  agent: { model: { defaultModel: 'gpt-4', temperature: 0.7 } },
+  plugins: {
+    searchPaths: ['./plugins'],
+    autoDiscover: true,
+    hotReload: { enabled: true }
+  },
+  tracing: { enabled: true, serviceName: 'openclaw-lite' }
+});
 
-// Load plugins
-const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
-await orchestrator.loadPluginById('weather-plugin');
+// Get agent session manager
+const manager = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);
 
-// Create agent session
-const session = Container.resolve<IAgentSession>(Tokens.IAgentSession);
-await session.start();
+// Initialize and start
+await manager.initialize({ model: 'gpt-4' });
+await manager.start();
 
-// Send message
-const response = await session.sendMessage('What is the weather in London?');
-console.log(response.getValue()); // Agent response (may include tool calls)
+// Execute tools
+const result = await manager.executeTool('my-tool', { arg: 'value' });
 
-// End session
-await session.end();
+// Stop gracefully
+await manager.stop();
 ```
+
+### Features
+
+- ✅ **Unified Orchestration:** Single API for all Phase 1 components
+- ✅ **Plugin Discovery:** Automatic plugin loading from search paths
+- ✅ **Hot-Reload:** Plugin changes reload without restart
+- ✅ **MCP Integration:** Automatic MCP server connection and tool registration
+- ✅ **Tool Execution:** Unified API for plugin and MCP tools
+- ✅ **System Prompt:** Automatic aggregation from all plugins
+- ✅ **Graceful Shutdown:** Proper cleanup with error tracking
+- ✅ **Full Observability:** OpenTelemetry tracing and structured logging
+- ✅ **Event-Driven:** Lifecycle events for coordination
+
+### Lifecycle Events
+
+- `agent.initialized` - Agent ready
+- `agent.started` - Agent running
+- `agent.stopped` - Agent stopped
+- `tool.before_execute` - Pre-execution hook
+- `tool.executed` - Successful execution
+- `tool.execute_failed` - Execution failed
+- `plugin.reloaded` - Plugin hot-reloaded
+
+See: `docs/implementation/PBI-1.6-handoff-summary.md` for complete documentation.
 
 ---
 
