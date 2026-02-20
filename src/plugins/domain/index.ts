@@ -24,3 +24,6 @@ export type { PluginLoadedPayload } from './events/PluginLoadedEvent';
 
 // Repositories (interfaces)
 export type { IPluginRepository } from './repositories/IPluginRepository';
+
+// Services (interfaces)
+export type { IPluginWatcher, PluginChangeEvent } from './IPluginWatcher';
