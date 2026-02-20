@@ -1,0 +1,201 @@
+/**
+ * Copilot SDK client interface
+ * 
+ * Abstraction over @github/copilot-sdk for dependency inversion.
+ * Enables testing without real API calls and allows implementation swapping.
+ */
+
+import { Result } from '../../../core/types/Result';
+
+/**
+ * Configuration for creating a Copilot session
+ */
+export interface SessionConfig {
+  /**
+   * Model to use for the session
+   * Examples: 'gpt-5', 'claude-sonnet-4.5', 'claude-opus-4'
+   */
+  model: string;
+
+  /**
+   * Sampling temperature (0.0 - 1.0)
+   * Lower values = more deterministic
+   * Higher values = more creative
+   * @default 0.7
+   */
+  temperature?: number;
+
+  /**
+   * Maximum tokens in the response
+   * @default 4096
+   */
+  maxTokens?: number;
+
+  /**
+   * System prompt to guide the model
+   * @optional
+   */
+  systemPrompt?: string;
+
+  /**
+   * Tools available to the model
+   * @optional
+   */
+  tools?: ToolDefinition[];
+}
+
+/**
+ * Tool definition for Copilot
+ */
+export interface ToolDefinition {
+  name: string;
+  description?: string;
+  parameters?: Record<string, unknown>;
+}
+
+/**
+ * Message sent to or received from the model
+ */
+export interface Message {
+  /**
+   * Role of the message sender
+   */
+  role: 'user' | 'assistant' | 'system';
+
+  /**
+   * Message content
+   */
+  content: string;
+}
+
+/**
+ * Tool call requested by the model
+ */
+export interface ToolCall {
+  /**
+   * Unique identifier for this tool call
+   */
+  id: string;
+
+  /**
+   * Name of the tool to invoke
+   */
+  name: string;
+
+  /**
+   * Parameters for the tool invocation
+   */
+  parameters: Record<string, unknown>;
+}
+
+/**
+ * Response from the assistant
+ */
+export interface AssistantResponse {
+  /**
+   * Text content of the response
+   */
+  content: string;
+
+  /**
+   * Tool calls requested by the model (if any)
+   */
+  toolCalls?: ToolCall[];
+
+  /**
+   * Reason the model finished generating
+   * - 'stop': Natural completion
+   * - 'length': Hit token limit
+   * - 'tool_calls': Requesting tool execution
+   */
+  finishReason: 'stop' | 'length' | 'tool_calls';
+}
+
+/**
+ * Error from Copilot SDK operations
+ * Extends Error to satisfy Result<T, E extends Error> constraint
+ */
+export class CopilotError extends Error {
+  /**
+   * Error code for categorization
+   * Examples: 'SDK_ERROR', 'SESSION_NOT_FOUND', 'RATE_LIMIT', 'UNKNOWN_ERROR'
+   */
+  code: string;
+
+  /**
+   * HTTP status code (if applicable)
+   */
+  statusCode?: number;
+
+  constructor(code: string, message: string, statusCode?: number) {
+    super(message);
+    this.name = 'CopilotError';
+    this.code = code;
+    this.statusCode = statusCode;
+    Error.captureStackTrace(this, this.constructor);
+  }
+}
+
+/**
+ * Copilot client interface
+ * 
+ * Manages Copilot sessions and message exchange.
+ * Implementations wrap the @github/copilot-sdk.
+ * 
+ * @example
+ * ```typescript
+ * const client = container.resolve<ICopilotClient>(Tokens.ICopilotClient);
+ * 
+ * // Create session
+ * const sessionResult = await client.createSession({
+ *   model: 'gpt-5',
+ *   temperature: 0.7
+ * });
+ * 
+ * if (sessionResult.isSuccess()) {
+ *   const sessionId = sessionResult.getValue();
+ *   
+ *   // Send message
+ *   const messageResult = await client.sendMessage(sessionId, {
+ *     role: 'user',
+ *     content: 'Hello!'
+ *   });
+ *   
+ *   if (messageResult.isSuccess()) {
+ *     console.log(messageResult.getValue().content);
+ *   }
+ *   
+ *   // Close session
+ *   await client.closeSession(sessionId);
+ * }
+ * ```
+ */
+export interface ICopilotClient {
+  /**
+   * Create a new Copilot session
+   * 
+   * @param config - Session configuration (model, temperature, etc.)
+   * @returns Result containing session ID on success, or CopilotError on failure
+   */
+  createSession(config: SessionConfig): Promise<Result<string, CopilotError>>;
+
+  /**
+   * Send a message to a Copilot session
+   * 
+   * @param sessionId - ID of the session to send the message to
+   * @param message - Message to send
+   * @returns Result containing assistant response on success, or CopilotError on failure
+   */
+  sendMessage(
+    sessionId: string,
+    message: Message
+  ): Promise<Result<AssistantResponse, CopilotError>>;
+
+  /**
+   * Close a Copilot session and cleanup resources
+   * 
+   * @param sessionId - ID of the session to close
+   * @returns Result indicating success or failure
+   */
+  closeSession(sessionId: string): Promise<Result<void, CopilotError>>;
+}
