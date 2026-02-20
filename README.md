@@ -183,22 +183,58 @@ openclaw start
 
 ### Plugin Hot-Reload
 
-Enable hot-reload to automatically reload plugins when files change:
+OpenClaw Lite supports automatic plugin reloading during development.
 
-**Via Configuration:**
+#### Quick Start
+
+Enable in configuration:
+
+```json
+{
+  "plugins": {
+    "hotReload": {
+      "enabled": true
+    }
+  }
+}
+```
+
+Or via CLI:
+
+```bash
+openclaw plugins watch
+```
+
+#### Features
+
+- ✅ **Automatic reload** on file changes
+- ✅ **Tool re-registration** (agent gets updated tools)
+- ✅ **State preservation** (conversation continues smoothly)
+- ✅ **Debouncing** (handles rapid changes)
+- ✅ **Cross-platform** (Windows + Linux)
+- ✅ **Error handling** (graceful failures)
+
+#### Watched Files
+
+- `skill.json` - Plugin manifest
+- `SKILL.md` - Plugin instructions
+- `*.ts`, `*.js` - Plugin scripts
+
+#### Configuration
 
 ```json
 {
   "plugins": {
     "hotReload": {
       "enabled": true,
-      "debounceMs": 500
+      "debounceMs": 500,
+      "watchPatterns": ["skill.json", "SKILL.md", "*.ts", "*.js"]
     }
   }
 }
 ```
 
-**Via CLI:**
+#### CLI Commands
 
 ```bash
 # Enable hot-reload and watch
@@ -208,14 +244,49 @@ openclaw plugins watch
 openclaw plugins reload ./skills/my-plugin
 ```
 
-**Supported Files:**
+#### Events
 
-Hot-reload watches these files:
-- `skill.json` - Plugin manifest
-- `SKILL.md` - Plugin instructions
-- `*.ts`, `*.js` - Plugin scripts
+Subscribe to reload events:
 
-Changes trigger automatic reload with tool re-registration.
+```typescript
+eventBus.subscribe((event) => {
+  if (event.eventName === 'plugin.reloaded') {
+    console.log('Plugin reloaded:', event.payload.pluginName);
+  }
+});
+```
+
+Available events:
+- `plugin.before_reload`
+- `plugin.unloaded`
+- `plugin.loaded`
+- `plugin.after_reload`
+- `plugin.reloaded`
+- `plugin.reload_failed`
+
+#### Development Workflow
+
+1. Start agent with hot-reload enabled
+2. Edit plugin files (skill.json, SKILL.md, scripts)
+3. Save changes
+4. Plugin automatically reloads
+5. Agent picks up new tool definitions
+
+No restart required! 🎉
+
+#### Troubleshooting
+
+**Hot-reload not working?**
+- Check config: `plugins.hotReload.enabled: true`
+- Verify file permissions
+- Check logs for errors
+
+**Reload failed?**
+- Check `plugin.reload_failed` event
+- Verify plugin manifest is valid
+- See logs for error details
+
+See: `docs/architecture/PLUGIN_STATE_PRESERVATION.md` for architecture details.
 
 ### Programmatic Usage
 
