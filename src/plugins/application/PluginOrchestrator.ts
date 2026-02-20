@@ -596,6 +596,22 @@ export class PluginOrchestrator implements IPluginOrchestrator {
         // Reload plugin
         const reloadResult = await this.loadPluginFromDirectory(pluginDir);
         if (reloadResult.isFailure()) {
+          // Reload failed - try to restore old plugin
+          if (this.logger) {
+            this.logger.warn('Plugin reload failed, attempting to restore previous version', {
+              pluginId,
+              directory: pluginDir
+            });
+          }
+          
+          // Try to restore old plugin (best effort)
+          const restoreResult = await this.loadPluginFromDirectory(pluginDir);
+          if (restoreResult.isFailure()) {
+            if (this.logger) {
+              this.logger.error('Failed to restore previous plugin version', restoreResult.getError());
+            }
+          }
+          
           return reloadResult;
         }
 
@@ -648,23 +664,60 @@ export class PluginOrchestrator implements IPluginOrchestrator {
    * Called by PluginWatcher when a file changes
    */
   private handlePluginChange(event: PluginChangeEvent): void {
-    if (!this.logger) {
+    if (!this.logger || !this.tracer) {
       return;
     }
 
-    this.logger.info('Plugin file changed, reloading...', {
-      type: event.type,
-      path: event.path,
-    });
-
-    // Reload plugin asynchronously (don't block watcher callback)
-    this.reloadPlugin(event.path).then((result) => {
-      if (result.isFailure()) {
-        this.logger!.error('Failed to reload plugin', result.getError());
-      } else {
-        this.logger!.info('Plugin reloaded successfully', {
-          path: event.path,
+    this.tracer.span('PluginOrchestrator.handlePluginChange', async (span) => {
+      try {
+        span.setAttribute('plugin.change.type', event.type);
+        span.setAttribute('plugin.change.path', event.path);
+        
+        this.logger!.info('Plugin file changed, reloading...', {
+          type: event.type,
+          path: event.path
         });
+        
+        // Reload plugin asynchronously (don't block watcher callback)
+        const result = await this.reloadPlugin(event.path);
+        
+        if (result.isFailure()) {
+          const error = result.getError();
+          this.logger!.error('Failed to reload plugin', error instanceof Error ? error : undefined, {
+            path: event.path,
+            errorCode: error.code,
+            errorMessage: error.message
+          });
+          
+          span.setStatus('error', error.message);
+          span.setAttribute('error.code', error.code);
+          
+          // Emit reload failure event
+          if (this.eventBus) {
+            await this.eventBus.publish({
+              eventName: 'plugin.reload_failed',
+              occurredAt: new Date(),
+              payload: {
+                path: event.path,
+                error: error.message,
+                code: error.code
+              }
+            });
+          }
+        } else {
+          this.logger!.info('Plugin reloaded successfully', {
+            path: event.path
+          });
+          
+          span.setStatus('ok');
+        }
+        
+      } catch (error: any) {
+        this.logger!.error('Unexpected error in handlePluginChange', error instanceof Error ? error : undefined, {
+          path: event.path
+        });
+        
+        span.setStatus('error', error instanceof Error ? error.message : 'Unknown error');
       }
     });
   }

@@ -156,30 +156,47 @@ export class PluginWatcher implements IPluginWatcher {
     type: 'add' | 'change' | 'unlink',
     filePath: string
   ): void {
-    // Only watch plugin-relevant files
-    const fileName = path.basename(filePath);
-    const isRelevant = 
-      fileName === 'skill.json' ||
-      fileName === 'SKILL.md' ||
-      fileName.endsWith('.ts') ||
-      fileName.endsWith('.js');
-    
-    if (!isRelevant) {
-      return;
+    try {
+      // Only watch plugin-relevant files
+      const fileName = path.basename(filePath);
+      const isRelevant = 
+        fileName === 'skill.json' ||
+        fileName === 'SKILL.md' ||
+        fileName.endsWith('.ts') ||
+        fileName.endsWith('.js');
+      
+      if (!isRelevant) {
+        this.logger.debug('Ignoring non-plugin file', { path: filePath });
+        return;
+      }
+      
+      // Debounce rapid changes
+      const existingTimer = this.debounceTimers.get(filePath);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+        this.logger.debug('Debouncing file change', { path: filePath });
+      }
+      
+      const timer = setTimeout(() => {
+        try {
+          this.debounceTimers.delete(filePath);
+          this.emitChange(type, filePath);
+        } catch (error: any) {
+          this.logger.error('Error emitting change event', error, {
+            path: filePath,
+            type
+          });
+        }
+      }, this.debounceMs);
+      
+      this.debounceTimers.set(filePath, timer);
+      
+    } catch (error: any) {
+      this.logger.error('Error handling file change', error, {
+        path: filePath,
+        type
+      });
     }
-    
-    // Debounce rapid changes
-    const existingTimer = this.debounceTimers.get(filePath);
-    if (existingTimer) {
-      clearTimeout(existingTimer);
-    }
-    
-    const timer = setTimeout(() => {
-      this.debounceTimers.delete(filePath);
-      this.emitChange(type, filePath);
-    }, this.debounceMs);
-    
-    this.debounceTimers.set(filePath, timer);
   }
   
   /**
@@ -189,26 +206,34 @@ export class PluginWatcher implements IPluginWatcher {
     type: 'add' | 'change' | 'unlink',
     filePath: string
   ): void {
-    const event: PluginChangeEvent = {
-      type,
-      path: filePath,
-      timestamp: new Date()
-    };
-    
-    this.logger.info(`Plugin file ${type}: ${filePath}`, {
-      type,
-      path: filePath
-    });
-    
-    // Notify all callbacks
-    for (const callback of this.changeCallbacks) {
-      try {
-        callback(event);
-      } catch (error: any) {
-        this.logger.error('Error in plugin change callback', error instanceof Error ? error : undefined, {
-          path: filePath
-        });
+    try {
+      const event: PluginChangeEvent = {
+        type,
+        path: filePath,
+        timestamp: new Date()
+      };
+      
+      this.logger.info(`Plugin file ${type}: ${filePath}`, {
+        type,
+        path: filePath
+      });
+      
+      // Notify all callbacks (continue even if one fails)
+      for (const callback of this.changeCallbacks) {
+        try {
+          callback(event);
+        } catch (error: any) {
+          this.logger.error('Error in plugin change callback', error instanceof Error ? error : undefined, {
+            path: filePath
+          });
+          // Continue to next callback
+        }
       }
+    } catch (error: any) {
+      this.logger.error('Error emitting change', error instanceof Error ? error : undefined, {
+        path: filePath,
+        type
+      });
     }
   }
   
