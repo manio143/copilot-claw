@@ -3,6 +3,9 @@ import { Container, Tokens } from '../../src/composition/Container';
 import { bootstrap } from '../../src/composition/bootstrap';
 import { ITracer } from '../../src/core/interfaces/ITracer';
 import { PluginOrchestrator } from '../../src/plugins/application/PluginOrchestrator';
+import * as fs from 'fs';
+import * as path from 'path';
+import * as os from 'os';
 
 describe('Tracing Performance Overhead', () => {
   const testConfig = {
@@ -19,12 +22,30 @@ describe('Tracing Performance Overhead', () => {
     tracing: { enabled: true, serviceName: 'perf-test' }
   };
   
+  let testTracesDir: string;
+  
   beforeEach(() => {
     Container.reset();
+    
+    // Create isolated trace directory for this test
+    const tmpDir = os.tmpdir();
+    testTracesDir = path.join(
+      tmpDir,
+      'openclaw-test-traces',
+      `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    );
+    
+    // Create directory
+    fs.mkdirSync(testTracesDir, { recursive: true });
   });
   
   afterEach(() => {
     Container.reset();
+    
+    // Clean up entire test directory
+    if (testTracesDir && fs.existsSync(testTracesDir)) {
+      fs.rmSync(testTracesDir, { recursive: true, force: true });
+    }
   });
   
   /**
@@ -40,7 +61,7 @@ describe('Tracing Performance Overhead', () => {
   
   it('should have <5% overhead from tracing instrumentation', async () => {
     // Bootstrap with tracing enabled
-    await bootstrap(testConfig);
+    await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
@@ -52,7 +73,7 @@ describe('Tracing Performance Overhead', () => {
     const tracedTimes: number[] = [];
     for (let i = 0; i < 10; i++) {
       Container.reset();
-      await bootstrap(testConfig);
+      await bootstrap(testConfig, { tracesDir: testTracesDir });
       const orch = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
       
       const time = await measureTime(async () => {
@@ -80,7 +101,7 @@ describe('Tracing Performance Overhead', () => {
         }
       };
       
-      await bootstrap({ ...testConfig, tracing: { enabled: false, serviceName: 'perf-test-untraced' } });
+      await bootstrap({ ...testConfig, tracing: { enabled: false, serviceName: 'perf-test-untraced' } }, { tracesDir: testTracesDir });
       Container.registerInstance(Tokens.ITracer, mockTracer as any);
       
       const orch = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
@@ -117,7 +138,7 @@ describe('Tracing Performance Overhead', () => {
   });
   
   it('should measure span creation overhead', async () => {
-    await bootstrap(testConfig);
+    await bootstrap(testConfig, { tracesDir: testTracesDir });
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     
     // Measure span creation time

@@ -2,10 +2,10 @@ import 'reflect-metadata';
 import { Container, Tokens } from '../../../src/composition/Container';
 import { bootstrap } from '../../../src/composition/bootstrap';
 import { ITracer } from '../../../src/core/interfaces/ITracer';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
 import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as os from 'os';
 
 describe('Tracing Context Propagation', () => {
   const testConfig = {
@@ -27,48 +27,41 @@ describe('Tracing Context Propagation', () => {
   beforeEach(() => {
     Container.reset();
     
-    // Clean up old trace files before each test to ensure isolation
-    // Note: We can't clean up beforeEach since bootstrap() hasn't run yet
-    // So we'll track the traces dir and clean it after bootstrap
+    // Create isolated trace directory for this test
+    const tmpDir = os.tmpdir();
+    testTracesDir = path.join(
+      tmpDir,
+      'openclaw-test-traces',
+      `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    );
+    
+    // Create directory
+    fs.mkdirSync(testTracesDir, { recursive: true });
   });
   
   afterEach(() => {
     Container.reset();
     
-    // Clean up trace files created during this test
+    // Clean up entire test directory
     if (testTracesDir && fs.existsSync(testTracesDir)) {
-      const files = fs.readdirSync(testTracesDir).filter(f => 
-        f.startsWith('traces-') && f.endsWith('.jsonl')
-      );
-      
-      files.forEach(file => {
-        const filePath = path.join(testTracesDir, file);
-        try {
-          fs.unlinkSync(filePath);
-        } catch (e) {
-          // Ignore cleanup errors
-        }
-      });
+      fs.rmSync(testTracesDir, { recursive: true, force: true });
     }
   });
   
   /**
-   * Find the latest trace file in the traces directory
+   * Find the latest trace file in the test's isolated traces directory
    */
   function findLatestTraceFile(): string | null {
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    const tracesDir = platformPaths.getTracesDir();
-    
-    if (!fs.existsSync(tracesDir)) {
+    if (!fs.existsSync(testTracesDir)) {
       return null;
     }
     
-    const files = fs.readdirSync(tracesDir)
+    const files = fs.readdirSync(testTracesDir)
       .filter(f => f.startsWith('traces-') && f.endsWith('.jsonl'))
       .map(f => ({
         name: f,
-        path: path.join(tracesDir, f),
-        mtime: fs.statSync(path.join(tracesDir, f)).mtime
+        path: path.join(testTracesDir, f),
+        mtime: fs.statSync(path.join(testTracesDir, f)).mtime
       }))
       .sort((a, b) => b.mtime.getTime() - a.mtime.getTime());
     
@@ -91,10 +84,8 @@ describe('Tracing Context Propagation', () => {
   }
   
   it('should create spans for nested operations (context propagation limitation)', async () => {
-    await bootstrap(testConfig);
-    
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    testTracesDir = platformPaths.getTracesDir();
+    // Pass custom traces directory to bootstrap
+    await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     
@@ -159,10 +150,8 @@ describe('Tracing Context Propagation', () => {
   });
   
   it('should create spans for plugin orchestrator operations', async () => {
-    await bootstrap(testConfig);
-    
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    testTracesDir = platformPaths.getTracesDir();
+    // Pass custom traces directory to bootstrap
+    await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);

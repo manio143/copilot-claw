@@ -1,12 +1,12 @@
 import 'reflect-metadata';
 import { Container, Tokens } from '../../../src/composition/Container';
 import { bootstrap } from '../../../src/composition/bootstrap';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
 import { ITracer } from '../../../src/core/interfaces/ITracer';
 import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator';
 import { IMCPManager } from '../../../src/mcp/domain/IMCPManager';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as os from 'os';
 
 describe('Complete Trace Tree', () => {
   const testConfig = {
@@ -27,45 +27,42 @@ describe('Complete Trace Tree', () => {
   
   beforeEach(() => {
     Container.reset();
+    
+    // Create isolated trace directory for this test
+    const tmpDir = os.tmpdir();
+    testTracesDir = path.join(
+      tmpDir,
+      'openclaw-test-traces',
+      `test-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    );
+    
+    // Create directory
+    fs.mkdirSync(testTracesDir, { recursive: true });
   });
   
   afterEach(() => {
     Container.reset();
     
-    // Clean up trace files created during this test
+    // Clean up entire test directory
     if (testTracesDir && fs.existsSync(testTracesDir)) {
-      const files = fs.readdirSync(testTracesDir).filter(f => 
-        f.startsWith('traces-') && f.endsWith('.jsonl')
-      );
-      
-      files.forEach(file => {
-        const filePath = path.join(testTracesDir, file);
-        try {
-          fs.unlinkSync(filePath);
-        } catch (e) {
-          // Ignore cleanup errors
-        }
-      });
+      fs.rmSync(testTracesDir, { recursive: true, force: true });
     }
   });
   
   /**
-   * Find the latest trace file in the traces directory
+   * Find the latest trace file in the test's isolated traces directory
    */
   function findLatestTraceFile(): string | null {
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    const tracesDir = platformPaths.getTracesDir();
-    
-    if (!fs.existsSync(tracesDir)) {
+    if (!fs.existsSync(testTracesDir)) {
       return null;
     }
     
-    const files = fs.readdirSync(tracesDir)
+    const files = fs.readdirSync(testTracesDir)
       .filter(f => f.startsWith('traces-') && f.endsWith('.jsonl'))
       .map(f => ({
         name: f,
-        path: path.join(tracesDir, f),
-        mtime: fs.statSync(path.join(tracesDir, f)).mtime
+        path: path.join(testTracesDir, f),
+        mtime: fs.statSync(path.join(testTracesDir, f)).mtime
       }))
       .sort((a, b) => b.mtime.getTime() - a.mtime.getTime());
     
@@ -88,10 +85,8 @@ describe('Complete Trace Tree', () => {
   }
   
   it('should create complete trace tree for plugin discovery', async () => {
-    await bootstrap(testConfig);
-    
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    testTracesDir = platformPaths.getTracesDir();
+    // Pass custom traces directory to bootstrap
+    await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);
@@ -177,10 +172,8 @@ describe('Complete Trace Tree', () => {
   });
   
   it('should create trace tree for MCP initialization', async () => {
-    await bootstrap(testConfig);
-    
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    testTracesDir = platformPaths.getTracesDir();
+    // Pass custom traces directory to bootstrap
+    await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const mcpManager = Container.resolve<IMCPManager>(Tokens.IMCPManager);
@@ -229,10 +222,8 @@ describe('Complete Trace Tree', () => {
   });
   
   it('should verify span attribute standards', async () => {
-    await bootstrap(testConfig);
-    
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    testTracesDir = platformPaths.getTracesDir();
+    // Pass custom traces directory to bootstrap
+    await bootstrap(testConfig, { tracesDir: testTracesDir });
     
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
     const orchestrator = Container.resolve<PluginOrchestrator>(Tokens.PluginOrchestrator);

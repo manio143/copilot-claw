@@ -24,10 +24,22 @@ import { AppConfig } from '../core/config/AppConfig';
 export type BootstrapConfig = AppConfig | Partial<AppConfig> | { configPath?: string };
 
 /**
+ * Bootstrap options for advanced configuration
+ */
+export interface BootstrapOptions {
+  /**
+   * Custom traces directory (for test isolation)
+   * If not provided, uses default platform traces directory
+   */
+  tracesDir?: string;
+}
+
+/**
  * Bootstrap the application
  * Registers all services and ensures infrastructure is ready
  * 
- * @param options - Optional configuration object or config file path
+ * @param config - Optional configuration object or config file path
+ * @param options - Advanced bootstrap options (e.g., custom traces directory for tests)
  * 
  * @example
  * ```typescript
@@ -39,9 +51,12 @@ export type BootstrapConfig = AppConfig | Partial<AppConfig> | { configPath?: st
  * 
  * // Use provided config
  * await bootstrap({ logging: { level: 'debug' }, ... });
+ * 
+ * // Use custom traces directory (for test isolation)
+ * await bootstrap(config, { tracesDir: '/tmp/test-traces' });
  * ```
  */
-export async function bootstrap(options?: BootstrapConfig): Promise<void> {
+export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOptions): Promise<void> {
   // Initialize platform detection first
   const platform = new Platform();
   
@@ -51,39 +66,39 @@ export async function bootstrap(options?: BootstrapConfig): Promise<void> {
 
   // Load configuration
   const configLoader = new ConfigLoader(platformPaths);
-  let config: AppConfig;
+  let appConfig: AppConfig;
 
-  if (options && 'configPath' in options) {
+  if (config && 'configPath' in config) {
     // Load from specified file path
-    const result = await configLoader.load(options.configPath);
+    const result = await configLoader.load(config.configPath);
     if (result.isFailure()) {
       throw new Error(`Failed to load config: ${result.getError().message}`);
     }
-    config = result.getValue();
-  } else if (options) {
+    appConfig = result.getValue();
+  } else if (config) {
     // Use provided config directly
-    config = options as AppConfig;
+    appConfig = config as AppConfig;
   } else {
     // Load from default location
     const result = await configLoader.load();
     if (result.isFailure()) {
       throw new Error(`Failed to load config: ${result.getError().message}`);
     }
-    config = result.getValue();
+    appConfig = result.getValue();
   }
 
   // Store config in container for resolution
-  Container.registerInstance(Tokens.AppConfig, config);
+  Container.registerInstance(Tokens.AppConfig, appConfig);
   Container.registerInstance(Tokens.IPlatform, platform);
   Container.registerInstance(Tokens.IPlatformPaths, platformPaths);
 
   // 1. Register core services (logger, event bus, process manager, etc.)
   const logLevel =
-    config.logging?.level === 'debug'
+    appConfig.logging?.level === 'debug'
       ? LogLevel.DEBUG
-      : config.logging?.level === 'warn'
+      : appConfig.logging?.level === 'warn'
         ? LogLevel.WARN
-        : config.logging?.level === 'error'
+        : appConfig.logging?.level === 'error'
           ? LogLevel.ERROR
           : LogLevel.INFO;
   registerCore(logLevel);
@@ -92,11 +107,11 @@ export async function bootstrap(options?: BootstrapConfig): Promise<void> {
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
   logger.info('Platform directories initialized');
   logger.info('Configuration loaded', {
-    source: options && 'configPath' in options ? options.configPath : 'default',
+    source: config && 'configPath' in config ? config.configPath : 'default',
   });
 
-  // 2. Register tracing
-  registerTracing();
+  // 2. Register tracing (with optional custom traces directory for test isolation)
+  registerTracing(options?.tracesDir);
   logger.info('Tracing system initialized');
 
   // 2b. Register core services that depend on tracing (ProcessManager, CopilotCLI)
@@ -107,7 +122,7 @@ export async function bootstrap(options?: BootstrapConfig): Promise<void> {
   registerPlugins();
   registerTools();
   registerMCP();
-  registerAgent(config);
+  registerAgent(appConfig);
   logger.info('Service slices registered');
 
   // 4. Initialize event handlers (cross-slice communication)

@@ -127,9 +127,10 @@ See `docs/architecture/SPAN_ATTRIBUTES.md` for complete reference.
    - Documented in `docs/architecture/TRACING_LIMITATIONS.md`
    - Future work: Integrate AsyncLocalStorage for automatic context
 
-2. **Test Isolation:** Tracing tests must run sequentially
-   - Use `npm run test:integration` or `--runInBand`
-   - Documented in `tests/integration/tracing/README.md`
+2. **~~Test Isolation:~~ Fixed!** ~~Tracing tests must run sequentially~~ Tests now fully isolated
+   - ✅ Each test gets its own directory: `/tmp/openclaw-test-traces/test-{timestamp}-{random}/`
+   - ✅ Tests pass in parallel without conflicts
+   - ✅ See "Test Isolation Fix" section below
 
 3. **Performance Overhead:** 20% overhead for dev builds
    - Acceptable for development
@@ -240,6 +241,42 @@ grep "PluginOrchestrator" traces-*.jsonl | jq
 - Document API changes more prominently
 - Create performance budget guidelines
 - Integrate AsyncLocalStorage from start
+
+---
+
+## Test Isolation Fix (Post-Completion)
+
+**Issue:** Tests conflicted when run in parallel (shared trace files)
+
+**Solution:** Per-test isolated directories
+- Each test gets: `/tmp/openclaw-test-traces/test-{timestamp}-{random}/`
+- Bootstrap accepts: `bootstrap(config, { tracesDir })`
+- Cleanup removes entire directory
+
+**Changes:**
+- `src/composition/bootstrap.ts`: Accept tracesDir option
+- `src/composition/registerTracing.ts`: Use custom dir if provided
+- All tracing tests: Create isolated dir in beforeEach
+- Cleanup in afterEach: Remove entire directory
+
+**Result:** Tests pass in parallel ✅
+
+### Future Work: Production Session Isolation
+
+Recommended architecture for production:
+- Each agent session → `traces/{session-id}/` directory
+- Pass session ID to bootstrap or tracer
+- Keeps sessions isolated, easy debugging
+- Prevents conflicts in multi-session scenarios
+
+Example:
+```typescript
+await bootstrap(config, { 
+  tracesDir: path.join(platformPaths.getTracesDir(), sessionId) 
+});
+```
+
+This pattern prevents file conflicts in real-world scenarios where multiple agent sessions run concurrently.
 
 ---
 

@@ -11,11 +11,18 @@ import { FileSpanExporter } from '../tracing/infrastructure/FileSpanExporter';
 
 /**
  * Register tracing services in DI container
+ * 
+ * @param customTracesDir - Optional custom traces directory (for test isolation)
+ *                          If not provided, uses default platform traces directory
  */
-export function registerTracing(): void {
+export function registerTracing(customTracesDir?: string): void {
   // Get platform paths to determine trace file location
   const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-  const tracesDir = platformPaths.getTracesDir();
+  
+  // Use custom directory if provided, otherwise default
+  const tracesDir = customTracesDir || platformPaths.getTracesDir();
+  
+  // Create isolated trace file with unique timestamp
   const traceFile = path.join(tracesDir, `traces-${Date.now()}.jsonl`);
 
   // Create file exporter
