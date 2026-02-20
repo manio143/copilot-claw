@@ -1,6 +1,3 @@
-/**
- * Tracing slice - OpenTelemetry-based distributed tracing.
- * Public API for tracing operations.
- */
-
-export {};
+// Export infrastructure implementations
+export { OpenTelemetryTracer } from './infrastructure/OpenTelemetryTracer';
+export { FileSpanExporter } from './infrastructure/FileSpanExporter';

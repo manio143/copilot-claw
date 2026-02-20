@@ -36,14 +36,19 @@
     "eqeqeq": ["error", "always"],
     "no-restricted-imports": ["error", {
       "patterns": [{
-        "group": ["**/infrastructure/*"],
-        "message": "Do not import directly from infrastructure layer. Use slice's public API (index.ts)."
-      }, {
-        "group": ["**/domain/*"],
-        "message": "Do not import directly from domain layer. Use slice's public API (index.ts)."
+        "group": ["**/infrastructure/*", "**/domain/*"],
+        "message": "Do not import directly from infrastructure/domain layers. Use slice's public API (index.ts)."
       }]
     }]
   },
+  "overrides": [
+    {
+      "files": ["**/index.ts"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ],
   "env": {
     "node": true,
     "es2022": true
