@@ -73,8 +73,12 @@ describe('CommandRouter', () => {
 
     it('should configure help option', () => {
       const program = router.getProgram();
-      const helpOption = program.options.find((opt) => opt.short === '-h');
-      expect(helpOption).toBeDefined();
+      
+      // Commander's help option is built-in and not in the options array
+      // Instead, check that help is configured by verifying help text is available
+      const helpText = program.helpInformation();
+      expect(helpText).toContain('--help');
+      expect(helpText).toContain('Display help for command');
     });
   });
 
@@ -133,10 +137,10 @@ describe('CommandRouter', () => {
 
     it('should handle --help flag', () => {
       const program = router.getProgram();
-      const helpOption = program.options.find((opt) => opt.short === '-h');
       
-      expect(helpOption).toBeDefined();
-      expect(helpOption?.flags).toContain('--help');
+      // Commander's help option is built-in, verify it's available
+      const helpText = program.helpInformation();
+      expect(helpText).toContain('--help');
     });
 
     it('should route to registered command', () => {

@@ -100,7 +100,8 @@ describe('StartCommand', () => {
     });
 
     it('should reject non-numeric temperature', async () => {
-      const result = await command.execute({ temperature: 'not-a-number' });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await command.execute({ temperature: 'not-a-number' as any });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Temperature must be');
@@ -127,7 +128,8 @@ describe('StartCommand', () => {
     });
 
     it('should reject non-numeric maxTokens', async () => {
-      const result = await command.execute({ maxTokens: 'not-a-number' });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = await command.execute({ maxTokens: 'not-a-number' as any });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Max tokens must be');

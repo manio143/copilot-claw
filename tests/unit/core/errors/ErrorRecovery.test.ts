@@ -232,13 +232,27 @@ describe('ErrorRecovery', () => {
   });
 
   describe('withTimeout', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+    });
+
+    afterEach(() => {
+      jest.runOnlyPendingTimers();
+      jest.useRealTimers();
+    });
+
     it('should use fallback on timeout', async () => {
       const operation = jest.fn().mockImplementation(
         () => new Promise((resolve) => setTimeout(() => resolve('too slow'), 1000))
       );
       const fallback = jest.fn().mockReturnValue('fallback');
 
-      const result = await ErrorRecovery.withTimeout(operation, 50, fallback);
+      const resultPromise = ErrorRecovery.withTimeout(operation, 50, fallback);
+      
+      // Advance time to trigger timeout
+      jest.advanceTimersByTime(50);
+      
+      const result = await resultPromise;
 
       expect(result).toBe('fallback');
       expect(fallback).toHaveBeenCalled();

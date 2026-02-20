@@ -67,7 +67,7 @@ describe('bootstrap integration', () => {
     // Arrange
     const config = {
       logging: {
-        level: LogLevel.DEBUG
+        level: 'debug' as const
       }
     };
 

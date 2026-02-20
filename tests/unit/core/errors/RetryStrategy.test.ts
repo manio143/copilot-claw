@@ -5,7 +5,7 @@ describe('RetryStrategy', () => {
   describe('Basic Retry', () => {
     it('should succeed on first attempt', async () => {
       const strategy = new RetryStrategy({ maxRetries: 3 });
-      const operation = jest.fn().mockResolvedValue('success');
+      const operation = jest.fn<() => Promise<string>>().mockResolvedValue('success');
 
       const result = await strategy.execute(operation);
 
@@ -20,9 +20,9 @@ describe('RetryStrategy', () => {
       });
 
       const operation = jest
-        .fn()
-        .mockRejectedValueOnce(new Error('fail 1'))
-        .mockRejectedValueOnce(new Error('fail 2'))
+        .fn<() => Promise<string>>()
+        .mockRejectedValueOnce(new Error('network error 1'))
+        .mockRejectedValueOnce(new Error('network error 2'))
         .mockResolvedValue('success');
 
       const result = await strategy.execute(operation);
@@ -37,9 +37,9 @@ describe('RetryStrategy', () => {
         initialDelayMs: 10,
       });
 
-      const operation = jest.fn().mockRejectedValue(new Error('persistent failure'));
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValue(new Error('network timeout'));
 
-      await expect(strategy.execute(operation)).rejects.toThrow('persistent failure');
+      await expect(strategy.execute(operation)).rejects.toThrow('network timeout');
       expect(operation).toHaveBeenCalledTimes(3); // initial + 2 retries
     });
 
@@ -49,7 +49,7 @@ describe('RetryStrategy', () => {
         initialDelayMs: 10,
       });
 
-      const operation = jest.fn().mockRejectedValue(new Error('validation error'));
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValue(new Error('validation error'));
 
       await expect(strategy.execute(operation)).rejects.toThrow('validation error');
       expect(operation).toHaveBeenCalledTimes(1); // No retries
@@ -62,7 +62,7 @@ describe('RetryStrategy', () => {
       });
 
       const operation = jest
-        .fn()
+        .fn<() => Promise<string>>()
         .mockRejectedValueOnce(new Error('network timeout'))
         .mockResolvedValue('success');
 
@@ -81,7 +81,7 @@ describe('RetryStrategy', () => {
       const error = new Error('Server error');
       (error as any).statusCode = 500;
 
-      const operation = jest.fn().mockRejectedValueOnce(error).mockResolvedValue('success');
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValueOnce(error).mockResolvedValue('success');
 
       const result = await strategy.execute(operation);
 
@@ -98,7 +98,7 @@ describe('RetryStrategy', () => {
       const error = new Error('Rate limited');
       (error as any).statusCode = 429;
 
-      const operation = jest.fn().mockRejectedValueOnce(error).mockResolvedValue('success');
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValueOnce(error).mockResolvedValue('success');
 
       const result = await strategy.execute(operation);
 
@@ -115,7 +115,7 @@ describe('RetryStrategy', () => {
       const error = new Error('Bad request');
       (error as any).statusCode = 400;
 
-      const operation = jest.fn().mockRejectedValue(error);
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValue(error);
 
       await expect(strategy.execute(operation)).rejects.toThrow('Bad request');
       expect(operation).toHaveBeenCalledTimes(1); // No retries
@@ -131,11 +131,11 @@ describe('RetryStrategy', () => {
       });
 
       const delays: number[] = [];
-      const onRetry = jest.fn((attempt) => {
+      const onRetry = jest.fn((attempt: { delayMs: number }) => {
         delays.push(attempt.delayMs);
       });
 
-      const operation = jest.fn().mockRejectedValue(new Error('network error'));
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValue(new Error('network error'));
 
       await expect(strategy.execute(operation, onRetry)).rejects.toThrow();
 
@@ -151,11 +151,11 @@ describe('RetryStrategy', () => {
       });
 
       const delays: number[] = [];
-      const onRetry = jest.fn((attempt) => {
+      const onRetry = jest.fn((attempt: { delayMs: number }) => {
         delays.push(attempt.delayMs);
       });
 
-      const operation = jest.fn().mockRejectedValue(new Error('network error'));
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValue(new Error('network error'));
 
       await expect(strategy.execute(operation, onRetry)).rejects.toThrow();
 
@@ -175,7 +175,7 @@ describe('RetryStrategy', () => {
         successThreshold: 2,
       });
 
-      const operation = jest.fn().mockRejectedValue(new Error('fail'));
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValue(new Error('fail'));
 
       // Cause 3 failures to open circuit
       await expect(strategy.execute(operation)).rejects.toThrow();
@@ -198,7 +198,7 @@ describe('RetryStrategy', () => {
         successThreshold: 1,
       });
 
-      const operation = jest.fn().mockRejectedValue(new Error('fail'));
+      const operation = jest.fn<() => Promise<string>>().mockRejectedValue(new Error('fail'));
 
       // Open circuit
       await expect(strategy.execute(operation)).rejects.toThrow();
@@ -227,7 +227,7 @@ describe('RetryStrategy', () => {
         successThreshold: 1,
       });
 
-      const operation = jest.fn();
+      const operation = jest.fn<() => Promise<string>>();
 
       // Two failures
       operation.mockRejectedValueOnce(new Error('fail 1'));
@@ -258,7 +258,7 @@ describe('RetryStrategy', () => {
 
       // Should retry
       const retryableOp = jest
-        .fn()
+        .fn<() => Promise<string>>()
         .mockRejectedValueOnce(new Error('retry me'))
         .mockResolvedValue('success');
 
@@ -267,7 +267,7 @@ describe('RetryStrategy', () => {
       expect(retryableOp).toHaveBeenCalledTimes(2);
 
       // Should not retry
-      const nonRetryableOp = jest.fn().mockRejectedValue(new Error('do not retry'));
+      const nonRetryableOp = jest.fn<() => Promise<string>>().mockRejectedValue(new Error('do not retry'));
 
       await expect(strategy.execute(nonRetryableOp)).rejects.toThrow('do not retry');
       expect(nonRetryableOp).toHaveBeenCalledTimes(1);
@@ -282,7 +282,7 @@ describe('RetryStrategy', () => {
       });
 
       let attempts = 0;
-      const operation = jest.fn().mockImplementation(() => {
+      const operation = jest.fn<() => Promise<string>>().mockImplementation(() => {
         attempts++;
         if (attempts < 3) {
           throw new Error('not yet');
@@ -309,7 +309,7 @@ describe('RetryStrategy', () => {
 
       const onRetry = jest.fn();
       const operation = jest
-        .fn()
+        .fn<() => Promise<string>>()
         .mockRejectedValueOnce(new Error('network error'))
         .mockResolvedValue('success');
 

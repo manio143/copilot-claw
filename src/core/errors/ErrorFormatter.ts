@@ -62,11 +62,8 @@ export class ErrorFormatter {
       return this.formatDomainError(error);
     }
 
-    // Handle common error types
-    if (this.isNetworkError(error)) {
-      return this.formatNetworkError(error);
-    }
-
+    // Check more specific error types first before generic ones
+    // Timeout is more specific than network error (since timeouts can mention "connection")
     if (this.isTimeoutError(error)) {
       return this.formatTimeoutError(error);
     }
@@ -75,106 +72,124 @@ export class ErrorFormatter {
       return this.formatRateLimitError(error);
     }
 
+    if (this.isNetworkError(error)) {
+      return this.formatNetworkError(error);
+    }
+
+    // Check for fatal/critical errors
+    if (this.isCriticalError(error)) {
+      return this.formatCriticalError(error);
+    }
+
     // Fallback for unknown errors
     return this.formatGenericError(error);
   }
 
   /**
    * Format a domain error with specific context
+   * Uses pattern matching on error codes for flexibility
    */
   private formatDomainError(error: DomainError): FormattedError {
     const { code, message, context } = error;
 
-    // Try to provide specific formatting based on error code
-    switch (code) {
-      case 'VALIDATION_ERROR':
-      case 'INVALID_INPUT':
-        return {
-          severity: ErrorSeverity.ERROR,
-          title: 'Invalid Input',
-          message: message || 'The provided input is not valid',
-          suggestions: this.getValidationSuggestions(context),
-          technicalDetails: {
-            code,
-            context,
-          },
-        };
-
-      case 'NOT_FOUND':
-        return {
-          severity: ErrorSeverity.ERROR,
-          title: 'Resource Not Found',
-          message: message || 'The requested resource could not be found',
-          suggestions: this.getNotFoundSuggestions(context),
-          technicalDetails: {
-            code,
-            context,
-          },
-        };
-
-      case 'CONFIG_ERROR':
-      case 'CONFIGURATION_ERROR':
-        return {
-          severity: ErrorSeverity.ERROR,
-          title: 'Configuration Error',
-          message: message || 'There is an issue with your configuration',
-          suggestions: this.getConfigSuggestions(context),
-          technicalDetails: {
-            code,
-            context,
-          },
-        };
-
-      case 'PLUGIN_ERROR':
-      case 'PLUGIN_LOAD_ERROR':
-        return {
-          severity: ErrorSeverity.ERROR,
-          title: 'Plugin Error',
-          message: message || 'Failed to load or execute plugin',
-          suggestions: this.getPluginSuggestions(context),
-          technicalDetails: {
-            code,
-            context,
-          },
-        };
-
-      case 'TOOL_EXECUTION_ERROR':
-        return {
-          severity: ErrorSeverity.ERROR,
-          title: 'Tool Execution Failed',
-          message: message || 'The tool failed to execute',
-          suggestions: this.getToolSuggestions(context),
-          technicalDetails: {
-            code,
-            context,
-          },
-        };
-
-      case 'SESSION_ERROR':
-        return {
-          severity: ErrorSeverity.ERROR,
-          title: 'Session Error',
-          message: message || 'The agent session encountered an error',
-          suggestions: this.getSessionSuggestions(context),
-          technicalDetails: {
-            code,
-            context,
-          },
-        };
-
-      default:
-        return {
-          severity: ErrorSeverity.ERROR,
-          title: 'Error',
-          message: message || 'An error occurred',
-          suggestions: ['Check the logs for more details', 'Contact support if the issue persists'],
-          technicalDetails: {
-            code,
-            originalError: error.message,
-            context,
-          },
-        };
+    // Pattern-based matching (order matters - most specific first)
+    
+    // Not Found errors: *_NOT_FOUND
+    if (code.endsWith('_NOT_FOUND') || code === 'NOT_FOUND') {
+      return {
+        severity: ErrorSeverity.ERROR,
+        title: 'Resource Not Found',
+        message: message || 'The requested resource could not be found',
+        suggestions: this.getNotFoundSuggestions(context),
+        technicalDetails: {
+          code,
+          context,
+        },
+      };
     }
+
+    // Validation errors: INVALID_* or *_VALIDATION_ERROR
+    if (code.startsWith('INVALID_') || code.endsWith('_VALIDATION_ERROR') || code === 'VALIDATION_ERROR') {
+      return {
+        severity: ErrorSeverity.ERROR,
+        title: 'Invalid Input',
+        message: message || 'The provided input is not valid',
+        suggestions: this.getValidationSuggestions(context),
+        technicalDetails: {
+          code,
+          context,
+        },
+      };
+    }
+
+    // Configuration errors: CONFIG_* or *_CONFIG_ERROR
+    if (code.startsWith('CONFIG_') || code.endsWith('_CONFIG_ERROR') || code === 'CONFIGURATION_ERROR') {
+      return {
+        severity: ErrorSeverity.ERROR,
+        title: 'Configuration Error',
+        message: message || 'There is an issue with your configuration',
+        suggestions: this.getConfigSuggestions(context),
+        technicalDetails: {
+          code,
+          context,
+        },
+      };
+    }
+
+    // Plugin errors: PLUGIN_* or *_PLUGIN_ERROR
+    if (code.startsWith('PLUGIN_') || code.endsWith('_PLUGIN_ERROR')) {
+      return {
+        severity: ErrorSeverity.ERROR,
+        title: 'Plugin Error',
+        message: message || 'Failed to load or execute plugin',
+        suggestions: this.getPluginSuggestions(context),
+        technicalDetails: {
+          code,
+          context,
+        },
+      };
+    }
+
+    // Tool errors: TOOL_* or *_TOOL_ERROR
+    if (code.startsWith('TOOL_') || code.endsWith('_TOOL_ERROR')) {
+      return {
+        severity: ErrorSeverity.ERROR,
+        title: 'Tool Execution Failed',
+        message: message || 'The tool failed to execute',
+        suggestions: this.getToolSuggestions(context),
+        technicalDetails: {
+          code,
+          context,
+        },
+      };
+    }
+
+    // Session errors: SESSION_*
+    if (code.startsWith('SESSION_')) {
+      return {
+        severity: ErrorSeverity.ERROR,
+        title: 'Session Error',
+        message: message || 'The agent session encountered an error',
+        suggestions: this.getSessionSuggestions(context),
+        technicalDetails: {
+          code,
+          context,
+        },
+      };
+    }
+
+    // Fallback for unknown patterns
+    return {
+      severity: ErrorSeverity.ERROR,
+      title: 'Error',
+      message: message || 'An error occurred',
+      suggestions: ['Check the logs for more details', 'Contact support if the issue persists'],
+      technicalDetails: {
+        code,
+        originalError: error.message,
+        context,
+      },
+    };
   }
 
   /**
@@ -259,7 +274,39 @@ export class ErrorFormatter {
     };
   }
 
+  /**
+   * Format critical/fatal errors
+   */
+  private formatCriticalError(error: Error): FormattedError {
+    return {
+      severity: ErrorSeverity.CRITICAL,
+      title: 'Critical Error',
+      message: error.message || 'A critical system error occurred',
+      suggestions: [
+        'Restart the application immediately',
+        'Check system logs for details',
+        'Contact support with error details',
+        'Data may be at risk',
+      ],
+      technicalDetails: {
+        code: 'CRITICAL_ERROR',
+        originalError: error.message,
+      },
+    };
+  }
+
   // Helper methods to detect error types
+
+  private isCriticalError(error: Error): boolean {
+    const message = error.message.toLowerCase();
+    return (
+      message.includes('fatal') ||
+      message.includes('crash') ||
+      message.includes('panic') ||
+      message.includes('out of memory') ||
+      message.includes('segfault')
+    );
+  }
 
   private isNetworkError(error: Error): boolean {
     const message = error.message.toLowerCase();
@@ -274,7 +321,11 @@ export class ErrorFormatter {
 
   private isTimeoutError(error: Error): boolean {
     const message = error.message.toLowerCase();
-    return message.includes('timeout') || message.includes('etimedout');
+    return (
+      message.includes('timeout') ||
+      message.includes('timed out') ||
+      message.includes('etimedout')
+    );
   }
 
   private isRateLimitError(error: Error): boolean {

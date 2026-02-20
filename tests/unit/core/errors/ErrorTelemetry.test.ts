@@ -100,7 +100,7 @@ describe('ErrorTelemetry', () => {
       expect(mockLogger.error).toHaveBeenCalledWith(
         expect.stringContaining('CRITICAL'),
         error,
-        expect.any(Object)
+        undefined // context is undefined when error doesn't have a context property
       );
     });
   });

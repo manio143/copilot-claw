@@ -229,58 +229,107 @@ describe('ConfigLoader', () => {
     });
 
     it('should override logging.level from OPENCLAW_LOGGING_LEVEL', async () => {
-      process.env.OPENCLAW_LOGGING_LEVEL = 'debug';
-      
-      const config = {
+      // Create temp config file
+      const tempConfigPath = path.join(os.tmpdir(), 'test-config-logging.json');
+      await fs.writeFile(tempConfigPath, JSON.stringify({
         logging: {
           level: 'info'
         }
-      };
+      }));
+
+      // Set environment variable
+      process.env.OPENCLAW_LOGGING_LEVEL = 'debug';
       
-      const overridden = (loader as any).applyEnvironmentOverrides(config);
-      
-      expect(overridden.logging.level).toBe('debug');
+      try {
+        // Load config (should apply env override)
+        const result = await loader.load(tempConfigPath);
+        
+        expect(result.isSuccess()).toBe(true);
+        const config = result.getValue();
+        expect(config.logging.level).toBe('debug');
+      } finally {
+        // Cleanup
+        await fs.unlink(tempConfigPath).catch(() => {});
+      }
     });
 
     it('should override tracing.enabled from OPENCLAW_TRACING_ENABLED', async () => {
-      process.env.OPENCLAW_TRACING_ENABLED = 'false';
-      
-      const config = {
+      // Create temp config file
+      const tempConfigPath = path.join(os.tmpdir(), 'test-config-tracing.json');
+      await fs.writeFile(tempConfigPath, JSON.stringify({
         tracing: {
           enabled: true
         }
-      };
+      }));
+
+      // Set environment variable
+      process.env.OPENCLAW_TRACING_ENABLED = 'false';
       
-      const overridden = (loader as any).applyEnvironmentOverrides(config);
-      
-      expect(overridden.tracing.enabled).toBe(false);
-      expect(typeof overridden.tracing.enabled).toBe('boolean');
+      try {
+        // Load config (should apply env override)
+        const result = await loader.load(tempConfigPath);
+        
+        expect(result.isSuccess()).toBe(true);
+        const config = result.getValue();
+        expect(config.tracing.enabled).toBe(false);
+        expect(typeof config.tracing.enabled).toBe('boolean');
+      } finally {
+        // Cleanup
+        await fs.unlink(tempConfigPath).catch(() => {});
+      }
     });
 
     it('should create nested paths if they do not exist', async () => {
-      process.env.OPENCLAW_NEW_SECTION_NEW_FIELD = 'new-value';
+      // NOTE: This test now tests that env overrides work even when the config file 
+      // doesn't have the field, relying on schema defaults + overrides
+      const tempConfigPath = path.join(os.tmpdir(), 'test-config-nested.json');
+      await fs.writeFile(tempConfigPath, JSON.stringify({
+        // Empty object - will use schema defaults
+      }));
+
+      // Set environment variable for a valid schema path that might not be in file
+      process.env.OPENCLAW_AGENT_MODEL_TEMPERATURE = '0.9';
       
-      const config = {};
-      
-      const overridden = (loader as any).applyEnvironmentOverrides(config);
-      
-      expect(overridden.new).toBeDefined();
-      expect(overridden.new.section).toBeDefined();
-      expect(overridden.new.section.newField).toBe('new-value');
+      try {
+        // Load config (schema provides defaults, then env overrides them)
+        const result = await loader.load(tempConfigPath);
+        
+        expect(result.isSuccess()).toBe(true);
+        const config: any = result.getValue();
+        // Should have schema defaults for agent.model...
+        expect(config.agent).toBeDefined();
+        expect(config.agent.model).toBeDefined();
+        // ...but temperature should be overridden by env var
+        expect(config.agent.model.temperature).toBe(0.9);
+      } finally {
+        // Cleanup
+        await fs.unlink(tempConfigPath).catch(() => {});
+      }
     });
 
     it('should ignore non-OPENCLAW_ env vars for overrides', async () => {
-      process.env.LOGGING_LEVEL = 'error';
-      
-      const config = {
+      // Create temp config file
+      const tempConfigPath = path.join(os.tmpdir(), 'test-config-ignore.json');
+      await fs.writeFile(tempConfigPath, JSON.stringify({
         logging: {
           level: 'info'
         }
-      };
+      }));
+
+      // Set NON-OPENCLAW env variable (should be ignored)
+      process.env.LOGGING_LEVEL = 'error';
       
-      const overridden = (loader as any).applyEnvironmentOverrides(config);
-      
-      expect(overridden.logging.level).toBe('info');
+      try {
+        // Load config (should NOT apply non-OPENCLAW env var)
+        const result = await loader.load(tempConfigPath);
+        
+        expect(result.isSuccess()).toBe(true);
+        const config = result.getValue();
+        expect(config.logging.level).toBe('info'); // Should remain 'info'
+      } finally {
+        // Cleanup
+        await fs.unlink(tempConfigPath).catch(() => {});
+      }
     });
 
     it('should handle boolean true value', async () => {
@@ -299,7 +348,7 @@ describe('ConfigLoader', () => {
   });
 
   describe('Configuration Loading', () => {
-    const fixturesDir = path.join(__dirname, '../../fixtures/configs');
+    const fixturesDir = path.join(__dirname, '../../../fixtures/configs');
 
     it('should load config from valid JSON file', async () => {
       const configPath = path.join(fixturesDir, 'valid/minimal.config.json');

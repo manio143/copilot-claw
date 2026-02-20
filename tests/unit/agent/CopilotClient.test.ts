@@ -56,6 +56,8 @@ describe('CopilotClient', () => {
   });
 
   afterEach(() => {
+    jest.clearAllMocks();
+    jest.clearAllTimers();
     jest.useRealTimers();
   });
 
@@ -106,8 +108,8 @@ describe('CopilotClient', () => {
       const config: SessionConfig = { model: 'gpt-5' };
       const resultPromise = client.createSession(config);
 
-      // Fast-forward through retry delays
-      jest.runAllTimers();
+      // Fast-forward through retry delays - use async version to handle promises
+      await jest.runAllTimersAsync();
 
       const result = await resultPromise;
 
@@ -131,8 +133,8 @@ describe('CopilotClient', () => {
       const config: SessionConfig = { model: 'gpt-5' };
       const resultPromise = client.createSession(config);
 
-      // Fast-forward through all retry delays
-      jest.runAllTimers();
+      // Fast-forward through all retry delays - use async version
+      await jest.runAllTimersAsync();
 
       const result = await resultPromise;
 
@@ -167,10 +169,14 @@ describe('CopilotClient', () => {
     });
 
     it('should store session in map', async () => {
-      mockSDK.mockCreateSessionSuccess('session-789');
+      const mockSession = mockSDK.mockCreateSessionSuccess('session-789');
 
       const config: SessionConfig = { model: 'gpt-5' };
       await client.createSession(config);
+
+      // Mock a successful response
+      const mockResponse = createMockAssistantMessage('Hello!');
+      mockSession.sendAndWait.mockResolvedValue(mockResponse);
 
       // Verify session is stored by attempting to send message
       const sendResult = await client.sendMessage('session-789', {
@@ -178,11 +184,9 @@ describe('CopilotClient', () => {
         content: 'test',
       });
 
-      // Should not fail with SESSION_NOT_FOUND
-      expect(sendResult.isFailure()).toBe(true); // Will fail for other reasons, but not session not found
-      if (sendResult.isFailure()) {
-        expect(sendResult.getError().code).not.toBe('SESSION_NOT_FOUND');
-      }
+      // Should succeed because session exists
+      expect(sendResult.isSuccess()).toBe(true);
+      expect(mockSession.sendAndWait).toHaveBeenCalled();
     });
   });
 
@@ -284,7 +288,8 @@ describe('CopilotClient', () => {
     });
 
     it('should handle SDK errors', async () => {
-      mockSession.sendAndWait.mockRejectedValue(new Error('Network timeout'));
+      // Use a non-retryable error (e.g., invalid request)
+      mockSession.sendAndWait.mockRejectedValue(new Error('Invalid request format'));
 
       const result = await client.sendMessage(sessionId, {
         role: 'user',
@@ -293,7 +298,7 @@ describe('CopilotClient', () => {
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().code).toBe('SDK_ERROR');
-      expect(result.getError().message).toBe('Network timeout');
+      expect(result.getError().message).toBe('Invalid request format');
     });
 
     it('should retry on transient errors', async () => {
@@ -307,8 +312,8 @@ describe('CopilotClient', () => {
         content: 'test',
       });
 
-      // Fast-forward through retry delay
-      jest.runAllTimers();
+      // Fast-forward through retry delay - use async version
+      await jest.runAllTimersAsync();
 
       const result = await resultPromise;
 
@@ -382,17 +387,19 @@ describe('CopilotClient', () => {
 
   describe('error conversion', () => {
     it('should convert Error to CopilotError', async () => {
-      mockSDK.mockCreateSessionFailure(new Error('Network timeout'));
+      // Use a non-retryable error (auth error) to test immediate failure
+      mockSDK.mockCreateSessionFailure(new Error('Authentication failed'));
 
       const result = await client.createSession({ model: 'gpt-5' });
 
       expect(result.isFailure()).toBe(true);
       const error = result.getError();
       expect(error.code).toBe('SDK_ERROR');
-      expect(error.message).toBe('Network timeout');
+      expect(error.message).toBe('Authentication failed');
     });
 
     it('should convert unknown types to CopilotError', async () => {
+      // String errors are not retryable, will fail immediately
       mockSDK.createSession.mockRejectedValue('string error');
 
       const result = await client.createSession({ model: 'gpt-5' });
@@ -411,8 +418,8 @@ describe('CopilotClient', () => {
       const config: SessionConfig = { model: 'gpt-5' };
       const resultPromise = client.createSession(config);
 
-      // Fast-forward through any retry delays
-      jest.runAllTimers();
+      // Fast-forward through any retry delays - use async version
+      await jest.runAllTimersAsync();
 
       const result = await resultPromise;
 

@@ -202,7 +202,7 @@ export class ErrorRecovery {
     return this.withFallback(
       () => this.executeWithTimeout(operation, timeoutMs),
       fallback,
-      (error) => error.message.includes('timeout')
+      (error) => error.message.toLowerCase().includes('timeout') || error.message.includes('timed out')
     );
   }
 
