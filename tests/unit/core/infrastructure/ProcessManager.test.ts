@@ -46,7 +46,15 @@ describe('ProcessManager', () => {
       });
       
       expect(child).toBeDefined();
-      child.kill();
+      
+      // Consume stdout/stderr to prevent pipe buffer from filling and causing deadlock
+      child.stdout?.resume();
+      child.stderr?.resume();
+      
+      // Wait for process to exit
+      await new Promise<void>((resolve) => {
+        child.on('exit', () => resolve());
+      });
     }, 10000); // 10 second timeout for process spawning
 
     it('should capture stdout from spawned process', async () => {
