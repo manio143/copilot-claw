@@ -13,8 +13,8 @@ Test the Phase 2 sub-agent system with a real-world code review scenario.
 ```bash
 cd /home/node/.openclaw/workspace/openclaw-lite
 
-# Enable detailed logging
-export LOG_LEVEL=INFO
+# Enable DEBUG logging to see full system prompt
+export LOG_LEVEL=DEBUG
 
 # Run with the test prompt
 npm run start -- < test-prompts/phase2-code-review.txt
@@ -23,6 +23,8 @@ npm run start -- < test-prompts/phase2-code-review.txt
 npm run start
 # Then paste the contents of test-prompts/phase2-code-review.txt
 ```
+
+**Note:** DEBUG level is required to see the full system prompt content. INFO level only shows the prompt length.
 
 ## Step 2: Capture Logs
 
@@ -36,6 +38,7 @@ The logs will contain evidence of:
 
 Save the output to a file for analysis:
 ```bash
+export LOG_LEVEL=DEBUG
 npm run start < test-prompts/phase2-code-review.txt 2>&1 | tee logs/phase2-test-run.log
 ```
 
@@ -80,9 +83,9 @@ During the test run, you should see:
 ## Troubleshooting
 
 **No sub-agents spawned:**
-- Check if agent has access to sessions_spawn tool
+- Check if agent has access to sessions_spawn tool (look for tool definitions in system prompt at DEBUG level)
 - Verify system prompt includes tool definitions
-- Check LOG_LEVEL is INFO or DEBUG
+- Check LOG_LEVEL is DEBUG to see full system prompt
 
 **Sequential instead of parallel:**
 - Look for spawnMultiple() in logs

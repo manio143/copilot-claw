@@ -9,15 +9,20 @@ The agent was given a prompt to conduct a parallel code review using three sub-a
 ## Log Analysis Checklist
 
 ### 1. System Prompt Logging (Baseline)
-- [ ] System prompt was built and logged
-- [ ] System prompt includes sub-agent tool instructions
-- [ ] System prompt length logged (should be >500 chars with tool definitions)
+- [ ] System prompt was built and logged (INFO level shows length)
+- [ ] Full system prompt content visible (DEBUG level)
+- [ ] System prompt includes sub-agent tool instructions (sessions_spawn, sessions_list, etc.)
+- [ ] System prompt length logged (should be >1000 chars with tool definitions)
 
 **Search for:**
 ```
 "System prompt built"
+"System prompt content"
 "systemPrompt"
+"sessions_spawn"
 ```
+
+**Note:** You need DEBUG logging enabled to see the full system prompt content.
 
 ### 2. PBI-2.1: Model Selection
 - [ ] ComplexityAnalyzer analyzed the tasks
