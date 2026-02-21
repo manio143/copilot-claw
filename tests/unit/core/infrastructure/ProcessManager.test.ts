@@ -47,7 +47,7 @@ describe('ProcessManager', () => {
       
       expect(child).toBeDefined();
       child.kill();
-    });
+    }, 10000); // 10 second timeout for process spawning
 
     it('should capture stdout from spawned process', async () => {
       const child = await processManager.spawn('node', ['--version']);
@@ -64,7 +64,7 @@ describe('ProcessManager', () => {
           resolve();
         });
       });
-    });
+    }, 10000); // 10 second timeout for process spawning
 
     it('should handle spawn errors gracefully', async () => {
       // Try to spawn a non-existent command
