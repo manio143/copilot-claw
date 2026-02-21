@@ -10,6 +10,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PBI-2.5: Fork Capability (Context Cloning)** (2026-02-21)
+  - Created `ForkableSession` class for session forking with context
+  - Three context cloning strategies:
+    - Full: Clone all messages from parent session
+    - Recent: Clone last N messages (default: 10)
+    - Summary: AI-powered conversation summarization
+  - Auto-integration of fork results back to parent session
+  - Mock message store for testing (Phase 3: replace with Copilot SDK)
+  - ModelSelector integration for summary strategy
+  - SubAgentManager integration for spawning
+  - Comprehensive tracing with span attributes
+  - 24 unit tests (100% passing)
+  - Phase 0/2 integration complete
+  - Commits: 3629bdd, 50ec0c8, a4db442
 - **PBI-2.4: OpenClaw-Style API Wrapper** (2026-02-21)
   - Created `OpenClawStyleOrchestrator` with ergonomic spawn API
   - Simple `spawn({ task: "..." })` pattern mimicking OpenClaw
