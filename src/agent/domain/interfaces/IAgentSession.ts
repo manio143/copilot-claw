@@ -26,8 +26,8 @@
  * ```
  */
 
-import { Result } from '../../../core/types/Result';
-import { Message, AssistantResponse } from './ICopilotClient';
+import { Result } from '../../../core/types/Result.js';
+import { Message, AssistantResponse } from './ICopilotClient.js';
 
 /**
  * Session state

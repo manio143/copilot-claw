@@ -9,10 +9,10 @@ export type {
   AssistantResponse, 
   ToolDefinition, 
   ToolCall 
-} from './ICopilotClient';
-export { CopilotError } from './ICopilotClient';
-export type { IAgentSession, SessionState } from './IAgentSession';
+} from './ICopilotClient.js';
+export { CopilotError } from './ICopilotClient.js';
+export type { IAgentSession, SessionState } from './IAgentSession.js';
 export type { 
   IAgentSessionManager, 
   AgentSessionConfig 
-} from './IAgentSessionManager';
+} from './IAgentSessionManager.js';

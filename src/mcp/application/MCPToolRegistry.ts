@@ -1,9 +1,9 @@
-import { Result } from '../../core/types/Result';
-import { Option } from '../../core/types/Option';
-import { DomainError } from '../../core/errors/DomainError';
-import { IMCPToolRegistry } from '../domain/IMCPToolRegistry';
-import { MCPTool } from '../domain/MCPTool';
-import { ILogger } from '../../core/interfaces/ILogger';
+import { Result } from '../../core/types/Result.js';
+import { Option } from '../../core/types/Option.js';
+import { DomainError } from '../../core/errors/DomainError.js';
+import { IMCPToolRegistry } from '../domain/IMCPToolRegistry.js';
+import { MCPTool } from '../domain/MCPTool.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
 
 /**
  * MCP Tool Registry Implementation

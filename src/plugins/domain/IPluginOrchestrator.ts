@@ -1,8 +1,8 @@
-import { Plugin } from './entities/Plugin';
-import { PluginId } from './value-objects/PluginId';
-import { Result } from '../../core/types/Result';
-import { Option } from '../../core/types/Option';
-import { PluginError } from '../../core/errors/PluginError';
+import { Plugin } from './entities/Plugin.js';
+import { PluginId } from './value-objects/PluginId.js';
+import { Result } from '../../core/types/Result.js';
+import { Option } from '../../core/types/Option.js';
+import { PluginError } from '../../core/errors/PluginError.js';
 
 /**
  * Plugin Orchestrator interface

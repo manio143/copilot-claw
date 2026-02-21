@@ -2,20 +2,20 @@
  * Bootstrap - Main entry point for DI container setup
  */
 
-import { Container, Tokens } from './Container';
-import { registerCore, registerCoreWithTracing } from './registerCore';
-import { registerTracing } from './registerTracing';
-import { registerPlugins } from './registerPlugins';
-import { registerAgent } from './registerAgent';
-import { registerTools } from './registerTools';
-import { registerMCP } from './registerMCP';
-import { ILogger } from '../core/interfaces/ILogger';
-import { LogLevel } from '../core/infrastructure/ConsoleLogger';
-import { PlatformPaths } from '../core/infrastructure/PlatformPaths';
-import { Platform } from '../core/infrastructure/Platform';
-import { ConfigLoader } from '../core/config/ConfigLoader';
+import { Container, Tokens } from './Container.js';
+import { registerCore, registerCoreWithTracing } from './registerCore.js';
+import { registerTracing } from './registerTracing.js';
+import { registerPlugins } from './registerPlugins.js';
+import { registerAgent } from './registerAgent.js';
+import { registerTools } from './registerTools.js';
+import { registerMCP } from './registerMCP.js';
+import { ILogger } from '../core/interfaces/ILogger.js';
+import { LogLevel } from '../core/infrastructure/ConsoleLogger.js';
+import { PlatformPaths } from '../core/infrastructure/PlatformPaths.js';
+import { Platform } from '../core/infrastructure/Platform.js';
+import { ConfigLoader } from '../core/config/ConfigLoader.js';
 
-import { AppConfig } from '../core/config/AppConfig';
+import { AppConfig } from '../core/config/AppConfig.js';
 
 /**
  * Bootstrap configuration type

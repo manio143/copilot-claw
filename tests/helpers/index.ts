@@ -7,7 +7,7 @@ export {
   MockLogger,
   MockTracer,
   MockEventBus,
-} from './TestContainer';
+} from './TestContainer.js';
 
 export {
   createMockLogger,
@@ -15,4 +15,4 @@ export {
   createMockTracer,
   createMockEventBus,
   createTestEvent,
-} from './mockDependencies';
+} from './mockDependencies.js';

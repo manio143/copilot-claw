@@ -3,14 +3,14 @@
  */
 
 import 'reflect-metadata';
-import { Container, Tokens } from '../../../src/composition/Container';
-import { registerCore } from '../../../src/composition/registerCore';
-import { registerTracing } from '../../../src/composition/registerTracing';
-import { registerTools } from '../../../src/composition/registerTools';
-import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry';
-import { ToolInvoker } from '../../../src/tools/application/ToolExecutor';
-import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
-import { MockAddTool } from '../../helpers/MockTools';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { registerCore } from '../../../src/composition/registerCore.js';
+import { registerTracing } from '../../../src/composition/registerTracing.js';
+import { registerTools } from '../../../src/composition/registerTools.js';
+import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry.js';
+import { ToolInvoker } from '../../../src/tools/application/ToolExecutor.js';
+import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
+import { MockAddTool } from '../../helpers/MockTools.js';
 
 describe('registerTools (DI Container)', () => {
   beforeEach(() => {

@@ -15,8 +15,8 @@
  * ```
  */
 
-import { DomainEvent } from '../../../core/interfaces/IEventBus';
-import { PluginId } from '../../../plugins/domain/value-objects/PluginId';
+import { DomainEvent } from '../../../core/interfaces/IEventBus.js';
+import { PluginId } from '../../../plugins/domain/value-objects/PluginId.js';
 
 export interface ToolRegisteredPayload {
   /**

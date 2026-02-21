@@ -29,11 +29,11 @@ import {
   TestWeatherTool,
   TestCalculatorTool,
   MockResponseBuilder,
-} from './setup';
-import { Container, Tokens } from '../../src/composition/Container';
-import { IToolRegistry } from '../../src/tools'; // Use public API
-import { IAgentSession, SessionId, ICopilotClient } from '../../src/agent'; // Use public API
-import { IEventBus } from '../../src/core/interfaces/IEventBus';
+} from './setup.js';
+import { Container, Tokens } from '../../src/composition/Container.js';
+import { IToolRegistry } from '../../src/tools/index.js'; // Use public API
+import { IAgentSession, SessionId, ICopilotClient } from '../../src/agent/index.js'; // Use public API
+import { IEventBus } from '../../src/core/interfaces/IEventBus.js';
 
 describe('MVP Workflow E2E', () => {
   let context: E2ETestContext;

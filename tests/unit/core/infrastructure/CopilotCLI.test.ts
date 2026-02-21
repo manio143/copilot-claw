@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { CopilotCLI } from '../../../../src/core/infrastructure/CopilotCLI';
-import { Platform } from '../../../../src/core/infrastructure/Platform';
+import { CopilotCLI } from '../../../../src/core/infrastructure/CopilotCLI.js';
+import { Platform } from '../../../../src/core/infrastructure/Platform.js';
 import * as fs from 'fs';
 import * as path from 'path';
 

@@ -5,9 +5,9 @@
  * Not just stubs - they have real implementations.
  */
 
-import { ITool, ToolResult, JSONSchema } from '../../src/tools';
-import { Result } from '../../src/core/types/Result';
-import { PluginId } from '../../src/plugins';
+import { ITool, ToolResult, JSONSchema } from '../../src/tools/index.js';
+import { Result } from '../../src/core/types/Result.js';
+import { PluginId } from '../../src/plugins/index.js';
 
 /**
  * Mock Add Tool - Adds two numbers

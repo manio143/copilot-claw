@@ -1,6 +1,6 @@
-import { Plugin } from '../../../src/plugins/domain/entities/Plugin';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
-import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest';
+import { Plugin } from '../../../src/plugins/domain/entities/Plugin.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
+import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest.js';
 
 describe('Plugin', () => {
   const createTestManifest = (overrides?: Partial<any>): PluginManifest => {

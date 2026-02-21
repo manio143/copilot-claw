@@ -34,9 +34,9 @@
  * ```
  */
 
-import { Result } from '../../../core/types/Result';
-import { PluginId } from '../../../plugins/domain/value-objects/PluginId';
-import { ITool } from './ITool';
+import { Result } from '../../../core/types/Result.js';
+import { PluginId } from '../../../plugins/domain/value-objects/PluginId.js';
+import { ITool } from './ITool.js';
 
 export interface IToolRegistry {
   /**

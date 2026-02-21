@@ -3,12 +3,12 @@
  * Public API for CLI operations.
  */
 
-export { BaseCommand } from './commands/BaseCommand';
-export { StartCommand } from './commands/StartCommand';
-export { PluginsCommand } from './commands/PluginsCommand';
-export { ConfigCommand } from './commands/ConfigCommand';
-export { CommandRouter } from './CommandRouter';
+export { BaseCommand } from './commands/BaseCommand.js';
+export { StartCommand } from './commands/StartCommand.js';
+export { PluginsCommand } from './commands/PluginsCommand.js';
+export { ConfigCommand } from './commands/ConfigCommand.js';
+export { CommandRouter } from './CommandRouter.js';
 
-export type { StartCommandOptions } from './commands/StartCommand';
-export type { PluginsCommandOptions } from './commands/PluginsCommand';
-export type { ConfigCommandOptions, ConfigShowOptions, ConfigInitOptions } from './commands/ConfigCommand';
+export type { StartCommandOptions } from './commands/StartCommand.js';
+export type { PluginsCommandOptions } from './commands/PluginsCommand.js';
+export type { ConfigCommandOptions, ConfigShowOptions, ConfigInitOptions } from './commands/ConfigCommand.js';

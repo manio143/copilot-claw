@@ -3,4 +3,4 @@
  * Concrete implementations of agent interfaces
  */
 
-export { CopilotClient } from './CopilotClient';
+export { CopilotClient } from './CopilotClient.js';

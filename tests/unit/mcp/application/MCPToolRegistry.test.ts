@@ -1,6 +1,6 @@
-import { MCPToolRegistry } from '../../../../src/mcp/application/MCPToolRegistry';
-import { MCPTool } from '../../../../src/mcp/domain/MCPTool';
-import { ILogger } from '../../../../src/core/interfaces/ILogger';
+import { MCPToolRegistry } from '../../../../src/mcp/application/MCPToolRegistry.js';
+import { MCPTool } from '../../../../src/mcp/domain/MCPTool.js';
+import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
 
 describe('MCPToolRegistry', () => {
   let registry: MCPToolRegistry;

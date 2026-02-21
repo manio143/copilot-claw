@@ -1,4 +1,4 @@
-import { PluginVersion } from '../../../src/plugins/domain/value-objects/PluginVersion';
+import { PluginVersion } from '../../../src/plugins/domain/value-objects/PluginVersion.js';
 
 describe('PluginVersion', () => {
   describe('parse', () => {

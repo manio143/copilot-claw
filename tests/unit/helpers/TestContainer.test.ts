@@ -11,9 +11,9 @@ import {
   createMockTracer,
   createMockEventBus,
   createTestEvent,
-} from '../../helpers';
-import { Container, Tokens } from '../../../src/composition/Container';
-import { ISpan } from '../../../src/core/interfaces/ITracer';
+} from '../../helpers/index.js';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { ISpan } from '../../../src/core/interfaces/ITracer.js';
 
 describe('TestContainer', () => {
   describe('setup and teardown', () => {

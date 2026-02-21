@@ -2,11 +2,11 @@
  * Unit tests for registerTracing
  */
 
-import { Container, Tokens } from '../../../src/composition/Container';
-import { registerCore } from '../../../src/composition/registerCore';
-import { registerTracing } from '../../../src/composition/registerTracing';
-import { ITracer } from '../../../src/core/interfaces/ITracer';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { registerCore } from '../../../src/composition/registerCore.js';
+import { registerTracing } from '../../../src/composition/registerTracing.js';
+import { ITracer } from '../../../src/core/interfaces/ITracer.js';
+import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths.js';
 
 describe('registerTracing', () => {
   beforeEach(() => {

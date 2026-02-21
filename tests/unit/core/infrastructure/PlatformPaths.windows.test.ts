@@ -14,8 +14,8 @@
  */
 
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { PlatformPaths } from '../../../../src/core/infrastructure/PlatformPaths';
-import { Platform } from '../../../../src/core/infrastructure/Platform';
+import { PlatformPaths } from '../../../../src/core/infrastructure/PlatformPaths.js';
+import { Platform } from '../../../../src/core/infrastructure/Platform.js';
 import * as path from 'path';
 
 describe('PlatformPaths - Windows Compatibility', () => {

@@ -3,12 +3,12 @@
  */
 
 import path from 'path';
-import { Container, Tokens } from './Container';
-import { ITracer } from '../core/interfaces/ITracer';
-import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
-import { AppConfig } from '../core/config/AppConfig';
-import { OpenTelemetryTracer } from '../tracing/infrastructure/OpenTelemetryTracer';
-import { FileSpanExporter } from '../tracing/infrastructure/FileSpanExporter';
+import { Container, Tokens } from './Container.js';
+import { ITracer } from '../core/interfaces/ITracer.js';
+import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
+import { AppConfig } from '../core/config/AppConfig.js';
+import { OpenTelemetryTracer } from '../tracing/infrastructure/OpenTelemetryTracer.js';
+import { FileSpanExporter } from '../tracing/infrastructure/FileSpanExporter.js';
 
 /**
  * Register tracing services in DI container

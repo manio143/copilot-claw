@@ -1,7 +1,7 @@
-export type { ILogger } from './ILogger';
-export type { ITracer, ISpan } from './ITracer';
-export type { IEventBus, DomainEvent, EventHandler } from './IEventBus';
-export type { IPlatformPaths } from './IPlatformPaths';
-export type { IPlatform } from './IPlatform';
-export type { IProcessManager, SpawnOptions } from './IProcessManager';
-export type { ICopilotCLI } from './ICopilotCLI';
+export type { ILogger } from './ILogger.js';
+export type { ITracer, ISpan } from './ITracer.js';
+export type { IEventBus, DomainEvent, EventHandler } from './IEventBus.js';
+export type { IPlatformPaths } from './IPlatformPaths.js';
+export type { IPlatform } from './IPlatform.js';
+export type { IProcessManager, SpawnOptions } from './IProcessManager.js';
+export type { ICopilotCLI } from './ICopilotCLI.js';

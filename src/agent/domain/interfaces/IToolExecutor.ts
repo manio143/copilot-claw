@@ -1,5 +1,5 @@
-import { Result } from '../../../core/types/Result';
-import { DomainError } from '../../../core/errors/DomainError';
+import { Result } from '../../../core/types/Result.js';
+import { DomainError } from '../../../core/errors/DomainError.js';
 
 /**
  * Tool execution context

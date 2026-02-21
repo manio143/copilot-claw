@@ -1,12 +1,12 @@
 import 'reflect-metadata';
-import { Container, Tokens } from '../../../src/composition/Container';
-import { registerMCP } from '../../../src/composition/registerMCP';
-import { registerCore, registerCoreWithTracing } from '../../../src/composition/registerCore';
-import { registerTracing } from '../../../src/composition/registerTracing';
-import { IMCPManager } from '../../../src/mcp/domain/IMCPManager';
-import { IMCPToolRegistry } from '../../../src/mcp/domain/IMCPToolRegistry';
-import { PlatformPaths } from '../../../src/core/infrastructure/PlatformPaths';
-import { Platform } from '../../../src/core/infrastructure/Platform';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { registerMCP } from '../../../src/composition/registerMCP.js';
+import { registerCore, registerCoreWithTracing } from '../../../src/composition/registerCore.js';
+import { registerTracing } from '../../../src/composition/registerTracing.js';
+import { IMCPManager } from '../../../src/mcp/domain/IMCPManager.js';
+import { IMCPToolRegistry } from '../../../src/mcp/domain/IMCPToolRegistry.js';
+import { PlatformPaths } from '../../../src/core/infrastructure/PlatformPaths.js';
+import { Platform } from '../../../src/core/infrastructure/Platform.js';
 
 // Mock MCP SDK
 jest.mock('@modelcontextprotocol/sdk/client/index.js');

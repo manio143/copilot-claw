@@ -1,18 +1,18 @@
-import { Result } from '../../core/types/Result';
-import { Option } from '../../core/types/Option';
-import { DomainError } from '../../core/errors/DomainError';
-import { MCPConnectionError, MCPServerNotFoundError, MCPDiscoveryError } from '../domain/errors/MCPError';
-import { IMCPManager } from '../domain/IMCPManager';
-import { IMCPServerConnection } from '../domain/IMCPServerConnection';
-import { IMCPToolRegistry } from '../domain/IMCPToolRegistry';
-import { MCPServer } from '../domain/MCPServer';
-import { MCPTool } from '../domain/MCPTool';
-import { MCPServerConnection } from './MCPServerConnection';
-import { ConfigLoader } from '../../core/config/ConfigLoader';
-import { IProcessManager } from '../../core/interfaces/IProcessManager';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { IEventBus } from '../../core/interfaces/IEventBus';
+import { Result } from '../../core/types/Result.js';
+import { Option } from '../../core/types/Option.js';
+import { DomainError } from '../../core/errors/DomainError.js';
+import { MCPConnectionError, MCPServerNotFoundError, MCPDiscoveryError } from '../domain/errors/MCPError.js';
+import { IMCPManager } from '../domain/IMCPManager.js';
+import { IMCPServerConnection } from '../domain/IMCPServerConnection.js';
+import { IMCPToolRegistry } from '../domain/IMCPToolRegistry.js';
+import { MCPServer } from '../domain/MCPServer.js';
+import { MCPTool } from '../domain/MCPTool.js';
+import { MCPServerConnection } from './MCPServerConnection.js';
+import { ConfigLoader } from '../../core/config/ConfigLoader.js';
+import { IProcessManager } from '../../core/interfaces/IProcessManager.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
 
 /**
  * MCP Manager - Orchestrates Model Context Protocol server connections

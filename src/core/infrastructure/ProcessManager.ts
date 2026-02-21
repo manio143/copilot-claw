@@ -1,8 +1,8 @@
 import { spawn, ChildProcess } from 'child_process';
-import { IProcessManager, SpawnOptions } from '../interfaces/IProcessManager';
-import { IPlatform } from '../interfaces/IPlatform';
-import { ILogger } from '../interfaces/ILogger';
-import { ITracer } from '../interfaces/ITracer';
+import { IProcessManager, SpawnOptions } from '../interfaces/IProcessManager.js';
+import { IPlatform } from '../interfaces/IPlatform.js';
+import { ILogger } from '../interfaces/ILogger.js';
+import { ITracer } from '../interfaces/ITracer.js';
 
 /**
  * Cross-platform process manager implementation

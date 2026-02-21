@@ -4,15 +4,15 @@
  * Tests the tool registry implementation with mocked dependencies.
  */
 
-import { InMemoryToolRegistry } from '../../../src/tools/infrastructure/InMemoryToolRegistry';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus';
+import { InMemoryToolRegistry } from '../../../src/tools/infrastructure/InMemoryToolRegistry.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus.js';
 import {
   MockAddTool,
   MockMultiplyTool,
   MockEchoTool,
-} from '../../helpers/MockTools';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
+} from '../../helpers/MockTools.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
 
 // Mock logger (silent)
 class MockLogger implements ILogger {

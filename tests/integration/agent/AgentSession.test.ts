@@ -5,18 +5,18 @@
  * (mocking only external dependencies like Copilot SDK).
  */
 
-import { BasicAgentSession } from '../../../src/agent/infrastructure/BasicAgentSession';
+import { BasicAgentSession } from '../../../src/agent/infrastructure/BasicAgentSession.js';
 import {
   ICopilotClient,
   SessionConfig,
   Message,
   AssistantResponse,
   CopilotError,
-} from '../../../src/agent/domain/interfaces/ICopilotClient';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
-import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus';
-import { Result } from '../../../src/core/types/Result';
+} from '../../../src/agent/domain/interfaces/ICopilotClient.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
+import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus.js';
+import { Result } from '../../../src/core/types/Result.js';
 
 // Mock Copilot Client
 class MockCopilotClient implements ICopilotClient {

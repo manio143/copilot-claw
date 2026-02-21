@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { Platform } from '../../../../src/core/infrastructure/Platform';
+import { Platform } from '../../../../src/core/infrastructure/Platform.js';
 
 describe('Platform', () => {
   let platform: Platform;

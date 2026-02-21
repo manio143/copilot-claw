@@ -8,15 +8,15 @@
  * - Real implementations (no mocks except Copilot SDK)
  */
 
-import { bootstrap, shutdown } from '../../src/composition/bootstrap';
-import { AppConfig } from '../../src/core/config/AppConfig';
+import { bootstrap, shutdown } from '../../src/composition/bootstrap.js';
+import { AppConfig } from '../../src/core/config/AppConfig.js';
 // Use public APIs from slices
-import { PluginId } from '../../src/plugins';
-import { ITool } from '../../src/tools';
-import { Result } from '../../src/core/types/Result';
-import { ToolResult } from '../../src/tools';
-import { JSONSchema } from '../../src/tools';
-import { MockSDKClient } from '../helpers/MockCopilotSDK';
+import { PluginId } from '../../src/plugins/index.js';
+import { ITool } from '../../src/tools/index.js';
+import { Result } from '../../src/core/types/Result.js';
+import { ToolResult } from '../../src/tools/index.js';
+import { JSONSchema } from '../../src/tools/index.js';
+import { MockSDKClient } from '../helpers/MockCopilotSDK.js';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';

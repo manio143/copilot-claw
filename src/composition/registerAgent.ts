@@ -3,22 +3,22 @@
  * Registers Copilot SDK client, agent session, and session manager
  */
 
-import { Container, Tokens } from './Container';
-import { CopilotClient } from '../agent/infrastructure/CopilotClient';
-import { BasicAgentSession } from '../agent/infrastructure/BasicAgentSession';
-import { AgentSessionManager } from '../agent/application/AgentSessionManager';
-import { SystemPromptBuilder } from '../agent/application/SystemPromptBuilder';
-import { ToolExecutor } from '../agent/application/ToolExecutor';
-import { ICopilotClient, SessionConfig } from '../agent/domain/interfaces/ICopilotClient';
-import { IAgentSession } from '../agent/domain/interfaces/IAgentSession';
-import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager';
-import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator';
-import { IMCPManager } from '../mcp/domain/IMCPManager';
-import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry';
-import { ILogger } from '../core/interfaces/ILogger';
-import { ITracer } from '../core/interfaces/ITracer';
-import { IEventBus } from '../core/interfaces/IEventBus';
-import { AppConfig } from '../core/config/AppConfig';
+import { Container, Tokens } from './Container.js';
+import { CopilotClient } from '../agent/infrastructure/CopilotClient.js';
+import { BasicAgentSession } from '../agent/infrastructure/BasicAgentSession.js';
+import { AgentSessionManager } from '../agent/application/AgentSessionManager.js';
+import { SystemPromptBuilder } from '../agent/application/SystemPromptBuilder.js';
+import { ToolExecutor } from '../agent/application/ToolExecutor.js';
+import { ICopilotClient, SessionConfig } from '../agent/domain/interfaces/ICopilotClient.js';
+import { IAgentSession } from '../agent/domain/interfaces/IAgentSession.js';
+import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager.js';
+import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator.js';
+import { IMCPManager } from '../mcp/domain/IMCPManager.js';
+import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
+import { ILogger } from '../core/interfaces/ILogger.js';
+import { ITracer } from '../core/interfaces/ITracer.js';
+import { IEventBus } from '../core/interfaces/IEventBus.js';
+import { AppConfig } from '../core/config/AppConfig.js';
 
 /**
  * Register agent slice dependencies

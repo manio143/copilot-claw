@@ -7,20 +7,26 @@
  */
 
 import 'reflect-metadata';
-import { bootstrap, Container, Tokens } from './composition';
-import { CommandRouter } from './cli/CommandRouter';
-import { StartCommand } from './cli/commands/StartCommand';
-import { PluginsCommand } from './cli/commands/PluginsCommand';
-import { ConfigCommand } from './cli/commands/ConfigCommand';
-import { ILogger } from './core/interfaces/ILogger';
-import { IPlatformPaths } from './core/interfaces/IPlatformPaths';
-import { AppConfig } from './core/config/AppConfig';
-import { ListPluginsHandler } from './plugins/application/queries/ListPluginsHandler';
-import { LoadPluginHandler } from './plugins/application/commands/LoadPluginHandler';
-import { IPluginOrchestrator } from './plugins/domain/IPluginOrchestrator';
+import { bootstrap, Container, Tokens } from './composition/index.js';
+import { CommandRouter } from './cli/CommandRouter.js';
+import { StartCommand } from './cli/commands/StartCommand.js';
+import { PluginsCommand } from './cli/commands/PluginsCommand.js';
+import { ConfigCommand } from './cli/commands/ConfigCommand.js';
+import { ILogger } from './core/interfaces/ILogger.js';
+import { IPlatformPaths } from './core/interfaces/IPlatformPaths.js';
+import { AppConfig } from './core/config/AppConfig.js';
+import { ListPluginsHandler } from './plugins/application/queries/ListPluginsHandler.js';
+import { LoadPluginHandler } from './plugins/application/commands/LoadPluginHandler.js';
+import { IPluginOrchestrator } from './plugins/domain/IPluginOrchestrator.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
-import { parseConfig } from './core/config/AppConfig';
+import { parseConfig } from './core/config/AppConfig.js';
+import { readFile } from 'fs/promises';
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 /**
  * Load configuration from file or use defaults
@@ -43,7 +49,9 @@ async function loadConfig(platformPaths: IPlatformPaths): Promise<AppConfig> {
 async function main(): Promise<void> {
   try {
     // Get version from package.json
-    const packageJson = require('../package.json');
+    const packageJsonPath = path.join(__dirname, '../package.json');
+    const packageJsonText = await readFile(packageJsonPath, 'utf-8');
+    const packageJson = JSON.parse(packageJsonText);
     const version = packageJson.version || '0.1.0';
 
     // Bootstrap the application

@@ -3,10 +3,10 @@
  * Provides mock implementations and setup/teardown helpers
  */
 
-import { Container, Tokens } from '../../src/composition/Container';
-import { ILogger } from '../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../src/core/interfaces/ITracer';
-import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus';
+import { Container, Tokens } from '../../src/composition/Container.js';
+import { ILogger } from '../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../src/core/interfaces/ITracer.js';
+import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus.js';
 
 /**
  * Mock Logger implementation for testing

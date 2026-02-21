@@ -1,9 +1,9 @@
-import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder';
-import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
-import { IMCPManager } from '../../mcp/domain/IMCPManager';
-import { IMCPServerConnection } from '../../mcp/domain/IMCPServerConnection';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
+import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder.js';
+import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator.js';
+import { IMCPManager } from '../../mcp/domain/IMCPManager.js';
+import { IMCPServerConnection } from '../../mcp/domain/IMCPServerConnection.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 

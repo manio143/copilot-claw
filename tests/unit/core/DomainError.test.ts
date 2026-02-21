@@ -1,8 +1,8 @@
-import { DomainError } from '../../../src/core/errors/DomainError';
-import { ValidationError } from '../../../src/core/errors/ValidationError';
-import { NotFoundError } from '../../../src/core/errors/NotFoundError';
-import { ConfigurationError } from '../../../src/core/errors/ConfigurationError';
-import { PluginError } from '../../../src/core/errors/PluginError';
+import { DomainError } from '../../../src/core/errors/DomainError.js';
+import { ValidationError } from '../../../src/core/errors/ValidationError.js';
+import { NotFoundError } from '../../../src/core/errors/NotFoundError.js';
+import { ConfigurationError } from '../../../src/core/errors/ConfigurationError.js';
+import { PluginError } from '../../../src/core/errors/PluginError.js';
 
 describe('DomainError', () => {
   describe('creation and properties', () => {

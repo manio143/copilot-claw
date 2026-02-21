@@ -1,12 +1,12 @@
-import { IPluginRepository } from '../domain/repositories/IPluginRepository';
-import { Plugin } from '../domain/entities/Plugin';
-import { PluginId } from '../domain/value-objects/PluginId';
-import { PluginManifest } from '../domain/entities/PluginManifest';
-import { Result } from '../../core/types/Result';
-import { Option } from '../../core/types/Option';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { PluginError } from '../../core/errors/PluginError';
+import { IPluginRepository } from '../domain/repositories/IPluginRepository.js';
+import { Plugin } from '../domain/entities/Plugin.js';
+import { PluginId } from '../domain/value-objects/PluginId.js';
+import { PluginManifest } from '../domain/entities/PluginManifest.js';
+import { Result } from '../../core/types/Result.js';
+import { Option } from '../../core/types/Option.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { PluginError } from '../../core/errors/PluginError.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 

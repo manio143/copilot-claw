@@ -2,7 +2,7 @@
  * Unit tests for DI Container
  */
 
-import { Container, Tokens } from '../../../src/composition/Container';
+import { Container, Tokens } from '../../../src/composition/Container.js';
 
 // Test service interfaces
 interface ITestService {

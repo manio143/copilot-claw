@@ -5,17 +5,17 @@
  * Components are registered as instances to maintain state (connections, registry).
  */
 
-import { Container, Tokens } from './Container';
-import { MCPManager } from '../mcp/application/MCPManager';
-import { MCPToolRegistry } from '../mcp/application/MCPToolRegistry';
-import { ILogger } from '../core/interfaces/ILogger';
-import { ITracer } from '../core/interfaces/ITracer';
-import { IEventBus } from '../core/interfaces/IEventBus';
-import { IProcessManager } from '../core/interfaces/IProcessManager';
-import { ConfigLoader } from '../core/config/ConfigLoader';
-import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
-import { IMCPToolRegistry } from '../mcp/domain/IMCPToolRegistry';
-import { IMCPManager } from '../mcp/domain/IMCPManager';
+import { Container, Tokens } from './Container.js';
+import { MCPManager } from '../mcp/application/MCPManager.js';
+import { MCPToolRegistry } from '../mcp/application/MCPToolRegistry.js';
+import { ILogger } from '../core/interfaces/ILogger.js';
+import { ITracer } from '../core/interfaces/ITracer.js';
+import { IEventBus } from '../core/interfaces/IEventBus.js';
+import { IProcessManager } from '../core/interfaces/IProcessManager.js';
+import { ConfigLoader } from '../core/config/ConfigLoader.js';
+import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
+import { IMCPToolRegistry } from '../mcp/domain/IMCPToolRegistry.js';
+import { IMCPManager } from '../mcp/domain/IMCPManager.js';
 
 /**
  * Register MCP components in the DI container

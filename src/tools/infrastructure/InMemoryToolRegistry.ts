@@ -19,14 +19,14 @@
  * ```
  */
 
-import { IToolRegistry } from '../domain/interfaces/IToolRegistry';
-import { ITool } from '../domain/interfaces/ITool';
-import { Result } from '../../core/types/Result';
-import { PluginId } from '../../plugins/domain/value-objects/PluginId';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { IEventBus } from '../../core/interfaces/IEventBus';
-import { ToolRegisteredEvent } from '../domain/events/ToolRegisteredEvent';
-import { ToolUnregisteredEvent } from '../domain/events/ToolUnregisteredEvent';
+import { IToolRegistry } from '../domain/interfaces/IToolRegistry.js';
+import { ITool } from '../domain/interfaces/ITool.js';
+import { Result } from '../../core/types/Result.js';
+import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
+import { ToolRegisteredEvent } from '../domain/events/ToolRegisteredEvent.js';
+import { ToolUnregisteredEvent } from '../domain/events/ToolUnregisteredEvent.js';
 
 export class InMemoryToolRegistry implements IToolRegistry {
   /**

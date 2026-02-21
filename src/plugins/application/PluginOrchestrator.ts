@@ -7,31 +7,31 @@
  * @module plugins/application/PluginOrchestrator
  */
 
-import { LoadPluginHandler } from './commands/LoadPluginHandler';
-import { LoadPluginCommand } from './commands/LoadPluginCommand';
-import { ListPluginsHandler } from './queries/ListPluginsHandler';
-import { ListPluginsQuery } from './queries/ListPluginsQuery';
-import { IPluginRepository } from '../domain/repositories/IPluginRepository';
-import { Plugin } from '../domain/entities/Plugin';
-import { PluginId } from '../domain/value-objects/PluginId';
-import { PluginManifest } from '../domain/entities/PluginManifest';
-import { Result } from '../../core/types/Result';
-import { Option } from '../../core/types/Option';
-import { IPluginDiscoveryService, DiscoveredPlugin } from './PluginDiscoveryService';
-import { PluginManifestValidator } from '../domain/PluginManifestSchema';
-import { ISkillMdParser } from './SkillMdParser';
-import { IPluginConflictDetector } from './PluginConflictDetector';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { IEventBus } from '../../core/interfaces/IEventBus';
-import { ValidationError } from '../../core/errors/ValidationError';
-import { PluginError } from '../../core/errors/PluginError';
-import { IPluginWatcher, PluginChangeEvent } from '../domain/IPluginWatcher';
-import { IPluginOrchestrator } from '../domain/IPluginOrchestrator';
-import { PluginWatcher } from './PluginWatcher';
-import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths';
-import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
-import { ITool } from '../../tools/domain/interfaces/ITool';
+import { LoadPluginHandler } from './commands/LoadPluginHandler.js';
+import { LoadPluginCommand } from './commands/LoadPluginCommand.js';
+import { ListPluginsHandler } from './queries/ListPluginsHandler.js';
+import { ListPluginsQuery } from './queries/ListPluginsQuery.js';
+import { IPluginRepository } from '../domain/repositories/IPluginRepository.js';
+import { Plugin } from '../domain/entities/Plugin.js';
+import { PluginId } from '../domain/value-objects/PluginId.js';
+import { PluginManifest } from '../domain/entities/PluginManifest.js';
+import { Result } from '../../core/types/Result.js';
+import { Option } from '../../core/types/Option.js';
+import { IPluginDiscoveryService, DiscoveredPlugin } from './PluginDiscoveryService.js';
+import { PluginManifestValidator } from '../domain/PluginManifestSchema.js';
+import { ISkillMdParser } from './SkillMdParser.js';
+import { IPluginConflictDetector } from './PluginConflictDetector.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
+import { ValidationError } from '../../core/errors/ValidationError.js';
+import { PluginError } from '../../core/errors/PluginError.js';
+import { IPluginWatcher, PluginChangeEvent } from '../domain/IPluginWatcher.js';
+import { IPluginOrchestrator } from '../domain/IPluginOrchestrator.js';
+import { PluginWatcher } from './PluginWatcher.js';
+import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths.js';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { ITool } from '../../tools/domain/interfaces/ITool.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 

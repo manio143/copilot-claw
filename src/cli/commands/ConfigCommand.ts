@@ -9,11 +9,11 @@
  */
 
 import { Command as CommanderCommand } from 'commander';
-import { BaseCommand } from './BaseCommand';
-import { Result } from '../../core/types/Result';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths';
-import { AppConfig, defaultConfig } from '../../core/config/AppConfig';
+import { BaseCommand } from './BaseCommand.js';
+import { Result } from '../../core/types/Result.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths.js';
+import { AppConfig, defaultConfig } from '../../core/config/AppConfig.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 

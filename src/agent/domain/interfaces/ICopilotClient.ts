@@ -5,7 +5,7 @@
  * Enables testing without real API calls and allows implementation swapping.
  */
 
-import { Result } from '../../../core/types/Result';
+import { Result } from '../../../core/types/Result.js';
 
 /**
  * Configuration for creating a Copilot session

@@ -1,4 +1,4 @@
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
 
 describe('PluginId', () => {
   describe('create', () => {

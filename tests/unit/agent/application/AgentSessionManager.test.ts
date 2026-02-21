@@ -2,19 +2,19 @@
  * AgentSessionManager Unit Tests
  */
 
-import { AgentSessionManager } from '../../../../src/agent/application/AgentSessionManager';
-import { ISystemPromptBuilder } from '../../../../src/agent/domain/interfaces/ISystemPromptBuilder';
-import { IToolExecutor } from '../../../../src/agent/domain/interfaces/IToolExecutor';
-import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator';
-import { IMCPManager } from '../../../../src/mcp/domain/IMCPManager';
-import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry';
-import { ILogger } from '../../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../../src/core/interfaces/ITracer';
-import { IEventBus } from '../../../../src/core/interfaces/IEventBus';
-import { Result } from '../../../../src/core/types/Result';
-import { Option } from '../../../../src/core/types/Option';
-import { PluginError } from '../../../../src/core/errors/PluginError';
-import { SessionError } from '../../../../src/core/errors/SessionError';
+import { AgentSessionManager } from '../../../../src/agent/application/AgentSessionManager.js';
+import { ISystemPromptBuilder } from '../../../../src/agent/domain/interfaces/ISystemPromptBuilder.js';
+import { IToolExecutor } from '../../../../src/agent/domain/interfaces/IToolExecutor.js';
+import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator.js';
+import { IMCPManager } from '../../../../src/mcp/domain/IMCPManager.js';
+import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry.js';
+import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
+import { IEventBus } from '../../../../src/core/interfaces/IEventBus.js';
+import { Result } from '../../../../src/core/types/Result.js';
+import { Option } from '../../../../src/core/types/Option.js';
+import { PluginError } from '../../../../src/core/errors/PluginError.js';
+import { SessionError } from '../../../../src/core/errors/SessionError.js';
 
 describe('AgentSessionManager', () => {
   let manager: AgentSessionManager;

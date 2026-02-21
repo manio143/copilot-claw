@@ -1,6 +1,7 @@
 {
   "name": "openclaw-lite",
   "version": "0.1.0",
+  "type": "module",
   "description": "Lightweight self-modifying AI agent platform built on GitHub Copilot SDK",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

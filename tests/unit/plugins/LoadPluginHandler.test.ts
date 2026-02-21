@@ -5,20 +5,20 @@
  * event publishing, logging, and tracing.
  */
 
-import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler';
-import { LoadPluginCommand } from '../../../src/plugins/application/commands/LoadPluginCommand';
-import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository';
-import { Plugin } from '../../../src/plugins/domain/entities/Plugin';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
-import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest';
-import { Result } from '../../../src/core/types/Result';
-import { Option } from '../../../src/core/types/Option';
-import { PluginError } from '../../../src/core/errors/PluginError';
+import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler.js';
+import { LoadPluginCommand } from '../../../src/plugins/application/commands/LoadPluginCommand.js';
+import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository.js';
+import { Plugin } from '../../../src/plugins/domain/entities/Plugin.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
+import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest.js';
+import { Result } from '../../../src/core/types/Result.js';
+import { Option } from '../../../src/core/types/Option.js';
+import { PluginError } from '../../../src/core/errors/PluginError.js';
 import {
   createMockLogger,
   createMockTracer,
   createMockEventBus,
-} from '../../helpers/mockDependencies';
+} from '../../helpers/mockDependencies.js';
 
 /**
  * Mock Plugin Repository for testing

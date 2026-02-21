@@ -15,7 +15,7 @@
  * ```
  */
 
-import { DomainEvent } from '../../../core/interfaces/IEventBus';
+import { DomainEvent } from '../../../core/interfaces/IEventBus.js';
 
 export interface ToolUnregisteredPayload {
   /**

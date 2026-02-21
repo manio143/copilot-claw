@@ -21,10 +21,10 @@
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';
-import { AppConfig, AppConfigSchema } from './AppConfig';
-import { IPlatformPaths } from '../interfaces/IPlatformPaths';
-import { Result } from '../types/Result';
-import { ConfigurationError } from '../errors/ConfigurationError';
+import { AppConfig, AppConfigSchema } from './AppConfig.js';
+import { IPlatformPaths } from '../interfaces/IPlatformPaths.js';
+import { Result } from '../types/Result.js';
+import { ConfigurationError } from '../errors/ConfigurationError.js';
 import { ZodError } from 'zod';
 
 /**

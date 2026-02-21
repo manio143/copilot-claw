@@ -11,27 +11,27 @@ export type {
   AssistantResponse, 
   ToolDefinition, 
   ToolCall 
-} from './domain/interfaces/ICopilotClient';
-export type { IAgentSession, SessionState } from './domain/interfaces/IAgentSession';
+} from './domain/interfaces/ICopilotClient.js';
+export type { IAgentSession, SessionState } from './domain/interfaces/IAgentSession.js';
 export type { 
   IAgentSessionManager, 
   AgentSessionConfig 
-} from './domain/interfaces/IAgentSessionManager';
-export { CopilotError } from './domain/interfaces/ICopilotClient';
+} from './domain/interfaces/IAgentSessionManager.js';
+export { CopilotError } from './domain/interfaces/ICopilotClient.js';
 
 // Export domain value objects
-export { SessionId } from './domain/value-objects/SessionId';
-export { ConversationHistory } from './domain/value-objects/ConversationHistory';
+export { SessionId } from './domain/value-objects/SessionId.js';
+export { ConversationHistory } from './domain/value-objects/ConversationHistory.js';
 
 // Export domain events
-export { SessionStartedEvent } from './domain/events/SessionStartedEvent';
-export type { SessionStartedPayload } from './domain/events/SessionStartedEvent';
-export { SessionEndedEvent } from './domain/events/SessionEndedEvent';
-export type { SessionEndedPayload } from './domain/events/SessionEndedEvent';
+export { SessionStartedEvent } from './domain/events/SessionStartedEvent.js';
+export type { SessionStartedPayload } from './domain/events/SessionStartedEvent.js';
+export { SessionEndedEvent } from './domain/events/SessionEndedEvent.js';
+export type { SessionEndedPayload } from './domain/events/SessionEndedEvent.js';
 
 // Export infrastructure (for DI registration)
-export { CopilotClient } from './infrastructure/CopilotClient';
-export { BasicAgentSession } from './infrastructure/BasicAgentSession';
+export { CopilotClient } from './infrastructure/CopilotClient.js';
+export { BasicAgentSession } from './infrastructure/BasicAgentSession.js';
 
 // Export application services
-export { AgentSessionManager } from './application/AgentSessionManager';
+export { AgentSessionManager } from './application/AgentSessionManager.js';

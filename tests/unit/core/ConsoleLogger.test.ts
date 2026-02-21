@@ -1,4 +1,4 @@
-import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
+import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
 
 describe('ConsoleLogger', () => {
   // Mock console methods

@@ -5,17 +5,17 @@
  * Verifies end-to-end integration with real components.
  */
 
-import { Container, Tokens } from '../../../src/composition/Container';
-import { registerCore } from '../../../src/composition/registerCore';
-import { registerPlugins } from '../../../src/composition/registerPlugins';
-import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository';
-import { IPluginOrchestrator } from '../../../src/plugins/domain/IPluginOrchestrator';
-import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator';
-import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler';
-import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler';
-import { FileSystemPluginRepository } from '../../../src/plugins/infrastructure/FileSystemPluginRepository';
-import { AppConfig, defaultConfig } from '../../../src/core/config/AppConfig';
-import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { registerCore } from '../../../src/composition/registerCore.js';
+import { registerPlugins } from '../../../src/composition/registerPlugins.js';
+import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository.js';
+import { IPluginOrchestrator } from '../../../src/plugins/domain/IPluginOrchestrator.js';
+import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator.js';
+import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler.js';
+import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler.js';
+import { FileSystemPluginRepository } from '../../../src/plugins/infrastructure/FileSystemPluginRepository.js';
+import { AppConfig, defaultConfig } from '../../../src/core/config/AppConfig.js';
+import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';

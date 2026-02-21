@@ -16,11 +16,11 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { PluginWatcher } from '../../../src/plugins/application/PluginWatcher';
-import { PluginChangeEvent } from '../../../src/plugins/domain/IPluginWatcher';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../src/core/interfaces/ITracer';
-import { MemoryProfiler } from '../../helpers/MemoryProfiler';
+import { PluginWatcher } from '../../../src/plugins/application/PluginWatcher.js';
+import { PluginChangeEvent } from '../../../src/plugins/domain/IPluginWatcher.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../src/core/interfaces/ITracer.js';
+import { MemoryProfiler } from '../../helpers/MemoryProfiler.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

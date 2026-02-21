@@ -1,5 +1,5 @@
-import { PluginId } from '../value-objects/PluginId';
-import { PluginManifest } from './PluginManifest';
+import { PluginId } from '../value-objects/PluginId.js';
+import { PluginManifest } from './PluginManifest.js';
 
 /**
  * Plugin entity

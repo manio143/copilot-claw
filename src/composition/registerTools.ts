@@ -5,13 +5,13 @@
  * Components are registered as instances to maintain state (registry).
  */
 
-import { Container, Tokens } from './Container';
-import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry';
-import { InMemoryToolRegistry } from '../tools/infrastructure/InMemoryToolRegistry';
-import { ToolInvoker } from '../tools/application/ToolExecutor';
-import { ILogger } from '../core/interfaces/ILogger';
-import { IEventBus } from '../core/interfaces/IEventBus';
-import { ITracer } from '../core/interfaces/ITracer';
+import { Container, Tokens } from './Container.js';
+import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
+import { InMemoryToolRegistry } from '../tools/infrastructure/InMemoryToolRegistry.js';
+import { ToolInvoker } from '../tools/application/ToolExecutor.js';
+import { ILogger } from '../core/interfaces/ILogger.js';
+import { IEventBus } from '../core/interfaces/IEventBus.js';
+import { ITracer } from '../core/interfaces/ITracer.js';
 
 /**
  * Register tool system components

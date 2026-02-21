@@ -1,6 +1,6 @@
-import { PluginManifestValidator } from '../../../../src/plugins/domain/PluginManifestSchema';
-import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
-import { createMockTracer } from '../../../helpers/mockDependencies';
+import { PluginManifestValidator } from '../../../../src/plugins/domain/PluginManifestSchema.js';
+import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger.js';
+import { createMockTracer } from '../../../helpers/mockDependencies.js';
 
 describe('PluginManifestValidator', () => {
   let validator: PluginManifestValidator;

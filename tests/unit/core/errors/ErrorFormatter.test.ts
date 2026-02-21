@@ -1,8 +1,8 @@
 import { describe, it, expect } from '@jest/globals';
-import { ErrorFormatter, ErrorSeverity } from '../../../../src/core/errors/ErrorFormatter';
-import { ValidationError } from '../../../../src/core/errors/ValidationError';
-import { NotFoundError } from '../../../../src/core/errors/NotFoundError';
-import { ConfigurationError } from '../../../../src/core/errors/ConfigurationError';
+import { ErrorFormatter, ErrorSeverity } from '../../../../src/core/errors/ErrorFormatter.js';
+import { ValidationError } from '../../../../src/core/errors/ValidationError.js';
+import { NotFoundError } from '../../../../src/core/errors/NotFoundError.js';
+import { ConfigurationError } from '../../../../src/core/errors/ConfigurationError.js';
 
 describe('ErrorFormatter', () => {
   const formatter = new ErrorFormatter();

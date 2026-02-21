@@ -11,9 +11,9 @@
  */
 
 import { Command as CommanderCommand } from 'commander';
-import { BaseCommand } from './commands/BaseCommand';
-import { ILogger } from '../core/interfaces/ILogger';
-import { Result } from '../core/types/Result';
+import { BaseCommand } from './commands/BaseCommand.js';
+import { ILogger } from '../core/interfaces/ILogger.js';
+import { Result } from '../core/types/Result.js';
 
 /**
  * Command Router - Central CLI routing using Commander.js

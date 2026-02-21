@@ -1,7 +1,7 @@
-import { Plugin } from '../entities/Plugin';
-import { PluginId } from '../value-objects/PluginId';
-import { Result } from '../../../core/types/Result';
-import { Option } from '../../../core/types/Option';
+import { Plugin } from '../entities/Plugin.js';
+import { PluginId } from '../value-objects/PluginId.js';
+import { Result } from '../../../core/types/Result.js';
+import { Option } from '../../../core/types/Option.js';
 
 /**
  * Plugin repository interface (abstraction)

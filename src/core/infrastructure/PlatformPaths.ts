@@ -1,8 +1,8 @@
 import * as os from 'os';
 import * as path from 'path';
 import * as fs from 'fs/promises';
-import { IPlatformPaths } from '../interfaces/IPlatformPaths';
-import { IPlatform } from '../interfaces/IPlatform';
+import { IPlatformPaths } from '../interfaces/IPlatformPaths.js';
+import { IPlatform } from '../interfaces/IPlatform.js';
 
 /**
  * Platform-specific paths implementation

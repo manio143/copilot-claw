@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { PlatformPaths } from '../../../../src/core/infrastructure/PlatformPaths';
-import { Platform } from '../../../../src/core/infrastructure/Platform';
+import { PlatformPaths } from '../../../../src/core/infrastructure/PlatformPaths.js';
+import { Platform } from '../../../../src/core/infrastructure/Platform.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

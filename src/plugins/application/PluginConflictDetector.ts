@@ -1,8 +1,8 @@
-import { Plugin } from '../domain/entities/Plugin';
-import { Result } from '../../core/types/Result';
-import { PluginError } from '../../core/errors/PluginError';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
+import { Plugin } from '../domain/entities/Plugin.js';
+import { Result } from '../../core/types/Result.js';
+import { PluginError } from '../../core/errors/PluginError.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
 
 /**
  * Plugin conflict types

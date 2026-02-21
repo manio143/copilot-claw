@@ -4,23 +4,23 @@
  * Tests the new discoverAndLoadAll workflow with mocked dependencies.
  */
 
-import { PluginOrchestrator } from '../../../../src/plugins/application/PluginOrchestrator';
-import { LoadPluginHandler } from '../../../../src/plugins/application/commands/LoadPluginHandler';
-import { ListPluginsHandler } from '../../../../src/plugins/application/queries/ListPluginsHandler';
-import { IPluginRepository } from '../../../../src/plugins/domain/repositories/IPluginRepository';
-import { IPluginDiscoveryService, DiscoveredPlugin } from '../../../../src/plugins/application/PluginDiscoveryService';
-import { PluginManifestValidator } from '../../../../src/plugins/domain/PluginManifestSchema';
-import { ISkillMdParser } from '../../../../src/plugins/application/SkillMdParser';
-import { IPluginConflictDetector } from '../../../../src/plugins/application/PluginConflictDetector';
-import { Plugin } from '../../../../src/plugins/domain/entities/Plugin';
-import { Result } from '../../../../src/core/types/Result';
-import { ValidationError } from '../../../../src/core/errors/ValidationError';
-import { PluginError } from '../../../../src/core/errors/PluginError';
+import { PluginOrchestrator } from '../../../../src/plugins/application/PluginOrchestrator.js';
+import { LoadPluginHandler } from '../../../../src/plugins/application/commands/LoadPluginHandler.js';
+import { ListPluginsHandler } from '../../../../src/plugins/application/queries/ListPluginsHandler.js';
+import { IPluginRepository } from '../../../../src/plugins/domain/repositories/IPluginRepository.js';
+import { IPluginDiscoveryService, DiscoveredPlugin } from '../../../../src/plugins/application/PluginDiscoveryService.js';
+import { PluginManifestValidator } from '../../../../src/plugins/domain/PluginManifestSchema.js';
+import { ISkillMdParser } from '../../../../src/plugins/application/SkillMdParser.js';
+import { IPluginConflictDetector } from '../../../../src/plugins/application/PluginConflictDetector.js';
+import { Plugin } from '../../../../src/plugins/domain/entities/Plugin.js';
+import { Result } from '../../../../src/core/types/Result.js';
+import { ValidationError } from '../../../../src/core/errors/ValidationError.js';
+import { PluginError } from '../../../../src/core/errors/PluginError.js';
 import {
   createMockLogger,
   createMockTracer,
   createMockEventBus,
-} from '../../../helpers/mockDependencies';
+} from '../../../helpers/mockDependencies.js';
 
 // Mock dependencies
 const createMockRepository = (): jest.Mocked<IPluginRepository> => ({

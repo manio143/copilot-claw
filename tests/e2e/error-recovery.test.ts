@@ -31,14 +31,14 @@ import {
   TestWeatherTool,
   createTestPlugin,
   createTestConfig,
-} from './setup';
-import { Container, Tokens } from '../../src/composition/Container';
-import { IToolRegistry } from '../../src/tools'; // Use public API
-import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus';
-import { ConfigLoader } from '../../src/core/config/ConfigLoader';
-import { PlatformPaths } from '../../src/core';
-import { Platform } from '../../src/core';
-import { IPluginRepository, PluginId } from '../../src/plugins'; // Use public API
+} from './setup.js';
+import { Container, Tokens } from '../../src/composition/Container.js';
+import { IToolRegistry } from '../../src/tools/index.js'; // Use public API
+import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus.js';
+import { ConfigLoader } from '../../src/core/config/ConfigLoader.js';
+import { PlatformPaths } from '../../src/core/index.js';
+import { Platform } from '../../src/core/index.js';
+import { IPluginRepository, PluginId } from '../../src/plugins/index.js'; // Use public API
 import path from 'path';
 import fs from 'fs/promises';
 

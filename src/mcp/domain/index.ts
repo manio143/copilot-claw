@@ -1,11 +1,11 @@
 // Entities
-export * from './MCPServer';
-export * from './MCPTool';
+export * from './MCPServer.js';
+export * from './MCPTool.js';
 
 // Interfaces
-export * from './IMCPManager';
-export * from './IMCPServerConnection';
-export * from './IMCPToolRegistry';
+export * from './IMCPManager.js';
+export * from './IMCPServerConnection.js';
+export * from './IMCPToolRegistry.js';
 
 // Errors
-export * from './errors/index';
+export * from './errors/index.js';

@@ -8,14 +8,14 @@
  * @module plugins/application/commands/LoadPluginHandler
  */
 
-import { LoadPluginCommand } from './LoadPluginCommand';
-import { IPluginRepository } from '../../domain/repositories/IPluginRepository';
-import { IEventBus } from '../../../core/interfaces/IEventBus';
-import { ILogger } from '../../../core/interfaces/ILogger';
-import { ITracer } from '../../../core/interfaces/ITracer';
-import { PluginLoadedEvent } from '../../domain/events/PluginLoadedEvent';
-import { Plugin } from '../../domain/entities/Plugin';
-import { Result } from '../../../core/types/Result';
+import { LoadPluginCommand } from './LoadPluginCommand.js';
+import { IPluginRepository } from '../../domain/repositories/IPluginRepository.js';
+import { IEventBus } from '../../../core/interfaces/IEventBus.js';
+import { ILogger } from '../../../core/interfaces/ILogger.js';
+import { ITracer } from '../../../core/interfaces/ITracer.js';
+import { PluginLoadedEvent } from '../../domain/events/PluginLoadedEvent.js';
+import { Plugin } from '../../domain/entities/Plugin.js';
+import { Result } from '../../../core/types/Result.js';
 
 /**
  * Handler for LoadPluginCommand

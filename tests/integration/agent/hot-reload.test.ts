@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { Container, Tokens } from '../../../src/composition/Container';
-import { bootstrap } from '../../../src/composition/bootstrap';
-import { IAgentSessionManager } from '../../../src/agent/domain/interfaces/IAgentSessionManager';
-import { IEventBus } from '../../../src/core/interfaces/IEventBus';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { bootstrap } from '../../../src/composition/bootstrap.js';
+import { IAgentSessionManager } from '../../../src/agent/domain/interfaces/IAgentSessionManager.js';
+import { IEventBus } from '../../../src/core/interfaces/IEventBus.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

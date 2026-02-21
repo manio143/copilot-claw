@@ -2,10 +2,10 @@
  * Mock dependencies - Factory functions for creating mock objects
  */
 
-import { ILogger } from '../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../src/core/interfaces/ITracer';
-import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus';
-import { IPlatformPaths } from '../../src/core/interfaces/IPlatformPaths';
+import { ILogger } from '../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../src/core/interfaces/ITracer.js';
+import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus.js';
+import { IPlatformPaths } from '../../src/core/interfaces/IPlatformPaths.js';
 
 /**
  * Create a mock logger with jest spies

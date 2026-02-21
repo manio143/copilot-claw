@@ -5,8 +5,8 @@
  */
 
 // Services
-export { PluginWatcher } from './PluginWatcher';
-export { PluginOrchestrator } from './PluginOrchestrator';
-export { PluginDiscoveryService } from './PluginDiscoveryService';
-export { PluginConflictDetector } from './PluginConflictDetector';
-export { SkillMdParser } from './SkillMdParser';
+export { PluginWatcher } from './PluginWatcher.js';
+export { PluginOrchestrator } from './PluginOrchestrator.js';
+export { PluginDiscoveryService } from './PluginDiscoveryService.js';
+export { PluginConflictDetector } from './PluginConflictDetector.js';
+export { SkillMdParser } from './SkillMdParser.js';

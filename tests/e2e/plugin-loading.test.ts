@@ -26,9 +26,9 @@ import {
   setupE2ETest,
   E2ETestContext,
   createTestPlugin,
-} from './setup';
-import { Container, Tokens } from '../../src/composition/Container';
-import { IPluginRepository, PluginOrchestrator, PluginId } from '../../src/plugins'; // Use public API
+} from './setup.js';
+import { Container, Tokens } from '../../src/composition/Container.js';
+import { IPluginRepository, PluginOrchestrator, PluginId } from '../../src/plugins/index.js'; // Use public API
 import path from 'path';
 
 describe('Plugin Loading E2E', () => {

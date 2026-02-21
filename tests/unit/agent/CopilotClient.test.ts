@@ -6,15 +6,15 @@
 // Mock the SDK before importing anything else
 jest.mock('@github/copilot-sdk');
 
-import { CopilotClient } from '../../../src/agent/infrastructure/CopilotClient';
-import { SessionConfig } from '../../../src/agent/domain/interfaces/ICopilotClient';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
+import { CopilotClient } from '../../../src/agent/infrastructure/CopilotClient.js';
+import { SessionConfig } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
 import {
   MockSDKClient,
   MockCopilotSession,
   createMockAssistantMessage,
-} from '../../helpers/MockCopilotSDK';
+} from '../../helpers/MockCopilotSDK.js';
 
 // Mock logger
 class MockLogger implements ILogger {

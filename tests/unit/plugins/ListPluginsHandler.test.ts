@@ -4,18 +4,18 @@
  * Unit tests for the query handler that retrieves all plugins.
  */
 
-import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler';
-import { ListPluginsQuery } from '../../../src/plugins/application/queries/ListPluginsQuery';
-import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository';
-import { Plugin } from '../../../src/plugins/domain/entities/Plugin';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
-import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest';
-import { Result } from '../../../src/core/types/Result';
-import { Option } from '../../../src/core/types/Option';
+import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler.js';
+import { ListPluginsQuery } from '../../../src/plugins/application/queries/ListPluginsQuery.js';
+import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository.js';
+import { Plugin } from '../../../src/plugins/domain/entities/Plugin.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
+import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest.js';
+import { Result } from '../../../src/core/types/Result.js';
+import { Option } from '../../../src/core/types/Option.js';
 import {
   createMockLogger,
   createMockTracer,
-} from '../../helpers/mockDependencies';
+} from '../../helpers/mockDependencies.js';
 
 /**
  * Mock Plugin Repository for testing

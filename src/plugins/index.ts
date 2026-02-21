@@ -3,41 +3,41 @@
  */
 
 // Export public interfaces
-export type { IPluginRepository } from './domain/repositories/IPluginRepository';
-export type { IPluginDiscoveryService, DiscoveredPlugin } from './application/PluginDiscoveryService';
-export type { ISkillMdParser, SkillMdContent } from './application/SkillMdParser';
-export type { IPluginConflictDetector, PluginConflict, PluginConflictType } from './application/PluginConflictDetector';
+export type { IPluginRepository } from './domain/repositories/IPluginRepository.js';
+export type { IPluginDiscoveryService, DiscoveredPlugin } from './application/PluginDiscoveryService.js';
+export type { ISkillMdParser, SkillMdContent } from './application/SkillMdParser.js';
+export type { IPluginConflictDetector, PluginConflict, PluginConflictType } from './application/PluginConflictDetector.js';
 
 // Export domain entities
-export { Plugin } from './domain/entities/Plugin';
-export { PluginManifest } from './domain/entities/PluginManifest';
-export type { PluginToolDefinition, MCPServerConfig, ConfigField } from './domain/entities/PluginManifest';
-export { PluginId } from './domain/value-objects/PluginId';
-export { PluginVersion } from './domain/value-objects/PluginVersion';
+export { Plugin } from './domain/entities/Plugin.js';
+export { PluginManifest } from './domain/entities/PluginManifest.js';
+export type { PluginToolDefinition, MCPServerConfig, ConfigField } from './domain/entities/PluginManifest.js';
+export { PluginId } from './domain/value-objects/PluginId.js';
+export { PluginVersion } from './domain/value-objects/PluginVersion.js';
 
 // Export schema validation
-export { PluginManifestValidator, PluginManifestSchema } from './domain/PluginManifestSchema';
-export type { PluginManifestSchemaType } from './domain/PluginManifestSchema';
+export { PluginManifestValidator, PluginManifestSchema } from './domain/PluginManifestSchema.js';
+export type { PluginManifestSchemaType } from './domain/PluginManifestSchema.js';
 
 // Export events
-export { PluginLoadedEvent } from './domain/events/PluginLoadedEvent';
-export type { PluginLoadedPayload } from './domain/events/PluginLoadedEvent';
+export { PluginLoadedEvent } from './domain/events/PluginLoadedEvent.js';
+export type { PluginLoadedPayload } from './domain/events/PluginLoadedEvent.js';
 
 // Export commands/queries
-export { LoadPluginCommand } from './application/commands/LoadPluginCommand';
-export { LoadPluginHandler } from './application/commands/LoadPluginHandler';
-export { ListPluginsQuery } from './application/queries/ListPluginsQuery';
-export { ListPluginsHandler } from './application/queries/ListPluginsHandler';
+export { LoadPluginCommand } from './application/commands/LoadPluginCommand.js';
+export { LoadPluginHandler } from './application/commands/LoadPluginHandler.js';
+export { ListPluginsQuery } from './application/queries/ListPluginsQuery.js';
+export { ListPluginsHandler } from './application/queries/ListPluginsHandler.js';
 
 // Export application services
-export { PluginDiscoveryService } from './application/PluginDiscoveryService';
-export { SkillMdParser } from './application/SkillMdParser';
-export { PluginConflictDetector } from './application/PluginConflictDetector';
+export { PluginDiscoveryService } from './application/PluginDiscoveryService.js';
+export { SkillMdParser } from './application/SkillMdParser.js';
+export { PluginConflictDetector } from './application/PluginConflictDetector.js';
 
 // Export orchestrator (main entry point for this slice)
-export { PluginOrchestrator } from './application/PluginOrchestrator';
+export { PluginOrchestrator } from './application/PluginOrchestrator.js';
 
 // Export concrete implementations (for DI registration)
-export { FileSystemPluginRepository } from './infrastructure/FileSystemPluginRepository';
-export type { ValidationResult as PluginValidationResult, ValidationIssue } from './infrastructure/PluginValidator';
-export { validateManifest, isValidSemver, isValidPluginType, isValidToolType } from './infrastructure/PluginValidator';
+export { FileSystemPluginRepository } from './infrastructure/FileSystemPluginRepository.js';
+export type { ValidationResult as PluginValidationResult, ValidationIssue } from './infrastructure/PluginValidator.js';
+export { validateManifest, isValidSemver, isValidPluginType, isValidToolType } from './infrastructure/PluginValidator.js';

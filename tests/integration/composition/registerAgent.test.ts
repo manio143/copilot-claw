@@ -5,14 +5,14 @@
  * and can be resolved with correct dependencies injected.
  */
 
-import { Container, Tokens } from '../../../src/composition/Container';
-import { bootstrap, shutdown } from '../../../src/composition/bootstrap';
-import { IAgentSession } from '../../../src/agent/domain/interfaces/IAgentSession';
-import { ICopilotClient } from '../../../src/agent/domain/interfaces/ICopilotClient';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../src/core/interfaces/ITracer';
-import { IEventBus } from '../../../src/core/interfaces/IEventBus';
-import { AppConfig } from '../../../src/core/config/AppConfig';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { bootstrap, shutdown } from '../../../src/composition/bootstrap.js';
+import { IAgentSession } from '../../../src/agent/domain/interfaces/IAgentSession.js';
+import { ICopilotClient } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../src/core/interfaces/ITracer.js';
+import { IEventBus } from '../../../src/core/interfaces/IEventBus.js';
+import { AppConfig } from '../../../src/core/config/AppConfig.js';
 
 describe('Agent Registration Integration', () => {
   afterEach(() => {

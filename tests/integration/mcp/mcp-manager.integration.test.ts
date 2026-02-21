@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { Container, Tokens } from '../../../src/composition/Container';
-import { bootstrap } from '../../../src/composition/bootstrap';
-import { IMCPManager } from '../../../src/mcp/domain/IMCPManager';
-import { IMCPToolRegistry } from '../../../src/mcp/domain/IMCPToolRegistry';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { bootstrap } from '../../../src/composition/bootstrap.js';
+import { IMCPManager } from '../../../src/mcp/domain/IMCPManager.js';
+import { IMCPToolRegistry } from '../../../src/mcp/domain/IMCPToolRegistry.js';
 
 // Mock MCP SDK
 jest.mock('@modelcontextprotocol/sdk/client/index.js');

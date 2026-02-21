@@ -2,23 +2,23 @@
  * Register plugin services in DI container
  */
 
-import { Container, Tokens } from './Container';
-import { IPluginRepository } from '../plugins/domain/repositories/IPluginRepository';
-import { FileSystemPluginRepository } from '../plugins/infrastructure/FileSystemPluginRepository';
-import { LoadPluginHandler } from '../plugins/application/commands/LoadPluginHandler';
-import { ListPluginsHandler } from '../plugins/application/queries/ListPluginsHandler';
-import { PluginOrchestrator } from '../plugins/application/PluginOrchestrator';
-import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator';
-import { PluginDiscoveryService } from '../plugins/application/PluginDiscoveryService';
-import { PluginManifestValidator } from '../plugins/domain/PluginManifestSchema';
-import { SkillMdParser } from '../plugins/application/SkillMdParser';
-import { PluginConflictDetector } from '../plugins/application/PluginConflictDetector';
-import { ILogger } from '../core/interfaces/ILogger';
-import { ITracer } from '../core/interfaces/ITracer';
-import { IEventBus } from '../core/interfaces/IEventBus';
-import { IPlatformPaths } from '../core/interfaces/IPlatformPaths';
-import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry';
-import { AppConfig } from '../core/config/AppConfig';
+import { Container, Tokens } from './Container.js';
+import { IPluginRepository } from '../plugins/domain/repositories/IPluginRepository.js';
+import { FileSystemPluginRepository } from '../plugins/infrastructure/FileSystemPluginRepository.js';
+import { LoadPluginHandler } from '../plugins/application/commands/LoadPluginHandler.js';
+import { ListPluginsHandler } from '../plugins/application/queries/ListPluginsHandler.js';
+import { PluginOrchestrator } from '../plugins/application/PluginOrchestrator.js';
+import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator.js';
+import { PluginDiscoveryService } from '../plugins/application/PluginDiscoveryService.js';
+import { PluginManifestValidator } from '../plugins/domain/PluginManifestSchema.js';
+import { SkillMdParser } from '../plugins/application/SkillMdParser.js';
+import { PluginConflictDetector } from '../plugins/application/PluginConflictDetector.js';
+import { ILogger } from '../core/interfaces/ILogger.js';
+import { ITracer } from '../core/interfaces/ITracer.js';
+import { IEventBus } from '../core/interfaces/IEventBus.js';
+import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
+import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
+import { AppConfig } from '../core/config/AppConfig.js';
 
 /**
  * Register plugin slice dependencies

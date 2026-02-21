@@ -6,12 +6,12 @@
  * @module plugins/application/queries/ListPluginsHandler
  */
 
-import { ListPluginsQuery } from './ListPluginsQuery';
-import { IPluginRepository } from '../../domain/repositories/IPluginRepository';
-import { ILogger } from '../../../core/interfaces/ILogger';
-import { ITracer } from '../../../core/interfaces/ITracer';
-import { Plugin } from '../../domain/entities/Plugin';
-import { Result } from '../../../core/types/Result';
+import { ListPluginsQuery } from './ListPluginsQuery.js';
+import { IPluginRepository } from '../../domain/repositories/IPluginRepository.js';
+import { ILogger } from '../../../core/interfaces/ILogger.js';
+import { ITracer } from '../../../core/interfaces/ITracer.js';
+import { Plugin } from '../../domain/entities/Plugin.js';
+import { Result } from '../../../core/types/Result.js';
 
 /**
  * Handler for ListPluginsQuery

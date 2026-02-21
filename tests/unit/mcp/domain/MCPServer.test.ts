@@ -1,4 +1,4 @@
-import { MCPServer } from '../../../../src/mcp/domain/MCPServer';
+import { MCPServer } from '../../../../src/mcp/domain/MCPServer.js';
 
 describe('MCPServer', () => {
   describe('create', () => {

@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
-import { ProcessManager } from '../../../../src/core/infrastructure/ProcessManager';
-import { Platform } from '../../../../src/core/infrastructure/Platform';
-import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
-import { createMockTracer } from '../../../helpers/mockDependencies';
+import { ProcessManager } from '../../../../src/core/infrastructure/ProcessManager.js';
+import { Platform } from '../../../../src/core/infrastructure/Platform.js';
+import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger.js';
+import { createMockTracer } from '../../../helpers/mockDependencies.js';
 import { ChildProcess } from 'child_process';
 
 describe('ProcessManager', () => {

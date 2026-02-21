@@ -6,17 +6,17 @@
  * - Real components (not just mocks)
  */
 
-import { InMemoryToolRegistry } from '../../../src/tools/infrastructure/InMemoryToolRegistry';
-import { ToolInvoker } from '../../../src/tools/application/ToolExecutor';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
-import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus';
+import { InMemoryToolRegistry } from '../../../src/tools/infrastructure/InMemoryToolRegistry.js';
+import { ToolInvoker } from '../../../src/tools/application/ToolExecutor.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
+import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus.js';
 import {
   MockAddTool,
   MockMultiplyTool,
   MockEchoTool,
   MockErrorTool,
-} from '../../helpers/MockTools';
+} from '../../helpers/MockTools.js';
 
 // Mock implementations
 class MockLogger implements ILogger {

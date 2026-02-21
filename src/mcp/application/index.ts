@@ -1,3 +1,3 @@
-export * from './MCPServerConnection';
-export * from './MCPToolRegistry';
-export * from './MCPManager';
+export * from './MCPServerConnection.js';
+export * from './MCPToolRegistry.js';
+export * from './MCPManager.js';

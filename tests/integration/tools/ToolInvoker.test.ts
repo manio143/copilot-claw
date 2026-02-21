@@ -4,17 +4,17 @@
  * Tests the full tool invocation flow with mocked dependencies.
  */
 
-import { ToolInvoker } from '../../../src/tools/application/ToolExecutor';
-import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry';
-import { ITool } from '../../../src/tools/domain/interfaces/ITool';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
-import { Result } from '../../../src/core/types/Result';
+import { ToolInvoker } from '../../../src/tools/application/ToolExecutor.js';
+import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry.js';
+import { ITool } from '../../../src/tools/domain/interfaces/ITool.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
+import { Result } from '../../../src/core/types/Result.js';
 import {
   MockAddTool,
   MockEchoTool,
   MockErrorTool,
-} from '../../helpers/MockTools';
+} from '../../helpers/MockTools.js';
 
 // Mock logger (silent)
 class MockLogger implements ILogger {

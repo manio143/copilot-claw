@@ -1,7 +1,7 @@
-import { Result } from '../../core/types/Result';
-import { PluginError } from '../../core/errors/PluginError';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
+import { Result } from '../../core/types/Result.js';
+import { PluginError } from '../../core/errors/PluginError.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 

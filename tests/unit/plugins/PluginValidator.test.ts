@@ -10,7 +10,7 @@ import {
   isValidSemver,
   isValidPluginType,
   isValidToolType,
-} from '../../../src/plugins/infrastructure/PluginValidator';
+} from '../../../src/plugins/infrastructure/PluginValidator.js';
 
 describe('PluginValidator', () => {
   describe('validateManifest', () => {

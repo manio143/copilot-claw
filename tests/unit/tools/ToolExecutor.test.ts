@@ -2,8 +2,8 @@
  * Tests for validateParameters pure function
  */
 
-import { validateParameters } from '../../../src/tools/application/ToolExecutor';
-import { JSONSchema } from '../../../src/tools/domain/types/JSONSchema';
+import { validateParameters } from '../../../src/tools/application/ToolExecutor.js';
+import { JSONSchema } from '../../../src/tools/domain/types/JSONSchema.js';
 
 describe('validateParameters', () => {
   describe('valid parameters', () => {

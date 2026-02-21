@@ -1,5 +1,5 @@
-import { Result } from '../../../core/types/Result';
-import { ValidationError } from '../../../core/errors/ValidationError';
+import { Result } from '../../../core/types/Result.js';
+import { ValidationError } from '../../../core/errors/ValidationError.js';
 
 /**
  * Value object representing a semantic version (semver).

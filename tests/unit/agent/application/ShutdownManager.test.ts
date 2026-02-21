@@ -1,5 +1,5 @@
-import { ShutdownManager } from '../../../../src/agent/application/ShutdownManager';
-import { ILogger } from '../../../../src/core/interfaces/ILogger';
+import { ShutdownManager } from '../../../../src/agent/application/ShutdownManager.js';
+import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
 
 describe('ShutdownManager', () => {
   let logger: jest.Mocked<ILogger>;

@@ -4,4 +4,4 @@
  * Concrete implementations of plugin domain interfaces.
  */
 
-export { FileSystemPluginRepository } from './FileSystemPluginRepository';
+export { FileSystemPluginRepository } from './FileSystemPluginRepository.js';

@@ -1,4 +1,4 @@
-import { Result } from '../../../src/core/types/Result';
+import { Result } from '../../../src/core/types/Result.js';
 
 describe('Result<T,E>', () => {
   describe('creation and state inspection', () => {

@@ -29,19 +29,19 @@
 import {
   IAgentSessionManager,
   AgentSessionConfig,
-} from '../domain/interfaces/IAgentSessionManager';
-import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder';
-import { IToolExecutor } from '../domain/interfaces/IToolExecutor';
-import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
-import { IMCPManager } from '../../mcp/domain/IMCPManager';
-import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { IEventBus, DomainEvent } from '../../core/interfaces/IEventBus';
-import { Result } from '../../core/types/Result';
-import { DomainError } from '../../core/errors/DomainError';
-import { SessionError } from '../../core/errors/SessionError';
-import { ToolExecutionError } from '../../core/errors/ToolExecutionError';
+} from '../domain/interfaces/IAgentSessionManager.js';
+import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder.js';
+import { IToolExecutor } from '../domain/interfaces/IToolExecutor.js';
+import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator.js';
+import { IMCPManager } from '../../mcp/domain/IMCPManager.js';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IEventBus, DomainEvent } from '../../core/interfaces/IEventBus.js';
+import { Result } from '../../core/types/Result.js';
+import { DomainError } from '../../core/errors/DomainError.js';
+import { SessionError } from '../../core/errors/SessionError.js';
+import { ToolExecutionError } from '../../core/errors/ToolExecutionError.js';
 
 /**
  * Agent session manager implementation

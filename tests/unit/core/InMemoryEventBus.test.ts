@@ -1,6 +1,6 @@
-import { InMemoryEventBus } from '../../../src/core/infrastructure/InMemoryEventBus';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { DomainEvent, EventHandler } from '../../../src/core/interfaces/IEventBus';
+import { InMemoryEventBus } from '../../../src/core/infrastructure/InMemoryEventBus.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { DomainEvent, EventHandler } from '../../../src/core/interfaces/IEventBus.js';
 
 describe('InMemoryEventBus', () => {
   let mockLogger: jest.Mocked<ILogger>;

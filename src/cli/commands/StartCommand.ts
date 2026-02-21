@@ -9,16 +9,16 @@
 
 import { Command as CommanderCommand } from 'commander';
 import * as readline from 'readline';
-import { BaseCommand } from './BaseCommand';
-import { Result } from '../../core/types/Result';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { IEventBus } from '../../core/interfaces/IEventBus';
-import { AppConfig } from '../../core/config/AppConfig';
-import { Container, Tokens } from '../../composition';
-import { ICopilotClient, SessionConfig } from '../../agent/domain/interfaces/ICopilotClient';
-import { IAgentSession } from '../../agent/domain/interfaces/IAgentSession';
-import { BasicAgentSession } from '../../agent/infrastructure/BasicAgentSession';
+import { BaseCommand } from './BaseCommand.js';
+import { Result } from '../../core/types/Result.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
+import { AppConfig } from '../../core/config/AppConfig.js';
+import { Container, Tokens } from '../../composition/index.js';
+import { ICopilotClient, SessionConfig } from '../../agent/domain/interfaces/ICopilotClient.js';
+import { IAgentSession } from '../../agent/domain/interfaces/IAgentSession.js';
+import { BasicAgentSession } from '../../agent/infrastructure/BasicAgentSession.js';
 
 /**
  * Options for start command

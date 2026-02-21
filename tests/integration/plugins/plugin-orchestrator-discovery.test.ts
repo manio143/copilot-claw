@@ -5,24 +5,24 @@
  */
 
 import path from 'path';
-import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator';
-import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler';
-import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler';
-import { PluginDiscoveryService } from '../../../src/plugins/application/PluginDiscoveryService';
-import { PluginManifestValidator } from '../../../src/plugins/domain/PluginManifestSchema';
-import { SkillMdParser } from '../../../src/plugins/application/SkillMdParser';
-import { PluginConflictDetector } from '../../../src/plugins/application/PluginConflictDetector';
-import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository';
-import { Plugin } from '../../../src/plugins/domain/entities/Plugin';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
-import { Result } from '../../../src/core/types/Result';
-import { Option } from '../../../src/core/types/Option';
+import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator.js';
+import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler.js';
+import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler.js';
+import { PluginDiscoveryService } from '../../../src/plugins/application/PluginDiscoveryService.js';
+import { PluginManifestValidator } from '../../../src/plugins/domain/PluginManifestSchema.js';
+import { SkillMdParser } from '../../../src/plugins/application/SkillMdParser.js';
+import { PluginConflictDetector } from '../../../src/plugins/application/PluginConflictDetector.js';
+import { IPluginRepository } from '../../../src/plugins/domain/repositories/IPluginRepository.js';
+import { Plugin } from '../../../src/plugins/domain/entities/Plugin.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
+import { Result } from '../../../src/core/types/Result.js';
+import { Option } from '../../../src/core/types/Option.js';
 import {
   createMockLogger,
   createMockTracer,
   createMockEventBus,
   createMockPlatformPaths,
-} from '../../helpers/mockDependencies';
+} from '../../helpers/mockDependencies.js';
 
 /**
  * In-memory plugin repository for testing

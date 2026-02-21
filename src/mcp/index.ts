@@ -1,5 +1,5 @@
 // Domain
-export * from './domain/index';
+export * from './domain/index.js';
 
 // Application
-export * from './application/index';
+export * from './application/index.js';

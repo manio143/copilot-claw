@@ -1,5 +1,5 @@
-import { PluginLoadedEvent } from '../../../src/plugins/domain/events/PluginLoadedEvent';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
+import { PluginLoadedEvent } from '../../../src/plugins/domain/events/PluginLoadedEvent.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
 
 describe('PluginLoadedEvent', () => {
   describe('constructor', () => {

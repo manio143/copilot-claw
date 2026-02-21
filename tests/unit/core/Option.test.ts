@@ -1,4 +1,4 @@
-import { Option } from '../../../src/core/types/Option';
+import { Option } from '../../../src/core/types/Option.js';
 
 describe('Option<T>', () => {
   describe('creation and state inspection', () => {

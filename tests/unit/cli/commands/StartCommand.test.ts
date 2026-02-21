@@ -3,12 +3,12 @@
  */
 
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { StartCommand } from '../../../../src/cli/commands/StartCommand';
+import { StartCommand } from '../../../../src/cli/commands/StartCommand.js';
 import { Command as CommanderCommand } from 'commander';
-import { AppConfig, defaultConfig } from '../../../../src/core/config/AppConfig';
-import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger';
-import { Container } from '../../../../src/composition';
-import { Result } from '../../../../src/core/types/Result';
+import { AppConfig, defaultConfig } from '../../../../src/core/config/AppConfig.js';
+import { ConsoleLogger, LogLevel } from '../../../../src/core/infrastructure/ConsoleLogger.js';
+import { Container } from '../../../../src/composition/index.js';
+import { Result } from '../../../../src/core/types/Result.js';
 import * as readline from 'readline';
 
 // Mock readline module

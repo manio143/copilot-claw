@@ -1,5 +1,5 @@
-import { OpenTelemetryTracer } from '../../../src/tracing/infrastructure/OpenTelemetryTracer';
-import { FileSpanExporter } from '../../../src/tracing/infrastructure/FileSpanExporter';
+import { OpenTelemetryTracer } from '../../../src/tracing/infrastructure/OpenTelemetryTracer.js';
+import { FileSpanExporter } from '../../../src/tracing/infrastructure/FileSpanExporter.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

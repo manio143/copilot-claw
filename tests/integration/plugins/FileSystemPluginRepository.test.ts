@@ -1,7 +1,7 @@
-import { FileSystemPluginRepository } from '../../../src/plugins/infrastructure/FileSystemPluginRepository';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
+import { FileSystemPluginRepository } from '../../../src/plugins/infrastructure/FileSystemPluginRepository.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';

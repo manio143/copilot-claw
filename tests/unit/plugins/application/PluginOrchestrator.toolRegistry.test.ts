@@ -4,19 +4,19 @@
  * Verifies that plugins can register and unregister tools through hot-reload.
  */
 
-import { PluginOrchestrator } from '../../../../src/plugins/application/PluginOrchestrator';
-import { LoadPluginHandler } from '../../../../src/plugins/application/commands/LoadPluginHandler';
-import { ListPluginsHandler } from '../../../../src/plugins/application/queries/ListPluginsHandler';
-import { IPluginRepository } from '../../../../src/plugins/domain/repositories/IPluginRepository';
-import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry';
-import { ITool } from '../../../../src/tools/domain/interfaces/ITool';
-import { ILogger } from '../../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../../src/core/interfaces/ITracer';
-import { Result } from '../../../../src/core/types/Result';
-import { Plugin } from '../../../../src/plugins/domain/entities/Plugin';
-import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId';
-import { PluginManifest } from '../../../../src/plugins/domain/entities/PluginManifest';
-import { ToolResult } from '../../../../src/tools/domain/value-objects/ToolResult';
+import { PluginOrchestrator } from '../../../../src/plugins/application/PluginOrchestrator.js';
+import { LoadPluginHandler } from '../../../../src/plugins/application/commands/LoadPluginHandler.js';
+import { ListPluginsHandler } from '../../../../src/plugins/application/queries/ListPluginsHandler.js';
+import { IPluginRepository } from '../../../../src/plugins/domain/repositories/IPluginRepository.js';
+import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry.js';
+import { ITool } from '../../../../src/tools/domain/interfaces/ITool.js';
+import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
+import { Result } from '../../../../src/core/types/Result.js';
+import { Plugin } from '../../../../src/plugins/domain/entities/Plugin.js';
+import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId.js';
+import { PluginManifest } from '../../../../src/plugins/domain/entities/PluginManifest.js';
+import { ToolResult } from '../../../../src/tools/domain/value-objects/ToolResult.js';
 
 describe('PluginOrchestrator - Tool Registry Integration', () => {
   let orchestrator: PluginOrchestrator;

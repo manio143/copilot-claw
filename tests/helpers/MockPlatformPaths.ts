@@ -3,7 +3,7 @@
  * Provides predictable paths for test isolation
  */
 
-import { IPlatformPaths } from '../../src/core/interfaces/IPlatformPaths';
+import { IPlatformPaths } from '../../src/core/interfaces/IPlatformPaths.js';
 import os from 'os';
 import path from 'path';
 

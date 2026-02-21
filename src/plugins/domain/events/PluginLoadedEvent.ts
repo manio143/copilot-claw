@@ -1,5 +1,5 @@
-import { DomainEvent } from '../../../core/interfaces/IEventBus';
-import { PluginId } from '../value-objects/PluginId';
+import { DomainEvent } from '../../../core/interfaces/IEventBus.js';
+import { PluginId } from '../value-objects/PluginId.js';
 import { randomUUID } from 'crypto';
 
 /**

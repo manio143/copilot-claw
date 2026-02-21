@@ -1,7 +1,7 @@
 import 'reflect-metadata';
-import { Container, Tokens } from '../../../src/composition/Container';
-import { bootstrap } from '../../../src/composition/bootstrap';
-import { IAgentSessionManager } from '../../../src/agent/domain/interfaces/IAgentSessionManager';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { bootstrap } from '../../../src/composition/bootstrap.js';
+import { IAgentSessionManager } from '../../../src/agent/domain/interfaces/IAgentSessionManager.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

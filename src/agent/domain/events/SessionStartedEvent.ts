@@ -5,8 +5,8 @@
  * to accept messages.
  */
 
-import { DomainEvent } from '../../../core/interfaces/IEventBus';
-import { SessionId } from '../value-objects/SessionId';
+import { DomainEvent } from '../../../core/interfaces/IEventBus.js';
+import { SessionId } from '../value-objects/SessionId.js';
 
 /**
  * Payload for SessionStartedEvent

@@ -9,7 +9,7 @@
  */
 
 import { Command as CommanderCommand } from 'commander';
-import { Result } from '../../core/types/Result';
+import { Result } from '../../core/types/Result.js';
 
 /**
  * Abstract base class for CLI commands

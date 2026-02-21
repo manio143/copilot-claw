@@ -1,6 +1,6 @@
-import { Result } from '../../../core/types/Result';
-import { ValidationError } from '../../../core/errors/ValidationError';
-import { PluginVersion } from '../value-objects/PluginVersion';
+import { Result } from '../../../core/types/Result.js';
+import { ValidationError } from '../../../core/errors/ValidationError.js';
+import { PluginVersion } from '../value-objects/PluginVersion.js';
 
 /**
  * Plugin manifest loaded from skill.json

@@ -1,8 +1,8 @@
 import { execSync } from 'child_process';
 import * as fs from 'fs';
 import * as path from 'path';
-import { ICopilotCLI } from '../interfaces/ICopilotCLI';
-import { IPlatform } from '../interfaces/IPlatform';
+import { ICopilotCLI } from '../interfaces/ICopilotCLI.js';
+import { IPlatform } from '../interfaces/IPlatform.js';
 
 /**
  * Copilot CLI discovery implementation

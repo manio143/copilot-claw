@@ -3,8 +3,8 @@
  * Tests for the ConversationHistory value object
  */
 
-import { ConversationHistory } from '../../../src/agent/domain/value-objects/ConversationHistory';
-import { Message } from '../../../src/agent/domain/interfaces/ICopilotClient';
+import { ConversationHistory } from '../../../src/agent/domain/value-objects/ConversationHistory.js';
+import { Message } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
 
 describe('ConversationHistory', () => {
   describe('empty', () => {

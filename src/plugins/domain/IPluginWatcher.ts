@@ -1,5 +1,5 @@
-import { PluginError } from '../../core/errors/PluginError';
-import { Result } from '../../core/types/Result';
+import { PluginError } from '../../core/errors/PluginError.js';
+import { Result } from '../../core/types/Result.js';
 
 /**
  * Event emitted when a plugin file changes

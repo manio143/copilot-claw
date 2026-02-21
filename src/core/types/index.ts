@@ -1,2 +1,2 @@
-export { Result } from './Result';
-export { Option } from './Option';
+export { Result } from './Result.js';
+export { Option } from './Option.js';

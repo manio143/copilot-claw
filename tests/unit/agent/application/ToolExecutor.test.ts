@@ -1,13 +1,13 @@
 import 'reflect-metadata';
-import { ToolExecutor } from '../../../../src/agent/application/ToolExecutor';
-import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry';
-import { ITool } from '../../../../src/tools/domain/interfaces/ITool';
-import { ILogger } from '../../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../../src/core/interfaces/ITracer';
-import { IEventBus } from '../../../../src/core/interfaces/IEventBus';
-import { Result } from '../../../../src/core/types/Result';
-import { ToolResult } from '../../../../src/tools/domain/value-objects/ToolResult';
-import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId';
+import { ToolExecutor } from '../../../../src/agent/application/ToolExecutor.js';
+import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry.js';
+import { ITool } from '../../../../src/tools/domain/interfaces/ITool.js';
+import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
+import { IEventBus } from '../../../../src/core/interfaces/IEventBus.js';
+import { Result } from '../../../../src/core/types/Result.js';
+import { ToolResult } from '../../../../src/tools/domain/value-objects/ToolResult.js';
+import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId.js';
 
 describe('ToolExecutor', () => {
   let executor: ToolExecutor;

@@ -5,17 +5,17 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
-import { bootstrap, shutdown, Container, Tokens } from '../../../src/composition';
-import { CommandRouter } from '../../../src/cli/CommandRouter';
-import { StartCommand } from '../../../src/cli/commands/StartCommand';
-import { PluginsCommand } from '../../../src/cli/commands/PluginsCommand';
-import { ConfigCommand } from '../../../src/cli/commands/ConfigCommand';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
-import { AppConfig } from '../../../src/core/config/AppConfig';
-import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler';
-import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler';
-import { IPluginOrchestrator } from '../../../src/plugins/domain/IPluginOrchestrator';
+import { bootstrap, shutdown, Container, Tokens } from '../../../src/composition/index.js';
+import { CommandRouter } from '../../../src/cli/CommandRouter.js';
+import { StartCommand } from '../../../src/cli/commands/StartCommand.js';
+import { PluginsCommand } from '../../../src/cli/commands/PluginsCommand.js';
+import { ConfigCommand } from '../../../src/cli/commands/ConfigCommand.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths.js';
+import { AppConfig } from '../../../src/core/config/AppConfig.js';
+import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler.js';
+import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler.js';
+import { IPluginOrchestrator } from '../../../src/plugins/domain/IPluginOrchestrator.js';
 
 describe('CLI Integration Tests', () => {
   beforeEach(async () => {

@@ -3,7 +3,7 @@
  * Tests for the SessionId value object
  */
 
-import { SessionId } from '../../../src/agent/domain/value-objects/SessionId';
+import { SessionId } from '../../../src/agent/domain/value-objects/SessionId.js';
 
 describe('SessionId', () => {
   describe('create', () => {

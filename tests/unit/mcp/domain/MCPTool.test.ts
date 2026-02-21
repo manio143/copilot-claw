@@ -1,4 +1,4 @@
-import { MCPTool } from '../../../../src/mcp/domain/MCPTool';
+import { MCPTool } from '../../../../src/mcp/domain/MCPTool.js';
 
 describe('MCPTool', () => {
   describe('create', () => {

@@ -1,11 +1,11 @@
-import { IToolExecutor, ToolExecutionResult } from '../domain/interfaces/IToolExecutor';
-import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { IEventBus } from '../../core/interfaces/IEventBus';
-import { Result } from '../../core/types/Result';
-import { DomainError } from '../../core/errors/DomainError';
-import { ToolExecutionError, ToolNotFoundError } from '../../core/errors/ToolExecutionError';
+import { IToolExecutor, ToolExecutionResult } from '../domain/interfaces/IToolExecutor.js';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
+import { Result } from '../../core/types/Result.js';
+import { DomainError } from '../../core/errors/DomainError.js';
+import { ToolExecutionError, ToolNotFoundError } from '../../core/errors/ToolExecutionError.js';
 
 /**
  * Tool executor implementation

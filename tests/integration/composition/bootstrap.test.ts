@@ -2,13 +2,13 @@
  * Integration tests for bootstrap
  */
 
-import { Container, Tokens } from '../../../src/composition/Container';
-import { bootstrap, shutdown } from '../../../src/composition/bootstrap';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../src/core/interfaces/ITracer';
-import { IEventBus } from '../../../src/core/interfaces/IEventBus';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
-import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { bootstrap, shutdown } from '../../../src/composition/bootstrap.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../src/core/interfaces/ITracer.js';
+import { IEventBus } from '../../../src/core/interfaces/IEventBus.js';
+import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths.js';
+import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
 import fs from 'fs/promises';
 
 describe('bootstrap integration', () => {

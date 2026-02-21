@@ -2,7 +2,7 @@
  * Tests for ToolParameter value object
  */
 
-import { ToolParameter } from '../../../src/tools/domain/value-objects/ToolParameter';
+import { ToolParameter } from '../../../src/tools/domain/value-objects/ToolParameter.js';
 
 describe('ToolParameter', () => {
   describe('create', () => {

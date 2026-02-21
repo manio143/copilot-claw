@@ -18,10 +18,10 @@ import {
   AssistantResponse,
   CopilotError,
   ToolCall,
-} from '../domain/interfaces/ICopilotClient';
-import { Result } from '../../core/types/Result';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
+} from '../domain/interfaces/ICopilotClient.js';
+import { Result } from '../../core/types/Result.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
 
 /**
  * SDK types (loaded dynamically)

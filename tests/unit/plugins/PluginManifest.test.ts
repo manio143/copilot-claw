@@ -1,4 +1,4 @@
-import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest';
+import { PluginManifest } from '../../../src/plugins/domain/entities/PluginManifest.js';
 
 describe('PluginManifest', () => {
   describe('fromJSON', () => {

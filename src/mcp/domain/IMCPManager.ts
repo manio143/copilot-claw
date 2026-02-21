@@ -1,8 +1,8 @@
-import { Result } from '../../core/types/Result';
-import { Option } from '../../core/types/Option';
-import { DomainError } from '../../core/errors/DomainError';
-import { IMCPServerConnection } from './IMCPServerConnection';
-import { MCPTool } from './MCPTool';
+import { Result } from '../../core/types/Result.js';
+import { Option } from '../../core/types/Option.js';
+import { DomainError } from '../../core/errors/DomainError.js';
+import { IMCPServerConnection } from './IMCPServerConnection.js';
+import { MCPTool } from './MCPTool.js';
 
 /**
  * MCP Manager Interface

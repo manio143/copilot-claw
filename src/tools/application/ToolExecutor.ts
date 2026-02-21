@@ -11,12 +11,12 @@
  */
 
 import Ajv, { ValidateFunction, ErrorObject } from 'ajv';
-import { IToolRegistry } from '../domain/interfaces/IToolRegistry';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../core/interfaces/ITracer';
-import { Result } from '../../core/types/Result';
-import { ToolResult } from '../domain/value-objects/ToolResult';
-import { JSONSchema } from '../domain/types/JSONSchema';
+import { IToolRegistry } from '../domain/interfaces/IToolRegistry.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../core/interfaces/ITracer.js';
+import { Result } from '../../core/types/Result.js';
+import { ToolResult } from '../domain/value-objects/ToolResult.js';
+import { JSONSchema } from '../domain/types/JSONSchema.js';
 
 /**
  * Validation result

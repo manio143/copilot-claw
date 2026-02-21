@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { Container, Tokens } from '../../../src/composition/Container';
-import { bootstrap } from '../../../src/composition/bootstrap';
-import { ITracer } from '../../../src/core/interfaces/ITracer';
-import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { bootstrap } from '../../../src/composition/bootstrap.js';
+import { ITracer } from '../../../src/core/interfaces/ITracer.js';
+import { PluginOrchestrator } from '../../../src/plugins/application/PluginOrchestrator.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

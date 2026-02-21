@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { Result } from '../../core/types/Result';
-import { ValidationError } from '../../core/errors/ValidationError';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
+import { Result } from '../../core/types/Result.js';
+import { ValidationError } from '../../core/errors/ValidationError.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
 
 /**
  * Zod schema for plugin manifest validation

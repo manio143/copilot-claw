@@ -17,24 +17,24 @@
 import {
   IAgentSession,
   SessionState,
-} from '../domain/interfaces/IAgentSession';
+} from '../domain/interfaces/IAgentSession.js';
 import {
   ICopilotClient,
   SessionConfig,
   Message,
   AssistantResponse,
   ToolCall,
-} from '../domain/interfaces/ICopilotClient';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { IEventBus } from '../../core/interfaces/IEventBus';
-import { Result } from '../../core/types/Result';
-import { SessionId } from '../domain/value-objects/SessionId';
-import { ConversationHistory } from '../domain/value-objects/ConversationHistory';
-import { SessionStartedEvent } from '../domain/events/SessionStartedEvent';
-import { SessionEndedEvent } from '../domain/events/SessionEndedEvent';
-import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry';
-import { ToolInvoker } from '../../tools/application/ToolExecutor';
+} from '../domain/interfaces/ICopilotClient.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
+import { Result } from '../../core/types/Result.js';
+import { SessionId } from '../domain/value-objects/SessionId.js';
+import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
+import { SessionStartedEvent } from '../domain/events/SessionStartedEvent.js';
+import { SessionEndedEvent } from '../domain/events/SessionEndedEvent.js';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { ToolInvoker } from '../../tools/application/ToolExecutor.js';
 
 /**
  * Maximum number of tool call iterations to prevent infinite loops

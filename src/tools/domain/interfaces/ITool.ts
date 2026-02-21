@@ -30,10 +30,10 @@
  * ```
  */
 
-import { Result } from '../../../core/types/Result';
-import { PluginId } from '../../../plugins/domain/value-objects/PluginId';
-import { JSONSchema } from '../types/JSONSchema';
-import { ToolResult } from '../value-objects/ToolResult';
+import { Result } from '../../../core/types/Result.js';
+import { PluginId } from '../../../plugins/domain/value-objects/PluginId.js';
+import { JSONSchema } from '../types/JSONSchema.js';
+import { ToolResult } from '../value-objects/ToolResult.js';
 
 export interface ITool {
   /**

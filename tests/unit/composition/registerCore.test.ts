@@ -2,12 +2,12 @@
  * Unit tests for registerCore
  */
 
-import { Container, Tokens } from '../../../src/composition/Container';
-import { registerCore } from '../../../src/composition/registerCore';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { IEventBus } from '../../../src/core/interfaces/IEventBus';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths';
-import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
+import { Container, Tokens } from '../../../src/composition/Container.js';
+import { registerCore } from '../../../src/composition/registerCore.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { IEventBus } from '../../../src/core/interfaces/IEventBus.js';
+import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths.js';
+import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
 
 describe('registerCore', () => {
   beforeEach(() => {

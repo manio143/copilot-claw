@@ -16,7 +16,7 @@
  * ```
  */
 
-import { Message } from '../interfaces/ICopilotClient';
+import { Message } from '../interfaces/ICopilotClient.js';
 
 /**
  * Token count estimation heuristic

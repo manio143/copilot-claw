@@ -1,4 +1,4 @@
-import { DomainError } from '../../../core/errors/DomainError';
+import { DomainError } from '../../../core/errors/DomainError.js';
 
 /**
  * MCP Connection Error

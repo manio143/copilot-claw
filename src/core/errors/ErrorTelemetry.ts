@@ -1,6 +1,6 @@
-import { IEventBus } from '../interfaces/IEventBus';
-import { ILogger } from '../interfaces/ILogger';
-import { ErrorEvent } from './ErrorEvent';
+import { IEventBus } from '../interfaces/IEventBus.js';
+import { ILogger } from '../interfaces/ILogger.js';
+import { ErrorEvent } from './ErrorEvent.js';
 
 /**
  * Centralized error telemetry service

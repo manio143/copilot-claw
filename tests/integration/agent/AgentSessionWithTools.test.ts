@@ -4,20 +4,20 @@
  * Tests the complete agent → tool → agent flow.
  */
 
-import { BasicAgentSession } from '../../../src/agent/infrastructure/BasicAgentSession';
+import { BasicAgentSession } from '../../../src/agent/infrastructure/BasicAgentSession.js';
 import {
   ICopilotClient,
   SessionConfig,
   Message,
   AssistantResponse,
   CopilotError,
-} from '../../../src/agent/domain/interfaces/ICopilotClient';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
-import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus';
-import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry';
-import { Result } from '../../../src/core/types/Result';
-import { MockAddTool, MockEchoTool, MockErrorTool } from '../../helpers/MockTools';
+} from '../../../src/agent/domain/interfaces/ICopilotClient.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
+import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus.js';
+import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry.js';
+import { Result } from '../../../src/core/types/Result.js';
+import { MockAddTool, MockEchoTool, MockErrorTool } from '../../helpers/MockTools.js';
 
 // Mock logger
 class MockLogger implements ILogger {

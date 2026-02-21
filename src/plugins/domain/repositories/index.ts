@@ -5,4 +5,4 @@
  * Concrete implementations reside in the infrastructure layer.
  */
 
-export type { IPluginRepository } from './IPluginRepository';
+export type { IPluginRepository } from './IPluginRepository.js';

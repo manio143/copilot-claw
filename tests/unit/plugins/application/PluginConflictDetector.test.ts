@@ -1,9 +1,9 @@
-import { PluginConflictDetector } from '../../../../src/plugins/application/PluginConflictDetector';
-import { Plugin } from '../../../../src/plugins/domain/entities/Plugin';
-import { PluginManifest } from '../../../../src/plugins/domain/entities/PluginManifest';
-import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId';
-import { PluginVersion } from '../../../../src/plugins/domain/value-objects/PluginVersion';
-import { createMockLogger, createMockTracer } from '../../../helpers/mockDependencies';
+import { PluginConflictDetector } from '../../../../src/plugins/application/PluginConflictDetector.js';
+import { Plugin } from '../../../../src/plugins/domain/entities/Plugin.js';
+import { PluginManifest } from '../../../../src/plugins/domain/entities/PluginManifest.js';
+import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId.js';
+import { PluginVersion } from '../../../../src/plugins/domain/value-objects/PluginVersion.js';
+import { createMockLogger, createMockTracer } from '../../../helpers/mockDependencies.js';
 
 describe('PluginConflictDetector', () => {
   let detector: PluginConflictDetector;

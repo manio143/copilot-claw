@@ -19,12 +19,12 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { MCPServerConnection } from '../../../src/mcp/application/MCPServerConnection';
-import { MCPServer } from '../../../src/mcp/domain/MCPServer';
-import { ConnectionStatus } from '../../../src/mcp/domain/IMCPServerConnection';
-import { ILogger } from '../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../src/core/interfaces/ITracer';
-import { IProcessManager } from '../../../src/core/interfaces/IProcessManager';
+import { MCPServerConnection } from '../../../src/mcp/application/MCPServerConnection.js';
+import { MCPServer } from '../../../src/mcp/domain/MCPServer.js';
+import { ConnectionStatus } from '../../../src/mcp/domain/IMCPServerConnection.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../src/core/interfaces/ITracer.js';
+import { IProcessManager } from '../../../src/core/interfaces/IProcessManager.js';
 import { ChildProcess } from 'child_process';
 
 // Mock MCP SDK

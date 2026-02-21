@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { SystemPromptBuilder } from '../../../../src/agent/application/SystemPromptBuilder';
-import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator';
-import { IMCPManager } from '../../../../src/mcp/domain/IMCPManager';
-import { ILogger } from '../../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../../src/core/interfaces/ITracer';
-import { Result } from '../../../../src/core/types/Result';
+import { SystemPromptBuilder } from '../../../../src/agent/application/SystemPromptBuilder.js';
+import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator.js';
+import { IMCPManager } from '../../../../src/mcp/domain/IMCPManager.js';
+import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
+import { Result } from '../../../../src/core/types/Result.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

@@ -3,7 +3,7 @@
  * Tests for configuration schema and validation
  */
 
-import { parseConfig, defaultConfig, AppConfigSchema } from '../../../src/core/config/AppConfig';
+import { parseConfig, defaultConfig, AppConfigSchema } from '../../../src/core/config/AppConfig.js';
 
 describe('AppConfig', () => {
   describe('parseConfig', () => {

@@ -1,6 +1,6 @@
-import { PluginDiscoveryService } from '../../../../src/plugins/application/PluginDiscoveryService';
-import { createMockLogger, createMockTracer } from '../../../helpers/mockDependencies';
-import { MockPlatformPaths } from '../../../helpers/MockPlatformPaths';
+import { PluginDiscoveryService } from '../../../../src/plugins/application/PluginDiscoveryService.js';
+import { createMockLogger, createMockTracer } from '../../../helpers/mockDependencies.js';
+import { MockPlatformPaths } from '../../../helpers/MockPlatformPaths.js';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 

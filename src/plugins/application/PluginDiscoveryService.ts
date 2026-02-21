@@ -1,8 +1,8 @@
-import { ITracer } from '../../core/interfaces/ITracer';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths';
-import { Result } from '../../core/types/Result';
-import { PluginError } from '../../core/errors/PluginError';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths.js';
+import { Result } from '../../core/types/Result.js';
+import { PluginError } from '../../core/errors/PluginError.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 

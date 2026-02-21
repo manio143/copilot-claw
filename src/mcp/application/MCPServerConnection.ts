@@ -1,11 +1,11 @@
-import { Result } from '../../core/types/Result';
-import { MCPConnectionError, MCPToolError, MCPDisconnectError } from '../domain/errors/MCPError';
-import { MCPServer } from '../domain/MCPServer';
-import { MCPTool } from '../domain/MCPTool';
-import { IMCPServerConnection, ConnectionStatus } from '../domain/IMCPServerConnection';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
-import { IProcessManager } from '../../core/interfaces/IProcessManager';
+import { Result } from '../../core/types/Result.js';
+import { MCPConnectionError, MCPToolError, MCPDisconnectError } from '../domain/errors/MCPError.js';
+import { MCPServer } from '../domain/MCPServer.js';
+import { MCPTool } from '../domain/MCPTool.js';
+import { IMCPServerConnection, ConnectionStatus } from '../domain/IMCPServerConnection.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IProcessManager } from '../../core/interfaces/IProcessManager.js';
 
 // MCP SDK imports
 // See: docs/implementation/MCP_API_REFERENCE.md for API patterns

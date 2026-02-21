@@ -1,5 +1,5 @@
-import { SkillMdParser } from '../../../../src/plugins/application/SkillMdParser';
-import { createMockLogger, createMockTracer } from '../../../helpers/mockDependencies';
+import { SkillMdParser } from '../../../../src/plugins/application/SkillMdParser.js';
+import { createMockLogger, createMockTracer } from '../../../helpers/mockDependencies.js';
 import * as path from 'path';
 import * as fs from 'fs/promises';
 

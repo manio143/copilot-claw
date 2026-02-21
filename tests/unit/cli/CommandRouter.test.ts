@@ -3,11 +3,11 @@
  */
 
 import { describe, it, expect, beforeEach, jest } from '@jest/globals';
-import { CommandRouter } from '../../../src/cli/CommandRouter';
-import { BaseCommand } from '../../../src/cli/commands/BaseCommand';
+import { CommandRouter } from '../../../src/cli/CommandRouter.js';
+import { BaseCommand } from '../../../src/cli/commands/BaseCommand.js';
 import { Command as CommanderCommand } from 'commander';
-import { Result } from '../../../src/core/types/Result';
-import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
+import { Result } from '../../../src/core/types/Result.js';
+import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
 
 /**
  * Mock command for testing

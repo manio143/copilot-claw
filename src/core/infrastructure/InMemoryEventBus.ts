@@ -1,5 +1,5 @@
-import { IEventBus, DomainEvent, EventHandler } from '../interfaces/IEventBus';
-import { ILogger } from '../interfaces/ILogger';
+import { IEventBus, DomainEvent, EventHandler } from '../interfaces/IEventBus.js';
+import { ILogger } from '../interfaces/ILogger.js';
 
 /**
  * In-memory event bus implementation

@@ -1,9 +1,9 @@
 import chokidar, { FSWatcher } from 'chokidar';
-import { PluginError } from '../../core/errors/PluginError';
-import { Result } from '../../core/types/Result';
-import { IPluginWatcher, PluginChangeEvent } from '../domain/IPluginWatcher';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ITracer } from '../../core/interfaces/ITracer';
+import { PluginError } from '../../core/errors/PluginError.js';
+import { Result } from '../../core/types/Result.js';
+import { IPluginWatcher, PluginChangeEvent } from '../domain/IPluginWatcher.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ITracer } from '../../core/interfaces/ITracer.js';
 import * as path from 'path';
 
 /**

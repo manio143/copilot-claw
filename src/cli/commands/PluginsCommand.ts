@@ -9,14 +9,14 @@
  */
 
 import { Command as CommanderCommand } from 'commander';
-import { BaseCommand } from './BaseCommand';
-import { Result } from '../../core/types/Result';
-import { ILogger } from '../../core/interfaces/ILogger';
-import { ListPluginsHandler } from '../../plugins/application/queries/ListPluginsHandler';
-import { ListPluginsQuery } from '../../plugins/application/queries/ListPluginsQuery';
-import { LoadPluginHandler } from '../../plugins/application/commands/LoadPluginHandler';
-import { LoadPluginCommand as LoadPluginCmd } from '../../plugins/application/commands/LoadPluginCommand';
-import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator';
+import { BaseCommand } from './BaseCommand.js';
+import { Result } from '../../core/types/Result.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ListPluginsHandler } from '../../plugins/application/queries/ListPluginsHandler.js';
+import { ListPluginsQuery } from '../../plugins/application/queries/ListPluginsQuery.js';
+import { LoadPluginHandler } from '../../plugins/application/commands/LoadPluginHandler.js';
+import { LoadPluginCommand as LoadPluginCmd } from '../../plugins/application/commands/LoadPluginCommand.js';
+import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator.js';
 
 /**
  * Options for plugins command

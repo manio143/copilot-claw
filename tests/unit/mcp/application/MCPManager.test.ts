@@ -1,14 +1,14 @@
-import { MCPManager } from '../../../../src/mcp/application/MCPManager';
-import { MCPServer } from '../../../../src/mcp/domain/MCPServer';
-import { ConnectionStatus } from '../../../../src/mcp/domain/IMCPServerConnection';
-import { ConfigLoader } from '../../../../src/core/config/ConfigLoader';
-import { IProcessManager } from '../../../../src/core/interfaces/IProcessManager';
-import { IMCPToolRegistry } from '../../../../src/mcp/domain/IMCPToolRegistry';
-import { ILogger } from '../../../../src/core/interfaces/ILogger';
-import { ITracer } from '../../../../src/core/interfaces/ITracer';
-import { IEventBus } from '../../../../src/core/interfaces/IEventBus';
-import { Result } from '../../../../src/core/types/Result';
-import { Option } from '../../../../src/core/types/Option';
+import { MCPManager } from '../../../../src/mcp/application/MCPManager.js';
+import { MCPServer } from '../../../../src/mcp/domain/MCPServer.js';
+import { ConnectionStatus } from '../../../../src/mcp/domain/IMCPServerConnection.js';
+import { ConfigLoader } from '../../../../src/core/config/ConfigLoader.js';
+import { IProcessManager } from '../../../../src/core/interfaces/IProcessManager.js';
+import { IMCPToolRegistry } from '../../../../src/mcp/domain/IMCPToolRegistry.js';
+import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
+import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
+import { IEventBus } from '../../../../src/core/interfaces/IEventBus.js';
+import { Result } from '../../../../src/core/types/Result.js';
+import { Option } from '../../../../src/core/types/Option.js';
 
 // Mock MCP SDK
 jest.mock('@modelcontextprotocol/sdk/client/index.js');

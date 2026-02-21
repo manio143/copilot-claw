@@ -1,4 +1,4 @@
-import { ILogger } from '../../core/interfaces/ILogger';
+import { ILogger } from '../../core/interfaces/ILogger.js';
 
 /**
  * Shutdown manager

@@ -27,11 +27,11 @@ import {
   setupE2ETest,
   E2ETestContext,
   createTestConfig,
-} from './setup';
-import { ConfigLoader } from '../../src/core/config/ConfigLoader';
-import { PlatformPaths } from '../../src/core';
-import { Platform } from '../../src/core';
-import { AppConfig } from '../../src/core/config/AppConfig';
+} from './setup.js';
+import { ConfigLoader } from '../../src/core/config/ConfigLoader.js';
+import { PlatformPaths } from '../../src/core/index.js';
+import { Platform } from '../../src/core/index.js';
+import { AppConfig } from '../../src/core/config/AppConfig.js';
 import path from 'path';
 import fs from 'fs/promises';
 

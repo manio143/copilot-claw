@@ -10,12 +10,12 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
-import { Platform } from '../../../src/core/infrastructure/Platform';
-import { PlatformPaths } from '../../../src/core/infrastructure/PlatformPaths';
-import { ProcessManager } from '../../../src/core/infrastructure/ProcessManager';
-import { CopilotCLI } from '../../../src/core/infrastructure/CopilotCLI';
-import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger';
-import { createMockTracer } from '../../helpers/mockDependencies';
+import { Platform } from '../../../src/core/infrastructure/Platform.js';
+import { PlatformPaths } from '../../../src/core/infrastructure/PlatformPaths.js';
+import { ProcessManager } from '../../../src/core/infrastructure/ProcessManager.js';
+import { CopilotCLI } from '../../../src/core/infrastructure/CopilotCLI.js';
+import { ConsoleLogger, LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
+import { createMockTracer } from '../../helpers/mockDependencies.js';
 import * as fs from 'fs';
 import * as path from 'path';
 import * as os from 'os';

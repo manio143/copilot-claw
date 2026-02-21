@@ -9,7 +9,7 @@ import {
   AlwaysOnSampler,
   AlwaysOffSampler
 } from '@opentelemetry/sdk-trace-base';
-import { ITracer, ISpan } from '../../core/interfaces/ITracer';
+import { ITracer, ISpan } from '../../core/interfaces/ITracer.js';
 
 /**
  * Wrapper for OpenTelemetry Span

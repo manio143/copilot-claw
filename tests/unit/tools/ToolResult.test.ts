@@ -2,7 +2,7 @@
  * Tests for ToolResult value object
  */
 
-import { ToolResult } from '../../../src/tools/domain/value-objects/ToolResult';
+import { ToolResult } from '../../../src/tools/domain/value-objects/ToolResult.js';
 
 describe('ToolResult', () => {
   describe('success', () => {
