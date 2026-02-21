@@ -67,9 +67,11 @@ export function registerAgent(config?: AppConfig): void {
   const systemPromptBuilder = new SystemPromptBuilder(
     pluginOrchestrator,
     mcpManager,
+    toolRegistry,
     logger,
     tracer
   );
+  Container.registerInstance(Tokens.ISystemPromptBuilder, systemPromptBuilder);
 
   // Create ToolExecutor
   const toolExecutor = new ToolExecutor(

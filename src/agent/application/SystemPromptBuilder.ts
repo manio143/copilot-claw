@@ -2,6 +2,7 @@ import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder.
 import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator.js';
 import { IMCPManager } from '../../mcp/domain/IMCPManager.js';
 import { IMCPServerConnection } from '../../mcp/domain/IMCPServerConnection.js';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import * as fs from 'fs/promises';
@@ -14,6 +15,7 @@ export class SystemPromptBuilder implements ISystemPromptBuilder {
   constructor(
     private readonly pluginOrchestrator: IPluginOrchestrator,
     private readonly mcpManager: IMCPManager,
+    private readonly toolRegistry: IToolRegistry,
     private readonly logger: ILogger,
     private readonly tracer: ITracer
   ) {}
@@ -46,6 +48,16 @@ export class SystemPromptBuilder implements ISystemPromptBuilder {
         if (mcpConnections.length > 0) {
           sections.push(this.buildMCPSection(mcpConnections));
           span.setAttribute('mcp.servers.count', mcpConnections.length);
+        }
+
+        // 4. Tool definitions
+        const toolsResult = await this.toolRegistry.list();
+        if (toolsResult.isSuccess()) {
+          const tools = toolsResult.getValue();
+          if (tools.length > 0) {
+            sections.push(this.buildToolsSection(tools));
+            span.setAttribute('tools.count', tools.length);
+          }
         }
 
         // Combine all sections
@@ -147,5 +159,26 @@ You have access to various tools provided by plugins and MCP servers. Use them t
       .join('\n');
 
     return `## MCP Servers Available\n\n${serverList}`;
+  }
+
+  private buildToolsSection(tools: any[]): string {
+    const toolDefs = tools.map((tool) => {
+      const params = tool.schema?.properties
+        ? Object.entries(tool.schema.properties)
+            .map(([name, def]: [string, any]) => {
+              const required = tool.schema.required?.includes(name) ? ' (required)' : '';
+              return `    - ${name}: ${def.type}${required} - ${def.description || 'No description'}`;
+            })
+            .join('\n')
+        : '    (no parameters)';
+
+      return `### ${tool.name}
+  ${tool.description}
+  
+  Parameters:
+${params}`;
+    }).join('\n\n');
+
+    return `## Available Tools\n\nYou have access to the following tools. Use them to accomplish tasks:\n\n${toolDefs}`;
   }
 }
