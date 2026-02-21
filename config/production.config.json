@@ -1,0 +1,43 @@
+{
+  "$schema": "https://openclaw.org/schemas/config.schema.json",
+  "_comment": "OpenClaw Lite Production Configuration Example",
+  "_documentation": "This config is optimized for production deployment with 10% trace sampling",
+  
+  "logging": {
+    "level": "info",
+    "file": "{DATA_DIR}/logs/openclaw-production.log"
+  },
+  
+  "agent": {
+    "model": {
+      "defaultModel": "gpt-5",
+      "temperature": 0.7,
+      "maxTokens": 4096,
+      "availableModels": [
+        "gpt-5",
+        "claude-sonnet-4.5"
+      ]
+    }
+  },
+  
+  "plugins": {
+    "searchPaths": [
+      "{SKILLS_DIR}"
+    ],
+    "autoDiscover": true,
+    "hotReload": {
+      "_comment": "Hot-reload disabled in production for stability",
+      "enabled": false
+    }
+  },
+  
+  "tracing": {
+    "enabled": true,
+    "outputDir": "{TRACES_DIR}",
+    "serviceName": "openclaw-lite-production",
+    "_comment_samplingRate": "10% sampling reduces overhead from 43% to ~4%",
+    "samplingRate": 0.1,
+    "_comment_exportEndpoint": "Uncomment to export to Jaeger/OTLP collector",
+    "exportEndpoint": null
+  }
+}

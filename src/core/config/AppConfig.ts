@@ -96,6 +96,18 @@ export const TracingConfigSchema = z.object({
   enabled: z.boolean().default(true),
   outputDir: z.string().optional(),
   serviceName: z.string().default('openclaw-lite'),
+  /**
+   * Sampling rate (0.0 - 1.0)
+   * 0.0 = no sampling (no traces)
+   * 0.1 = 10% sampling
+   * 1.0 = 100% sampling (all traces)
+   * Default: 1.0 (100% sampling) if not specified
+   */
+  samplingRate: z.coerce.number().min(0).max(1).optional(),
+  /**
+   * Optional OpenTelemetry export endpoint (e.g., Jaeger, OTLP)
+   */
+  exportEndpoint: z.string().optional(),
 });
 
 export type TracingConfig = z.infer<typeof TracingConfigSchema>;

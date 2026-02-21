@@ -86,7 +86,9 @@ OpenClaw Lite is production-ready with comprehensive operational features:
   - Span attributes following semantic conventions
   - Milestone events for debugging
   - JSONL export for analysis
-  - Low overhead (<5% in production)
+  - Configurable sampling (10% recommended for production)
+  - Low overhead (<5% with 10% sampling)
+  - See [TRACING.md](docs/architecture/TRACING.md) for configuration
 
 - ✅ **Structured Logs** - JSON-formatted logs
   - Correlation IDs for request tracking
@@ -653,6 +655,24 @@ export class GetWeatherTool implements ITool {
 - Plugin loading: ~50ms per plugin
 - Tool invocation: ~10-50ms (validation + execution)
 - LLM response: ~1-3 seconds (Copilot SDK latency)
+
+**Tracing Overhead:**
+- **100% sampling** (development): ~43% overhead
+- **10% sampling** (production): ~4-5% overhead ✅ **Recommended**
+- **Disabled**: 0% overhead
+
+**⚠️ Production Configuration:** Use 10% trace sampling to reduce overhead:
+
+```json
+{
+  "tracing": {
+    "enabled": true,
+    "samplingRate": 0.1
+  }
+}
+```
+
+See [TRACING.md](docs/architecture/TRACING.md) for detailed performance analysis and configuration.
 
 ### Memory Usage
 

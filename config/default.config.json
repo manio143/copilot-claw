@@ -48,7 +48,11 @@
   "tracing": {
     "enabled": true,
     "outputDir": "{TRACES_DIR}",
-    "serviceName": "openclaw-lite"
+    "serviceName": "openclaw-lite",
+    "_comment_samplingRate": "Sampling rate (0.0-1.0): 1.0=100% (dev), 0.1=10% (production recommended)",
+    "samplingRate": 1.0,
+    "_comment_exportEndpoint": "Optional OpenTelemetry endpoint (e.g., http://localhost:4318 for Jaeger)",
+    "exportEndpoint": null
   },
   
   "_environment_overrides": {

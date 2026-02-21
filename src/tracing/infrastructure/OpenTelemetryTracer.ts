@@ -1,7 +1,14 @@
 import { Span as OTelSpan, SpanStatusCode } from '@opentelemetry/api';
 import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
 import { Resource } from '@opentelemetry/resources';
-import { SimpleSpanProcessor, SpanExporter } from '@opentelemetry/sdk-trace-base';
+import { 
+  SimpleSpanProcessor, 
+  SpanExporter,
+  ParentBasedSampler,
+  TraceIdRatioBasedSampler,
+  AlwaysOnSampler,
+  AlwaysOffSampler
+} from '@opentelemetry/sdk-trace-base';
 import { ITracer, ISpan } from '../../core/interfaces/ITracer';
 
 /**
@@ -38,14 +45,21 @@ class SpanWrapper implements ISpan {
  * - Attribute and event recording
  * - Automatic error handling
  * - File-based trace export
+ * - Configurable sampling for performance optimization
  * 
  * This implementation provides production-ready observability for debugging
  * complex agent operations (tool calls, sub-agents, memory operations, etc).
  * 
+ * **Sampling:** Use samplingRate to control what percentage of traces are recorded.
+ * - 1.0 = 100% sampling (all traces) - Good for development
+ * - 0.1 = 10% sampling - Recommended for production (reduces overhead by ~90%)
+ * - 0.0 = No sampling (traces disabled)
+ * 
  * @example
  * ```typescript
  * const exporter = new FileSpanExporter('/traces/traces.jsonl');
- * const tracer = new OpenTelemetryTracer('openclaw-lite', exporter);
+ * // 10% sampling for production
+ * const tracer = new OpenTelemetryTracer('openclaw-lite', exporter, 0.1);
  * 
  * await tracer.span('plugin.load', async (span) => {
  *   span.setAttribute('plugin.name', 'weather');
@@ -64,14 +78,33 @@ export class OpenTelemetryTracer implements ITracer {
    * 
    * @param serviceName - Service name for trace attribution
    * @param exporter - Span exporter (e.g., FileSpanExporter)
+   * @param samplingRate - Sampling rate (0.0 - 1.0). Default: 1.0 (100% sampling)
+   *   - 1.0 = Sample all traces (development)
+   *   - 0.1 = Sample 10% (production recommended)
+   *   - 0.0 = Sample none (tracing disabled)
    */
-  constructor(serviceName: string, exporter: SpanExporter) {
-    // Create provider with resource attributes
+  constructor(serviceName: string, exporter: SpanExporter, samplingRate: number = 1.0) {
+    // Determine sampler based on sampling rate
+    let sampler;
+    if (samplingRate <= 0) {
+      sampler = new AlwaysOffSampler();
+    } else if (samplingRate >= 1.0) {
+      sampler = new AlwaysOnSampler();
+    } else {
+      // Use ratio-based sampler with parent-based sampling
+      // This ensures child spans follow parent's sampling decision
+      sampler = new ParentBasedSampler({
+        root: new TraceIdRatioBasedSampler(samplingRate),
+      });
+    }
+    
+    // Create provider with resource attributes and sampler
     this.provider = new NodeTracerProvider({
       resource: new Resource({
         'service.name': serviceName,
         'service.version': '0.1.0',
       }),
+      sampler,
     });
 
     // Add span processor with exporter
