@@ -10,6 +10,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PBI-2.4: OpenClaw-Style API Wrapper** (2026-02-21)
+  - Created `OpenClawStyleOrchestrator` with ergonomic spawn API
+  - Simple `spawn({ task: "..." })` pattern mimicking OpenClaw
+  - Auto-cleanup by default (`cleanup='delete'`)
+  - Auto-announcement to parent session (placeholder for Phase 3+)
+  - Returns agentId, not full result
+  - Phase 0 tool registration stubs:
+    - `sessionsSpawnTool`, `sessionsListTool`, `sessionsSendTool`
+    - `sessionsHistoryTool`, `sessionsDestroyTool`
+  - 36 comprehensive tests (13 orchestrator + 23 tools)
+  - Full JSDoc documentation with TODO comments for Phase 3+
+  - Commits: c0991c9, d2266a1, 3e7366f
 - **Comprehensive tool invocation logging** - Enhanced observability for tool execution
   - Tool invocation logged at INFO level with tool name and parameter keys
   - Full parameters logged at DEBUG level
