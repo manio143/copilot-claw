@@ -35,6 +35,10 @@ import { IToolExecutor } from '../domain/interfaces/IToolExecutor.js';
 import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator.js';
 import { IMCPManager } from '../../mcp/domain/IMCPManager.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { ITool } from '../../tools/domain/interfaces/ITool.js';
+import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
+import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
+import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { ICopilotClient, SessionConfig, Message, AssistantResponse, ToolCall } from '../domain/interfaces/ICopilotClient.js';
 import { SessionId } from '../domain/value-objects/SessionId.js';
 import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
@@ -261,39 +265,17 @@ export class AgentSessionManager implements IAgentSessionManager {
           });
         }
 
-        // 3. Register tools from plugins
-        span.addEvent('tools.registering_plugins');
-        this.logger.debug('Registering tools from plugins...');
-
+        // 3. Count plugin tools (registration is handled by PluginOrchestrator
+        //    during discoverAndLoadAll via PluginToolFactory + toolRegistry)
         let pluginToolCount = 0;
         for (const plugin of plugins) {
-          // Check if plugin has tools
-          const toolsField = (plugin as any).tools;
-          if (toolsField && Array.isArray(toolsField)) {
-            for (const tool of toolsField) {
-              const registerResult = await this.toolRegistry.register({
-                name: tool.name,
-                description: tool.description || '',
-                parameters: tool.parameters || [],
-                pluginId: plugin.id,
-                execute: tool.execute || (async () => ({})),
-              } as any);
-
-              if (registerResult.isSuccess()) {
-                pluginToolCount++;
-              } else {
-                this.logger.warn('Failed to register plugin tool', {
-                  pluginId: plugin.id.toString(),
-                  toolName: tool.name,
-                  error: registerResult.getError().message,
-                });
-              }
-            }
+          if (plugin.tools && Array.isArray(plugin.tools)) {
+            pluginToolCount += plugin.tools.length;
           }
         }
 
         span.setAttribute('tools.plugin.count', pluginToolCount);
-        this.logger.info('Plugin tools registered', { count: pluginToolCount });
+        this.logger.info('Plugin tools registered by PluginOrchestrator', { count: pluginToolCount });
 
         // 4. Register tools from MCP servers
         span.addEvent('tools.registering_mcp');
@@ -305,27 +287,33 @@ export class AgentSessionManager implements IAgentSessionManager {
         if (toolsResult.isSuccess()) {
           const mcpTools = toolsResult.getValue();
           for (const mcpTool of mcpTools) {
-            // Register MCP tool with namespaced name
-            const namespacedName = `mcp:${mcpTool.serverId}.${mcpTool.name}`;
-
-            const registerResult = await this.toolRegistry.register({
-              name: namespacedName,
+            // Create a proper ITool-compatible MCP tool wrapper
+            const mcpPluginId = PluginId.create(`mcp:${mcpTool.serverId}`);
+            const mcpToolInstance: ITool = {
+              name: `mcp:${mcpTool.serverId}.${mcpTool.name}`,
               description: mcpTool.description,
-              parameters: [], // MCP tool parameters handled separately
-              pluginId: { toString: () => `mcp:${mcpTool.serverId}` } as any,
-              execute: async (args: any) => {
-                // Execute via MCP connection
-                const conn = this.mcpManager.getConnection(mcpTool.serverId);
-                if (conn.isNone()) {
-                  throw new Error(`MCP server ${mcpTool.serverId} not connected`);
+              schema: (mcpTool.schema && typeof mcpTool.schema === 'object' && 'type' in mcpTool.schema && 'properties' in mcpTool.schema)
+                ? mcpTool.schema as unknown as JSONSchema
+                : { type: 'object' as const, properties: {} },
+              pluginId: mcpPluginId,
+              execute: async (args: unknown): Promise<Result<ToolResult, Error>> => {
+                try {
+                  const conn = this.mcpManager.getConnection(mcpTool.serverId);
+                  if (conn.isNone()) {
+                    return Result.fail(new Error(`MCP server ${mcpTool.serverId} not connected`));
+                  }
+                  const execResult = await conn.unwrap().callTool(mcpTool.name, args as Record<string, unknown>);
+                  if (execResult.isFailure()) {
+                    return Result.fail(execResult.getError());
+                  }
+                  return Result.ok(ToolResult.success(execResult.getValue()));
+                } catch (error) {
+                  return Result.fail(error as Error);
                 }
-                const execResult = await conn.unwrap().callTool(mcpTool.name, args);
-                if (execResult.isFailure()) {
-                  throw execResult.getError();
-                }
-                return execResult.getValue();
               },
-            } as any);
+            };
+
+            const registerResult = await this.toolRegistry.register(mcpToolInstance);
 
             if (registerResult.isSuccess()) {
               mcpToolCount++;

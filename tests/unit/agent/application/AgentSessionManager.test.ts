@@ -15,9 +15,11 @@ import { Result } from '../../../../src/core/types/Result.js';
 import { Option } from '../../../../src/core/types/Option.js';
 import { PluginError } from '../../../../src/core/errors/PluginError.js';
 import { SessionError } from '../../../../src/core/errors/SessionError.js';
+import { ICopilotClient } from '../../../../src/agent/domain/interfaces/ICopilotClient.js';
 
 describe('AgentSessionManager', () => {
   let manager: AgentSessionManager;
+  let mockCopilotClient: ICopilotClient;
   let mockPluginOrchestrator: IPluginOrchestrator;
   let mockMCPManager: IMCPManager;
   let mockToolRegistry: IToolRegistry;
@@ -103,8 +105,20 @@ describe('AgentSessionManager', () => {
       unsubscribe: jest.fn(),
     };
 
+    // Mock CopilotClient
+    mockCopilotClient = {
+      createSession: jest.fn().mockResolvedValue(Result.ok('test-session-id')),
+      closeSession: jest.fn().mockResolvedValue(Result.ok(undefined)),
+      sendMessage: jest.fn().mockResolvedValue(Result.ok({
+        content: 'Test response',
+        finishReason: 'stop',
+        toolCalls: [],
+      })),
+    };
+
     // Create manager instance
     manager = new AgentSessionManager(
+      mockCopilotClient,
       mockPluginOrchestrator,
       mockMCPManager,
       mockToolRegistry,
@@ -483,7 +497,7 @@ describe('AgentSessionManager', () => {
       expect(result.getError().message).toContain('not running');
     });
 
-    it('should send message when running (placeholder implementation)', async () => {
+    it('should send message when running', async () => {
       // Arrange
       jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
         Result.ok([] as any)
@@ -500,7 +514,11 @@ describe('AgentSessionManager', () => {
 
       // Assert
       expect(result.isSuccess()).toBe(true);
-      expect(result.getValue()).toBe('Echo: Hello, world!');
+      expect(result.getValue()).toBe('Test response');
+      expect(mockCopilotClient.sendMessage).toHaveBeenCalledWith(
+        'test-session-id',
+        expect.objectContaining({ role: 'user', content: 'Hello, world!' })
+      );
     });
   });
 
