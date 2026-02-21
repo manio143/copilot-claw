@@ -313,4 +313,130 @@ describe('ModelSelector', () => {
       expect(models).toEqual([]);
     });
   });
+
+  describe('selectWithinBudget', () => {
+    beforeEach(async () => {
+      const mockConfig: AppConfig = {
+        logging: { level: 'info' },
+        agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+
+      // Spy on console.info to verify logging
+      jest.spyOn(console, 'info').mockImplementation();
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('should select affordable model within budget', async () => {
+      // Budget allows gpt-4.1 (cost: 2) but not gpt-5 (cost: 5)
+      const model = await modelSelector.selectWithinBudget(
+        TaskType.DATA_PROCESSING,
+        'medium',
+        3
+      );
+
+      // DATA_PROCESSING prefers ['gpt-5', 'gpt-4.1']
+      // gpt-5 costs 5 (over budget), gpt-4.1 costs 2 (within budget)
+      expect(model).toBe('gpt-4.1');
+    });
+
+    it('should select premium model when budget allows', async () => {
+      // High budget allows premium models
+      const model = await modelSelector.selectWithinBudget(
+        TaskType.CODING,
+        'complex',
+        5
+      );
+
+      // CODING prefers ['gpt-codex-5.3', 'gpt-5']
+      // Both are within budget, should select first (gpt-codex-5.3)
+      expect(model).toBe('gpt-codex-5.3');
+      expect(console.info).toHaveBeenCalledWith(
+        expect.stringContaining('Selected model within budget: gpt-codex-5.3')
+      );
+    });
+
+    it('should fallback to standard selection when over budget', async () => {
+      // Very low budget excludes all specialized models
+      const model = await modelSelector.selectWithinBudget(
+        TaskType.CODING,
+        'simple',
+        1
+      );
+
+      // CODING prefers ['gpt-codex-5.3' (cost: 4), 'gpt-5' (cost: 5)]
+      // Both over budget, should fall back to selectForTask
+      expect(model).toBe('gpt-codex-5.3'); // Falls back to first in list
+      expect(console.info).toHaveBeenCalledWith(
+        expect.stringContaining('No models within budget')
+      );
+    });
+
+    it('should select budget model for low-cost requirement', async () => {
+      const model = await modelSelector.selectWithinBudget(
+        TaskType.DATA_PROCESSING,
+        'simple',
+        2
+      );
+
+      // Should select gpt-4.1 (cost: 2) instead of gpt-5 (cost: 5)
+      expect(model).toBe('gpt-4.1');
+    });
+
+    it('should log cost decisions', async () => {
+      await modelSelector.selectWithinBudget(
+        TaskType.RESEARCH,
+        'medium',
+        5
+      );
+
+      expect(console.info).toHaveBeenCalledWith(
+        expect.stringMatching(/Selected model within budget.*cost: \d+.*maxCost: 5/)
+      );
+    });
+
+    it('should handle empty task mappings gracefully', async () => {
+      // GENERAL has only one model ['gpt-5']
+      const model = await modelSelector.selectWithinBudget(
+        TaskType.GENERAL,
+        'medium',
+        10
+      );
+
+      expect(model).toBe('gpt-5');
+    });
+  });
+
+  describe('getModelCost', () => {
+    beforeEach(async () => {
+      const mockConfig: AppConfig = {
+        logging: { level: 'info' },
+        agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+    });
+
+    it('should return correct cost for known models', () => {
+      expect(modelSelector.getModelCost('gpt-5')).toBe(5);
+      expect(modelSelector.getModelCost('claude-sonnet-4.5')).toBe(5);
+      expect(modelSelector.getModelCost('gpt-codex-5.3')).toBe(4);
+      expect(modelSelector.getModelCost('gpt-4.1')).toBe(2);
+      expect(modelSelector.getModelCost('gpt-3.5')).toBe(1);
+    });
+
+    it('should return default cost for unknown models', () => {
+      expect(modelSelector.getModelCost('unknown-model')).toBe(3);
+    });
+  });
 });

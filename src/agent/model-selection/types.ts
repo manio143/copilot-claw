@@ -18,6 +18,11 @@ export enum TaskType {
 export type ComplexityLevel = 'simple' | 'medium' | 'complex';
 
 /**
+ * Cost tier for models (relative cost units)
+ */
+export type CostTier = 1 | 2 | 3 | 4 | 5;
+
+/**
  * Model selection configuration
  */
 export interface ModelSelectionConfig {
@@ -69,4 +74,9 @@ export interface ModelSelectionResult {
    * Detected complexity level
    */
   complexity?: ComplexityLevel;
+
+  /**
+   * Cost of selected model
+   */
+  cost?: CostTier;
 }

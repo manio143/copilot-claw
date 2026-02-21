@@ -43,6 +43,25 @@ const KNOWN_AVAILABLE_MODELS = [
 const ULTIMATE_FALLBACK = 'gpt-4.1';
 
 /**
+ * Model cost mapping (relative cost units per request)
+ * These are estimates for Phase 2.1 and can be refined based on actual usage
+ * 
+ * Cost Tiers:
+ * - 5: Premium models (highest quality, highest cost)
+ * - 4: Specialized models (code-focused, domain-specific)
+ * - 3: Reserved for future models
+ * - 2: Standard models (good balance of quality and cost)
+ * - 1: Budget models (basic capabilities, lowest cost)
+ */
+const MODEL_COSTS: Record<string, number> = {
+  'gpt-5': 5,              // Premium - highest quality
+  'claude-sonnet-4.5': 5,  // Premium - highest quality
+  'gpt-codex-5.3': 4,      // Specialized - code-focused
+  'gpt-4.1': 2,            // Standard - reliable baseline
+  'gpt-3.5': 1,            // Budget - basic tasks
+};
+
+/**
  * ModelSelector class
  * Selects appropriate models based on task type, complexity, and configuration
  */
@@ -172,6 +191,77 @@ export class ModelSelector {
     // For Phase 2.1, use static list
     // This could be extended to query Copilot SDK in the future
     return KNOWN_AVAILABLE_MODELS.includes(model);
+  }
+
+  /**
+   * Select a model within a specified budget constraint
+   * Filters available models by cost and selects the best one within budget
+   * 
+   * @param taskType - Type of task (coding, research, data-processing, general)
+   * @param complexity - Complexity level (simple, medium, complex)
+   * @param maxCost - Maximum cost tier allowed (1-5)
+   * @returns Promise resolving to selected model name
+   * 
+   * @example
+   * ```typescript
+   * // Get best coding model within budget constraint
+   * const model = await selector.selectWithinBudget(TaskType.CODING, 'complex', 3);
+   * // Returns: 'gpt-4.1' (cost 2, within budget of 3)
+   * ```
+   */
+  async selectWithinBudget(
+    taskType: TaskType,
+    complexity: ComplexityLevel,
+    maxCost: number
+  ): Promise<string> {
+    if (!this.config.enabled) {
+      return this.config.defaultModel;
+    }
+
+    // Get candidate models for this task type
+    const candidates = this.getTaskModels(taskType);
+    
+    if (candidates.length === 0) {
+      // No task-specific models, fall back to default selection
+      return this.selectForTask(taskType, complexity);
+    }
+
+    // Filter by budget constraint
+    const affordable = candidates.filter(model => {
+      const cost = this.getModelCost(model);
+      return cost <= maxCost;
+    });
+
+    if (affordable.length === 0) {
+      // No affordable models, log and fall back to standard selection
+      console.info(
+        `[ModelSelector] No models within budget (maxCost: ${maxCost}) for ${taskType}. ` +
+        `Falling back to standard selection.`
+      );
+      return this.selectForTask(taskType, complexity);
+    }
+
+    // Select first affordable model (already in priority order)
+    const selectedModel = affordable[0];
+    const selectedCost = this.getModelCost(selectedModel);
+    
+    console.info(
+      `[ModelSelector] Selected model within budget: ${selectedModel} ` +
+      `(cost: ${selectedCost}, maxCost: ${maxCost}, task: ${taskType}, complexity: ${complexity})`
+    );
+
+    return selectedModel;
+  }
+
+  /**
+   * Get the cost tier of a model
+   * Returns the cost from the MODEL_COSTS mapping, or a default value
+   * 
+   * @param model - Model name
+   * @returns Cost tier (1-5)
+   */
+  getModelCost(model: string): number {
+    return MODEL_COSTS[model] ?? 3; // Default to mid-tier cost if unknown
   }
 
   /**
