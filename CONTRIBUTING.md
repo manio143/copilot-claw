@@ -1,32 +1,27 @@
 # Contributing to OpenClaw Lite
 
-Thank you for considering contributing to OpenClaw Lite! This document provides guidelines and instructions for contributing to the project.
-
----
+Thank you for your interest in contributing to OpenClaw Lite! This document provides guidelines and information for contributors.
 
 ## Table of Contents
 
 - [Code of Conduct](#code-of-conduct)
 - [Getting Started](#getting-started)
 - [Development Workflow](#development-workflow)
-- [Quality Gates](#quality-gates)
-- [Architecture Principles](#architecture-principles)
-- [Code Style](#code-style)
-- [Testing Guidelines](#testing-guidelines)
-- [Commit Guidelines](#commit-guidelines)
+- [Code Standards](#code-standards)
+- [Testing Requirements](#testing-requirements)
 - [Pull Request Process](#pull-request-process)
+- [Commit Message Guidelines](#commit-message-guidelines)
 - [Documentation](#documentation)
 
 ---
 
 ## Code of Conduct
 
-This project adheres to a code of conduct. By participating, you are expected to uphold this code:
-
-- Be respectful and inclusive
-- Welcome newcomers
+We are committed to providing a welcoming and inclusive environment. Please:
+- Be respectful and considerate
+- Welcome newcomers and help them learn
 - Focus on constructive feedback
-- Assume positive intent
+- Assume good intentions
 
 ---
 
@@ -34,339 +29,351 @@ This project adheres to a code of conduct. By participating, you are expected to
 
 ### Prerequisites
 
-- Node.js 18+ (tested with Node 22)
-- npm 9+
-- Git
-- TypeScript knowledge
-- Familiarity with clean architecture principles
+- **Node.js** 18+ (tested with Node 22)
+- **npm** 9+
+- **Git** 2.x+
+- **VS Code** (recommended) with TypeScript/ESLint extensions
 
-### Initial Setup
+### Setup
 
-```bash
-# Clone the repository
-git clone https://github.com/your-org/openclaw-lite.git
-cd openclaw-lite
+1. **Fork** the repository on GitHub
+2. **Clone** your fork:
+   ```bash
+   git clone https://github.com/YOUR_USERNAME/openclaw-lite.git
+   cd openclaw-lite
+   ```
 
-# Install dependencies
-npm install
+3. **Install dependencies**:
+   ```bash
+   npm install
+   ```
 
-# Build the project
-npm run build
+4. **Verify setup**:
+   ```bash
+   npm run build
+   npm test
+   ```
 
-# Run tests to verify setup
-npm test
+   All tests should pass ✅
 
-# Run quality gates
-npm run type-check
-npm run lint
-```
-
-### Read the Documentation
-
-Before contributing, please read:
-
-1. **[Implementation Inner Loop](docs/specs/IMPLEMENTATION_INNER_LOOP.md)** - Step-by-step development workflow
-2. **[Code Architecture Guide](docs/specs/CODE_ARCHITECTURE_GUIDE.md)** - System design and patterns
-3. **[Testing Strategy](docs/specs/TESTING_STRATEGY_FCIS.md)** - Testing approach (FCIS pattern)
-4. **[Phase 0 Summary](docs/PHASE_0_SUMMARY.md)** - Current project state
+5. **Create a branch**:
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
 
 ---
 
 ## Development Workflow
 
-OpenClaw Lite follows the **Implementation Inner Loop**:
+### 1. Read the Documentation
 
-### 1. Context Gathering
+Before starting, review:
+- [Architecture Guide](docs/specs/CODE_ARCHITECTURE_GUIDE.md)
+- [Testing Strategy](docs/specs/TESTING_STRATEGY_FCIS.md)
+- [Implementation Inner Loop](docs/specs/IMPLEMENTATION_INNER_LOOP.md)
+- [Error Code Conventions](docs/specs/ERROR_CODE_CONVENTIONS.md)
+- [Logging Guidelines](docs/LOGGING_GUIDELINES.md)
 
-- Read relevant specifications
-- Review existing code in the area
-- Understand dependencies and integration points
-- Check for related tests
+### 2. Plan Your Change
 
-### 2. Planning
+- **Check existing issues/PRs** to avoid duplication
+- **Open an issue** for discussion (for major changes)
+- **Understand the architecture** before coding
+- **Write tests first** (TDD approach recommended)
 
-- Break down work into testable units
-- Write test plan (what will be tested, how)
-- Identify edge cases
-- Plan for error handling
+### 3. Implementation Loop
 
-### 3. Test-First Development
+Follow the [Implementation Inner Loop](docs/specs/IMPLEMENTATION_INNER_LOOP.md):
 
-- Write tests FIRST (red phase)
-- Write minimal code to pass tests (green phase)
-- Refactor for clarity and performance (refactor phase)
+1. **Write tests** (red phase)
+2. **Implement** minimal code to pass (green phase)
+3. **Refactor** for clarity (refactor phase)
+4. **Run quality gates** (see below)
+5. **Commit** with descriptive message
 
-### 4. Implementation
+### 4. Quality Gates (MANDATORY)
 
-- Follow architecture patterns (Vertical Slices, DIP, FCIS)
-- Use Result<T, E> for error handling
-- Add tracing and logging
-- Document with JSDoc
-
-### 5. Validation
-
-- Run all quality gates (see below)
-- Verify tests are meaningful (real assertions, not shallow)
-- Check test coverage (>80% for functional core)
-
-### 6. Documentation
-
-- Update relevant docs
-- Add JSDoc to public APIs
-- Create handoff document for PBIs
-
-### 7. Commit
-
-- Write clear commit message (conventional commits format)
-- One logical change per commit
-- Reference issue/PBI in commit message
-
----
-
-## Quality Gates (MANDATORY)
-
-All quality gates must pass before opening a pull request:
+**All quality gates must pass before committing:**
 
 ```bash
-# 1. Build (zero errors)
+# Build (zero TypeScript errors)
 npm run build
 
-# 2. Tests (100% passing)
+# Tests (100% passing)
 npm test
 
-# 3. Type check (zero errors)
+# Type check (zero errors)
 npm run type-check
 
-# 4. Lint (zero errors)
+# Lint (zero errors)
 npm run lint
+```
 
-# 5. Format (code formatted)
+**Fix issues:**
+```bash
+# Auto-fix lint issues
+npm run lint:fix
+
+# Format code
 npm run format
 ```
 
-**No exceptions.** If a quality gate fails, fix it before pushing.
+### 5. Commit and Push
+
+```bash
+git add .
+git commit -m "feat: Add your feature description"
+git push origin feature/your-feature-name
+```
 
 ---
 
-## Architecture Principles
+## Code Standards
 
-### Vertical Slice Architecture
+### Architecture Principles
 
-Organize code by feature, not technical layer:
+1. **Vertical Slice Architecture**  
+   Organize by feature, not technical layer. See [ADR 001](docs/architecture/adr/001-vertical-slice-architecture.md).
 
-```
-✅ Good (Vertical Slice)
-src/plugins/
-  ├── domain/
-  ├── application/
-  └── infrastructure/
+2. **Dependency Inversion**  
+   Depend on interfaces, not concrete classes. See [ADR 004](docs/architecture/adr/004-tsyringe-di.md).
 
-❌ Bad (Horizontal Layer)
-src/
-  ├── controllers/
-  ├── services/
-  └── repositories/
-```
+3. **Functional Core, Imperative Shell**  
+   Pure logic in domain, I/O in infrastructure. See [Testing Strategy](docs/specs/TESTING_STRATEGY_FCIS.md).
 
-**Benefits:**
-- All related code in one place
-- Easy to extract features
-- Clear boundaries
+4. **Result Type Pattern**  
+   Use `Result<T, E>` for explicit error handling. Never throw for expected errors.
 
-### Dependency Inversion Principle (DIP)
+### Code Style
 
-Depend on abstractions, not implementations:
+- **TypeScript strict mode** required
+- **No `any` types** (use `unknown` with type guards)
+- **Prefer immutability** (readonly, const)
+- **Pure functions** where possible
+- **Small, focused functions** (<50 lines)
+
+#### Good Examples
 
 ```typescript
-// ✅ Good - Depend on ILogger interface
-class PluginOrchestrator {
-  constructor(private readonly logger: ILogger) {}
+// ✅ Good: Pure function, explicit types
+export function calculateTotal(items: Item[]): number {
+  return items.reduce((sum, item) => sum + item.price, 0);
 }
 
-// ❌ Bad - Depend on ConsoleLogger implementation
-class PluginOrchestrator {
-  constructor(private readonly logger: ConsoleLogger) {}
+// ✅ Good: Result type for errors
+export async function loadPlugin(path: string): Promise<Result<Plugin, Error>> {
+  try {
+    const manifest = await readManifest(path);
+    return Result.ok(Plugin.create(manifest));
+  } catch (error) {
+    return Result.fail(new PluginError('PLUGIN_LOAD_FAILED', error.message));
+  }
+}
+
+// ✅ Good: Dependency injection
+export class PluginOrchestrator {
+  constructor(
+    private readonly repository: IPluginRepository,
+    private readonly logger: ILogger
+  ) {}
 }
 ```
 
-**Benefits:**
-- Testable (mock interfaces)
-- Flexible (swap implementations)
-- Loosely coupled
-
-### Result Type Pattern
-
-Use `Result<T, E>` for expected errors:
+#### Bad Examples
 
 ```typescript
-// ✅ Good - Explicit error handling
-async loadPlugin(id: PluginId): Promise<Result<Plugin, PluginError>> {
+// ❌ Bad: Using 'any'
+function processData(data: any) {
+  return data.map(x => x.value); // Unsafe!
+}
+
+// ❌ Bad: Throwing for expected errors
+function loadPlugin(path: string): Plugin {
+  if (!fs.existsSync(path)) {
+    throw new Error('Not found'); // Use Result instead
+  }
   // ...
 }
 
-// ❌ Bad - Exceptions for expected errors
-async loadPlugin(id: PluginId): Promise<Plugin> {
-  throw new Error('Plugin not found'); // Don't do this
+// ❌ Bad: Hard-coded dependencies
+class PluginOrchestrator {
+  private repository = new FileSystemPluginRepository(); // Tightly coupled
 }
 ```
-
-**Benefits:**
-- Explicit error handling
-- Type-safe errors
-- No silent failures
-
-### Functional Core, Imperative Shell (FCIS)
-
-Separate pure logic from I/O:
-
-```typescript
-// ✅ Functional Core (pure, no I/O)
-export function validatePluginManifest(manifest: unknown): Result<PluginManifest, ValidationError> {
-  // Pure validation logic
-}
-
-// ✅ Imperative Shell (I/O)
-export class FileSystemPluginRepository {
-  async get(id: PluginId): Promise<Result<Plugin, PluginError>> {
-    const content = await fs.readFile(path); // I/O
-    return validatePluginManifest(content);  // Pure logic
-  }
-}
-```
-
-**Benefits:**
-- Testable without mocks (functional core)
-- Clear separation of concerns
-- Easy to reason about
-
----
-
-## Code Style
-
-### TypeScript
-
-- **Strict mode:** Enabled (no `any` without justification)
-- **Explicit types:** All function parameters and return types typed
-- **No magic numbers/strings:** Use constants
-- **Prefer `const`:** Only use `let` when necessary
 
 ### Naming Conventions
 
-- **Interfaces:** Prefix with `I` (e.g., `ILogger`, `IPluginRepository`)
-- **Classes:** PascalCase (e.g., `PluginOrchestrator`, `ConsoleLogger`)
-- **Functions/Methods:** camelCase (e.g., `loadPlugin`, `validateManifest`)
-- **Constants:** UPPER_SNAKE_CASE (e.g., `MAX_RETRIES`, `DEFAULT_TIMEOUT`)
-- **Files:** Match class name (e.g., `PluginOrchestrator.ts`)
+- **Classes/Interfaces:** PascalCase (`PluginOrchestrator`, `ILogger`)
+- **Functions/Variables:** camelCase (`loadPlugin`, `pluginId`)
+- **Constants:** UPPER_SNAKE_CASE (`MAX_RETRIES`, `DEFAULT_TIMEOUT`)
+- **Files:** kebab-case (`plugin-orchestrator.ts`, `load-plugin-handler.ts`)
 
-### JSDoc Documentation
+### Error Handling
 
-All public APIs must have JSDoc:
+Follow [Error Code Conventions](docs/specs/ERROR_CODE_CONVENTIONS.md):
 
 ```typescript
-/**
- * Load a plugin by ID
- * 
- * @param pluginId - The unique plugin identifier
- * @returns Result containing Plugin on success, PluginError on failure
- * @example
- * ```typescript
- * const result = await orchestrator.loadPlugin(pluginId);
- * if (result.isSuccess()) {
- *   console.log('Plugin loaded:', result.getValue());
- * }
- * ```
- */
-async loadPlugin(pluginId: PluginId): Promise<Result<Plugin, PluginError>> {
-  // ...
-}
+// ✅ Good: Semantic error codes
+new PluginError('PLUGIN_LOAD_FAILED', 'Failed to load plugin', { path });
+new ValidationError('INVALID_MANIFEST', 'Missing required field: name');
 ```
 
-**Required:**
-- Description of purpose
-- `@param` tags with types and descriptions
-- `@returns` tag with type and description
-- `@example` with usage (for complex APIs)
+### Logging
 
-**Optional:**
-- `@throws` if applicable (rare - use Result<T, E> instead)
-- `@deprecated` if deprecating
-- `@see` for related methods
+Follow [Logging Guidelines](docs/LOGGING_GUIDELINES.md):
+
+```typescript
+// ✅ Good: Structured logging with context
+logger.info('Plugin loaded successfully', {
+  pluginId: plugin.id.value,
+  name: plugin.name,
+  version: plugin.version
+});
+
+// ❌ Bad: Unstructured logging
+logger.info(`Loaded plugin ${plugin.name}`); // Hard to parse
+```
 
 ---
 
-## Testing Guidelines
+## Testing Requirements
 
-### Testing Philosophy
+### Test Coverage
 
-**Test behavior, not implementation.**
+- **Unit tests:** Required for all functional core logic
+- **Integration tests:** Required for imperative shell
+- **E2E tests:** Required for critical user workflows
 
-```typescript
-// ✅ Good - Test behavior
-it('should load plugin successfully', async () => {
-  const result = await orchestrator.loadPlugin(pluginId);
-  expect(result.isSuccess()).toBe(true);
-  expect(result.getValue().id.value).toBe('test-plugin');
-});
+### Test Standards
 
-// ❌ Bad - Test implementation
-it('should call repository.get', async () => {
-  await orchestrator.loadPlugin(pluginId);
-  expect(mockRepository.get).toHaveBeenCalled(); // Too implementation-focused
-});
-```
+1. **Test behavior, not implementation**
+   ```typescript
+   // ✅ Good
+   it('should return validation error for invalid semver', ...)
+   
+   // ❌ Bad
+   it('should call validateSemver with version string', ...)
+   ```
 
-### Test Types
+2. **Real assertions**
+   ```typescript
+   // ✅ Good
+   expect(result.isFailure()).toBe(true);
+   expect(result.getError().code).toBe('INVALID_VERSION');
+   
+   // ❌ Bad
+   expect(result).toBeDefined(); // Weak assertion
+   ```
 
-1. **Unit Tests** (Functional Core)
-   - Test pure functions without mocks
-   - Fast (<10ms per test)
-   - High coverage (>90%)
+3. **No mocks in functional core**
+   ```typescript
+   // ✅ Good: Pure function, no mocks
+   describe('PluginVersion.parse', () => {
+     it('should parse valid semver', () => {
+       const result = PluginVersion.parse('1.2.3');
+       expect(result.isSuccess()).toBe(true);
+     });
+   });
+   ```
 
-2. **Integration Tests** (Imperative Shell)
-   - Test I/O with mocked dependencies
-   - Moderate speed (<100ms per test)
-   - Good coverage (>80%)
+4. **Mocks for imperative shell**
+   ```typescript
+   // ✅ Good: Mock I/O dependencies
+   describe('FileSystemPluginRepository', () => {
+     it('should load plugin from filesystem', async () => {
+       const mockFs = { readFile: vi.fn().mockResolvedValue('...') };
+       const repository = new FileSystemPluginRepository(mockFs, ...);
+       // ...
+     });
+   });
+   ```
 
-3. **End-to-End Tests** (Full Workflows)
-   - Test complete scenarios
-   - Slower (1-5s per test)
-   - Focus on critical paths
+### Running Tests
 
-### Real Assertions
-
-**Always use specific assertions:**
-
-```typescript
-// ✅ Good - Specific assertions
-expect(result.isSuccess()).toBe(true);
-expect(result.getValue().id.value).toBe('test-plugin');
-expect(result.getValue().version.value).toBe('1.0.0');
-
-// ❌ Bad - Shallow assertions
-expect(result).toBeDefined(); // Not specific enough
-expect(result.getValue()).toBeTruthy(); // Too vague
-```
-
-### Test Coverage Requirements
-
-| Area | Line Coverage | Branch Coverage |
-|------|---------------|-----------------|
-| **Functional Core** | >80% | >75% |
-| **Imperative Shell** | >75% | >70% |
-| **Overall** | >70% | >65% |
-
-Check coverage:
 ```bash
+# All tests
+npm test
+
+# Unit tests only
+npm run test:unit
+
+# Integration tests only
+npm run test:integration
+
+# Watch mode (auto-rerun)
+npm run test:watch
+
+# Coverage report
 npm run test:coverage
 ```
 
+### Test Quality Gates
+
+- **100% pass rate** required
+- **Zero flaky tests** allowed
+- **Coverage:** Aim for 85%+ on functional core
+
 ---
 
-## Commit Guidelines
+## Pull Request Process
 
-### Conventional Commits
+### Before Opening PR
+
+1. ✅ **All quality gates pass** (build, test, lint, type-check)
+2. ✅ **Tests added** for new functionality
+3. ✅ **Documentation updated** (README, JSDoc, ADRs if needed)
+4. ✅ **Commits follow conventions** (see below)
+5. ✅ **Branch is up-to-date** with main
+
+### PR Template
+
+When opening a PR, include:
+
+```markdown
+## Description
+Brief description of changes
+
+## Type of Change
+- [ ] Bug fix (non-breaking)
+- [ ] New feature (non-breaking)
+- [ ] Breaking change
+- [ ] Documentation update
+
+## Related Issues
+Closes #123
+
+## Testing
+- [ ] Unit tests added/updated
+- [ ] Integration tests added/updated
+- [ ] All tests passing
+
+## Checklist
+- [ ] Code follows style guidelines
+- [ ] Self-review completed
+- [ ] Documentation updated
+- [ ] No new warnings
+- [ ] All quality gates pass
+```
+
+### Review Process
+
+1. **Automated checks** must pass (CI)
+2. **At least one approval** from maintainer required
+3. **Address feedback** in new commits (don't force-push during review)
+4. **Squash commits** before merge (if requested)
+
+### After Approval
+
+- Maintainer will **squash and merge** with clean commit message
+- Delete your feature branch after merge
+
+---
+
+## Commit Message Guidelines
 
 We follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+### Format
 
 ```
 <type>(<scope>): <subject>
@@ -376,169 +383,131 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 <footer>
 ```
 
-**Types:**
-- `feat`: New feature
-- `fix`: Bug fix
-- `docs`: Documentation changes
-- `test`: Test changes
-- `refactor`: Code refactoring (no behavior change)
-- `chore`: Build, dependencies, tooling
-- `perf`: Performance improvements
+### Types
 
-**Examples:**
+- **feat:** New feature
+- **fix:** Bug fix
+- **docs:** Documentation changes
+- **refactor:** Code refactor (no behavior change)
+- **test:** Test additions or fixes
+- **chore:** Build/tooling changes
 
-```
-feat(plugins): add plugin hot reload support
+### Examples
 
-Implement file watcher to detect plugin changes and reload automatically
-without requiring full system restart.
+```bash
+# Feature
+feat(plugins): Add hot-reload support for plugin changes
+
+Implements file watching with chokidar. Plugins are automatically
+reloaded when skill.json or SKILL.md changes.
 
 Closes #42
+
+# Bug fix
+fix(mcp): Handle connection failures gracefully
+
+Add retry logic for MCP server connections. Timeout increased to 5s.
+
+# Documentation
+docs: Update README with production readiness features
+
+Add PBI-1.7 completion status, error handling section, and test metrics.
+
+# Refactor
+refactor(tools): Extract validation logic to pure function
+
+Move schema validation out of ToolRegistry into separate validator.
+No behavior change.
 ```
 
-```
-fix(agent): prevent infinite tool calling loops
+### Commit Message Rules
 
-Add loop protection (max 5 iterations) to prevent agents from calling
-tools infinitely when tool results don't satisfy agent expectations.
-
-Closes #56
-```
-
-```
-test(tools): add integration tests for ToolInvoker
-
-Add 20 integration tests covering:
-- Successful tool invocation
-- Parameter validation errors
-- Tool execution errors
-- Concurrent tool calls
-```
-
-### Commit Hygiene
-
-- **One logical change per commit**
-- **Clear, descriptive messages**
-- **Reference issues/PBIs**
-- **No "WIP" or "fix" commits in main branch** (squash before merging)
+- **Subject line:** <50 characters, imperative mood
+- **Body:** Wrap at 72 characters, explain *what* and *why*
+- **Footer:** Reference issues (e.g., `Closes #123`)
 
 ---
 
-## Pull Request Process
+## Documentation
 
-### Before Opening PR
+### When to Update Docs
 
-1. ✅ All quality gates pass
-2. ✅ Tests added and passing
-3. ✅ Documentation updated
-4. ✅ Handoff document created (for PBIs)
-5. ✅ Code reviewed locally
+- **README:** For user-facing features
+- **JSDoc:** For all public APIs
+- **ADRs:** For architectural decisions
+- **Implementation docs:** For PBI handoffs
 
-### PR Title
+### JSDoc Standards
 
-Use conventional commits format:
-
+```typescript
+/**
+ * Load a plugin from a filesystem path
+ * 
+ * Reads the plugin manifest, validates it, and creates a Plugin entity.
+ * Does not load tools or start MCP servers.
+ * 
+ * @param path - Absolute path to plugin directory
+ * @returns Result containing loaded Plugin or error
+ * @throws Never - all errors returned as Result
+ * 
+ * @example
+ * ```typescript
+ * const result = await repository.loadByPath('/plugins/weather');
+ * if (result.isSuccess()) {
+ *   console.log(`Loaded: ${result.getValue().name}`);
+ * }
+ * ```
+ */
+async loadByPath(path: string): Promise<Result<Plugin, Error>> {
+  // ...
+}
 ```
-feat(plugins): add plugin hot reload support
-fix(agent): prevent infinite tool calling loops
-docs(readme): update installation instructions
-```
 
-### PR Description Template
+### ADR Template
+
+When making architectural decisions, document them:
 
 ```markdown
-## Description
-Brief description of changes.
+# ADR NNN: Title
 
-## Type of Change
-- [ ] Bug fix
-- [ ] New feature
-- [ ] Breaking change
-- [ ] Documentation update
+## Status
+Accepted | Proposed | Deprecated
 
-## Testing
-- Describe testing performed
-- List test files added/modified
-- Current coverage: XX%
+## Context
+What problem are we solving?
 
-## Quality Gates
-- [x] Build passes
-- [x] Tests pass (100%)
-- [x] Type check passes
-- [x] Lint passes
+## Decision
+What did we decide?
 
-## Documentation
-- [ ] JSDoc updated
-- [ ] README updated
-- [ ] Architecture docs updated
-- [ ] Handoff document created
+## Rationale
+Why this decision?
 
-## Related Issues
-Closes #XX
+## Alternatives Considered
+What else did we consider?
+
+## Consequences
+What are the trade-offs?
+
+## References
+Links to related docs
 ```
 
-### PR Review Process
-
-1. **Automated Checks** - CI runs quality gates
-2. **Code Review** - At least one approval required
-3. **Testing Review** - Verify tests are meaningful
-4. **Documentation Review** - Ensure docs are complete
-5. **Merge** - Squash merge preferred
-
-### Review Criteria
-
-Reviewers will check:
-- ✅ Quality gates pass
-- ✅ Tests are meaningful (not shallow)
-- ✅ Code follows architecture principles
-- ✅ Documentation is complete
-- ✅ No unnecessary complexity
-- ✅ Error handling is proper (Result<T, E>)
-
 ---
 
-## Documentation
+## Need Help?
 
-### What to Document
-
-- **Public APIs** - JSDoc on all exports
-- **Architecture decisions** - Why, not just what
-- **Complex logic** - Explain non-obvious code
-- **Integration points** - How slices communicate
-- **Error scenarios** - What can fail, how handled
-
-### Where to Document
-
-- **Code** - JSDoc for APIs, inline comments for complex logic
-- **Specs** - High-level design (docs/specs/)
-- **Handoffs** - PBI completion summaries (docs/implementation/)
-- **README** - User-facing documentation
-- **Architecture docs** - System design (docs/ARCHITECTURE.md)
-
-### Documentation Standards
-
-- **Clear and concise** - No jargon without explanation
-- **Examples included** - Show don't tell
-- **Up-to-date** - Update with code changes
-- **Consistent format** - Follow existing patterns
-
----
-
-## Getting Help
-
-- **Questions?** Open a [GitHub Discussion](https://github.com/your-org/openclaw-lite/discussions)
-- **Bug found?** Open a [GitHub Issue](https://github.com/your-org/openclaw-lite/issues)
-- **Stuck?** Ask in the discussion thread
-- **Documentation unclear?** Submit a PR to improve it
+- **Questions:** Open a [Discussion](https://github.com/your-org/openclaw-lite/discussions)
+- **Bugs:** Open an [Issue](https://github.com/your-org/openclaw-lite/issues)
+- **Chat:** Join our Discord (link TBD)
 
 ---
 
 ## Recognition
 
-Contributors will be acknowledged in:
-- CHANGELOG.md (per release)
-- README.md (major contributors)
-- GitHub contributors graph
+Contributors are recognized in:
+- [CONTRIBUTORS.md](CONTRIBUTORS.md) file
+- Release notes
+- Project README (for significant contributions)
 
 ---
 
