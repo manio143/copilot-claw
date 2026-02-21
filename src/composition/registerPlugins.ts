@@ -118,6 +118,23 @@ export async function registerPlugins(): Promise<void> {
     orchestrator
   );
 
+  // Auto-discover and load plugins if configured
+  if (config.plugins?.autoDiscover) {
+    logger.info('Auto-discovering plugins...');
+    const discoverResult = await orchestrator.discoverAndLoadAll();
+    
+    if (discoverResult.isSuccess()) {
+      const plugins = discoverResult.getValue();
+      logger.info(`Auto-discovery complete: ${plugins.length} plugin(s) loaded`, {
+        plugins: plugins.map(p => ({ name: p.name, id: p.id.value, version: p.version }))
+      });
+    } else {
+      logger.warn('Plugin auto-discovery failed', {
+        error: discoverResult.getError().message
+      });
+    }
+  }
+
   // Enable hot-reload if configured
   if (config.plugins?.hotReload?.enabled) {
     const result = await orchestrator.enableHotReload();
@@ -132,6 +149,7 @@ export async function registerPlugins(): Promise<void> {
 
   logger.debug('Plugin slice registered', {
     searchPaths: config.plugins?.searchPaths ?? ['~/.openclaw-lite/skills'],
+    autoDiscover: config.plugins?.autoDiscover ?? false,
     hotReloadEnabled: config.plugins?.hotReload?.enabled ?? false,
   });
 }
