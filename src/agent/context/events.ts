@@ -82,6 +82,44 @@ export class CompactionCompleteEvent implements DomainEvent<CompactionCompletePa
 }
 
 /**
+ * Payload for compaction triggered event
+ */
+export interface CompactionTriggeredPayload {
+  /**
+   * Session ID where compaction was triggered
+   */
+  sessionId: string;
+
+  /**
+   * Whether this was manually triggered
+   */
+  manual: boolean;
+
+  /**
+   * Trigger reason/source
+   */
+  reason?: string;
+}
+
+/**
+ * Event published when compaction is manually triggered
+ */
+export class CompactionTriggeredEvent implements DomainEvent<CompactionTriggeredPayload> {
+  readonly eventName = ContextEvents.COMPACTION_TRIGGERED;
+  readonly occurredAt: Date;
+  readonly payload: CompactionTriggeredPayload;
+
+  constructor(sessionId: string, manual: boolean, reason?: string) {
+    this.occurredAt = new Date();
+    this.payload = {
+      sessionId,
+      manual,
+      reason,
+    };
+  }
+}
+
+/**
  * Payload for memory extracted event
  */
 export interface MemoryExtractedPayload {

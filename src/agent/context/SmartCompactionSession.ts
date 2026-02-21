@@ -8,14 +8,17 @@
 import { ICopilotClient } from '../domain/interfaces/ICopilotClient.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IEventBus } from '../../core/interfaces/IEventBus.js';
-import { SessionConfig, SessionEvent } from './types.js';
+import { SessionConfig, SessionEvent, Message, CompactionResult } from './types.js';
 import {
   CompactionStartedEvent,
   CompactionCompleteEvent,
+  CompactionTriggeredEvent,
   SessionCreatedEvent,
 } from './events.js';
 import { Result } from '../../core/types/Result.js';
 import { CopilotError } from '../domain/interfaces/ICopilotClient.js';
+import { ModelSelector } from '../model-selection/ModelSelector.js';
+import { TaskType } from '../model-selection/types.js';
 
 /**
  * SmartCompactionSession class
@@ -53,7 +56,8 @@ export class SmartCompactionSession {
   constructor(
     private readonly client: ICopilotClient,
     private readonly tracer: ITracer,
-    private readonly eventBus: IEventBus
+    private readonly eventBus: IEventBus,
+    private readonly modelSelector?: ModelSelector
   ) {}
 
   /**
@@ -239,6 +243,174 @@ export class SmartCompactionSession {
 
       span.setStatus('ok');
       return Result.ok(undefined);
+    });
+  }
+
+  /**
+   * Manually trigger compaction for a session
+   * 
+   * This method:
+   * 1. Generates a summary of the conversation history
+   * 2. Creates a new session with the summary as context
+   * 3. Publishes CompactionTriggeredEvent
+   * 4. Returns compaction result with statistics
+   * 
+   * @param sessionId - Session ID to compact
+   * @param messages - Conversation history to compact
+   * @param retainRecent - Number of recent messages to retain (default: 5)
+   * @returns Result containing compaction result or error
+   */
+  async compactManually(
+    sessionId: string,
+    messages: Message[],
+    retainRecent: number = 5
+  ): Promise<Result<CompactionResult, CopilotError>> {
+    return this.tracer.span('context.compaction.manual', async (span) => {
+      span.setAttribute('sessionId', sessionId);
+      span.setAttribute('messageCount', messages.length);
+      span.setAttribute('retainRecent', retainRecent);
+
+      try {
+        // Validate inputs
+        if (messages.length === 0) {
+          span.setStatus('error', 'No messages to compact');
+          return Result.fail(
+            new CopilotError('INVALID_INPUT', 'No messages to compact')
+          );
+        }
+
+        // Publish triggered event
+        await this.eventBus.publish(
+          new CompactionTriggeredEvent(sessionId, true, 'manual-compaction')
+        );
+
+        // 1. Generate summary
+        const summaryResult = await this.generateSummary(messages, sessionId);
+        if (summaryResult.isFailure()) {
+          span.setStatus('error', summaryResult.getError().message);
+          return Result.fail(summaryResult.getError());
+        }
+
+        const summary = summaryResult.getValue();
+        span.setAttribute('summaryLength', summary.length);
+
+        // 2. Create new session with summary as system prompt
+        const newSessionId = `${sessionId}-compacted-${Date.now()}`;
+        const createResult = await this.createSession({
+          model: 'gpt-5', // Use default model
+          systemPrompt: `Previous conversation summary:\n\n${summary}`,
+          sessionId: newSessionId,
+        });
+
+        if (createResult.isFailure()) {
+          span.setStatus('error', createResult.getError().message);
+          return Result.fail(createResult.getError());
+        }
+
+        const actualNewSessionId = createResult.getValue();
+
+        // 3. Build result
+        const recentMessages = messages.slice(-retainRecent);
+        const result: CompactionResult = {
+          success: true,
+          newSessionId: actualNewSessionId,
+          messagesBefore: messages.length,
+          messagesAfter: 1 + recentMessages.length, // summary + recent messages
+          summary,
+        };
+
+        span.setAttribute('newSessionId', actualNewSessionId);
+        span.setAttribute('messagesAfter', result.messagesAfter);
+        span.setStatus('ok');
+
+        return Result.ok(result);
+      } catch (error) {
+        const errorMsg = (error as Error).message;
+        span.setStatus('error', errorMsg);
+        return Result.fail(
+          new CopilotError('COMPACTION_FAILED', `Manual compaction failed: ${errorMsg}`)
+        );
+      }
+    });
+  }
+
+  /**
+   * Generate a summary of conversation history
+   * Uses ModelSelector to choose appropriate model for the RESEARCH task
+   * 
+   * @param messages - Messages to summarize
+   * @param sessionId - Session ID for tracing
+   * @returns Result containing summary or error
+   */
+  private async generateSummary(
+    messages: Message[],
+    sessionId: string
+  ): Promise<Result<string, CopilotError>> {
+    return this.tracer.span('context.compaction.summary', async (span) => {
+      span.setAttribute('sessionId', sessionId);
+      span.setAttribute('messageCount', messages.length);
+
+      try {
+        // Select model for summary generation (RESEARCH task)
+        let summaryModel = 'gpt-5'; // Default fallback
+        if (this.modelSelector) {
+          summaryModel = this.modelSelector.selectForTask(TaskType.RESEARCH, 'medium');
+          span.setAttribute('selectedModel', summaryModel);
+        }
+
+        // Build prompt for summary
+        const conversationText = messages
+          .map((m) => `${m.role}: ${m.content}`)
+          .join('\n\n');
+
+        const summaryPrompt = `Please provide a concise summary of the following conversation, capturing key points, decisions, and context:
+
+${conversationText}
+
+Summary:`;
+
+        // Create temporary session for summary generation
+        const tempSessionResult = await this.client.createSession({
+          model: summaryModel,
+          temperature: 0.3, // Lower temperature for focused summarization
+          maxTokens: 1000,
+        });
+
+        if (tempSessionResult.isFailure()) {
+          span.setStatus('error', tempSessionResult.getError().message);
+          return Result.fail(tempSessionResult.getError());
+        }
+
+        const tempSessionId = tempSessionResult.getValue();
+
+        try {
+          // Generate summary
+          const messageResult = await this.client.sendMessage(tempSessionId, {
+            role: 'user',
+            content: summaryPrompt,
+          });
+
+          if (messageResult.isFailure()) {
+            span.setStatus('error', messageResult.getError().message);
+            return Result.fail(messageResult.getError());
+          }
+
+          const summary = messageResult.getValue().content;
+          span.setAttribute('summaryLength', summary.length);
+          span.setStatus('ok');
+
+          return Result.ok(summary);
+        } finally {
+          // Cleanup temp session
+          await this.client.closeSession(tempSessionId);
+        }
+      } catch (error) {
+        const errorMsg = (error as Error).message;
+        span.setStatus('error', errorMsg);
+        return Result.fail(
+          new CopilotError('SUMMARY_FAILED', `Failed to generate summary: ${errorMsg}`)
+        );
+      }
     });
   }
 

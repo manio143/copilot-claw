@@ -23,16 +23,19 @@ export {
   ContextEvents,
   Message,
   ExtractedMemory,
+  CompactionResult,
 } from './types.js';
 
 export {
   CompactionStartedEvent,
   CompactionCompleteEvent,
+  CompactionTriggeredEvent,
   MemoryExtractedEvent,
   MemoryWrittenEvent,
   SessionCreatedEvent,
   CompactionStartedPayload,
   CompactionCompletePayload,
+  CompactionTriggeredPayload,
   MemoryExtractedPayload,
   MemoryWrittenPayload,
   SessionCreatedPayload,

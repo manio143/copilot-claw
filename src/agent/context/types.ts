@@ -70,6 +70,7 @@ export interface SessionEvent {
 export enum ContextEvents {
   COMPACTION_STARTED = 'context.compaction.started',
   COMPACTION_COMPLETE = 'context.compaction.complete',
+  COMPACTION_TRIGGERED = 'context.compaction.triggered',
   MEMORY_EXTRACTED = 'context.memory.extracted',
   MEMORY_WRITTEN = 'context.memory.written',
   SESSION_CREATED = 'context.session.created',
@@ -118,4 +119,34 @@ export interface ExtractedMemory {
    * Confidence level
    */
   confidence: 'high' | 'medium' | 'low';
+}
+
+/**
+ * Result of manual compaction operation
+ */
+export interface CompactionResult {
+  /**
+   * Whether compaction succeeded
+   */
+  success: boolean;
+
+  /**
+   * New session ID after compaction
+   */
+  newSessionId: string;
+
+  /**
+   * Number of messages before compaction
+   */
+  messagesBefore: number;
+
+  /**
+   * Number of messages after compaction (summary + recent messages)
+   */
+  messagesAfter: number;
+
+  /**
+   * Generated summary of conversation history
+   */
+  summary: string;
 }
