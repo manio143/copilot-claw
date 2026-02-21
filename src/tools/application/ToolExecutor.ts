@@ -16,7 +16,9 @@
  * - Imperative shell: ToolInvoker (coordinates I/O, registry, tracing)
  */
 
-import Ajv, { ValidateFunction, ErrorObject } from 'ajv';
+import AjvModule, { ValidateFunction, ErrorObject } from 'ajv';
+// Handle both CJS default export and ESM module resolution
+const Ajv = (AjvModule as any).default || AjvModule;
 import { IToolRegistry } from '../domain/interfaces/IToolRegistry.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer, ISpan } from '../../core/interfaces/ITracer.js';
