@@ -5,11 +5,42 @@ import { IMCPToolRegistry } from '../domain/IMCPToolRegistry';
 import { MCPTool } from '../domain/MCPTool';
 import { ILogger } from '../../core/interfaces/ILogger';
 
+/**
+ * MCP Tool Registry Implementation
+ * 
+ * In-memory registry for MCP-provided tools. Maintains a map of
+ * namespaced tool names to tool definitions.
+ * 
+ * Tools are indexed by their namespaced name ("serverId:toolName") to
+ * prevent collisions between servers.
+ * 
+ * @example
+ * ```typescript
+ * const registry = new MCPToolRegistry(logger);
+ * 
+ * // Register tools from a server
+ * registry.register([tool1, tool2]);
+ * 
+ * // Get a specific tool
+ * const tool = registry.get('filesystem:read_file');
+ * 
+ * // Get all tools from a server
+ * const serverTools = registry.getByServer('filesystem');
+ * ```
+ */
 export class MCPToolRegistry implements IMCPToolRegistry {
   private tools: Map<string, MCPTool> = new Map();
   
+  /**
+   * Create a new MCP tool registry
+   * @param logger - Logger for operational events
+   */
   constructor(private readonly logger: ILogger) {}
   
+  /**
+   * Register tools from an MCP server
+   * @param tools - Array of tools to register
+   */
   register(tools: MCPTool[]): Result<void, DomainError> {
     for (const tool of tools) {
       this.tools.set(tool.namespacedName, tool);
