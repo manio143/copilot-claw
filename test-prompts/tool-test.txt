@@ -1,0 +1,1 @@
+Use the sessions_list tool to show me what agents are active.

@@ -5,12 +5,12 @@
 
 import { Container, Tokens } from './Container.js';
 import { CopilotClient } from '../agent/infrastructure/CopilotClient.js';
-import { BasicAgentSession } from '../agent/infrastructure/BasicAgentSession.js';
+import { CopilotAuthService } from '../agent/infrastructure/CopilotAuthService.js';
 import { AgentSessionManager } from '../agent/application/AgentSessionManager.js';
 import { SystemPromptBuilder } from '../agent/application/SystemPromptBuilder.js';
 import { ToolExecutor } from '../agent/application/ToolExecutor.js';
-import { ICopilotClient, SessionConfig } from '../agent/domain/interfaces/ICopilotClient.js';
-import { IAgentSession } from '../agent/domain/interfaces/IAgentSession.js';
+import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
+import { ICopilotAuthService } from '../agent/domain/interfaces/ICopilotAuthService.js';
 import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager.js';
 import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator.js';
 import { IMCPManager } from '../mcp/domain/IMCPManager.js';
@@ -29,31 +29,13 @@ export function registerAgent(config?: AppConfig): void {
   const tracer = Container.resolve<ITracer>(Tokens.ITracer);
   const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
 
-  // Create and register CopilotClient (singleton)
-  const copilotClient = new CopilotClient(logger, tracer, toolRegistry);
+  // Create and register CopilotAuthService (singleton)
+  const authService = new CopilotAuthService(logger);
+  Container.registerInstance<ICopilotAuthService>(Tokens.ICopilotAuthService, authService);
+
+  // Create and register CopilotClient with auth service (singleton)
+  const copilotClient = new CopilotClient(logger, tracer, toolRegistry, authService);
   Container.registerInstance<ICopilotClient>(Tokens.ICopilotClient, copilotClient);
-
-  // Register IAgentSession as transient (new instance per request)
-  // This allows multiple concurrent sessions
-  Container.register<IAgentSession>(Tokens.IAgentSession, class extends BasicAgentSession {
-    constructor() {
-      // Default session configuration from app config
-      const defaultConfig: SessionConfig = {
-        model: config?.agent?.model?.defaultModel ?? 'gpt-5',
-        temperature: config?.agent?.model?.temperature ?? 0.7,
-        maxTokens: config?.agent?.model?.maxTokens ?? 4096,
-      };
-
-      // Resolve dependencies from container
-      const client = Container.resolve<ICopilotClient>(Tokens.ICopilotClient);
-      const log = Container.resolve<ILogger>(Tokens.ILogger);
-      const trace = Container.resolve<ITracer>(Tokens.ITracer);
-      const events = Container.resolve<IEventBus>(Tokens.IEventBus);
-      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
-
-      super(client, log, trace, events, defaultConfig, toolRegistry);
-    }
-  });
 
   // Register AgentSessionManager (singleton)
   // This orchestrates all Phase 1 components
@@ -81,7 +63,9 @@ export function registerAgent(config?: AppConfig): void {
     eventBus
   );
 
+  // Use existing copilotClient instance
   const agentSessionManager = new AgentSessionManager(
+    copilotClient,
     pluginOrchestrator,
     mcpManager,
     toolRegistry,

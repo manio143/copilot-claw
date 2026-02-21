@@ -114,7 +114,7 @@ export const SessionsListToolSchema = {
 export const SessionsSendToolSchema = {
   name: 'sessions_send',
   description:
-    'Send a message to an existing sub-agent session. Use this to provide additional instructions, ask for clarification, or request follow-up analysis from a running sub-agent. The agent must be in "keep" mode (not auto-deleted).',
+    'Send a message to another agent session. Child agents: use this ONCE to send "Task complete: [summary]" when done. Parent agents: use to communicate mid-task if needed. The agent must be in "keep" mode (not auto-deleted).',
   parameters: {
     type: 'object' as const,
     properties: {
@@ -141,7 +141,7 @@ export const SessionsSendToolSchema = {
 export const SessionsStatusToolSchema = {
   name: 'sessions_status',
   description:
-    'Check the status of a spawned sub-agent. Returns the current status (running/completed/failed), response (if completed), duration, and any error messages. Use this to poll for completion of non-blocking spawn operations.',
+    'Check the status of a spawned sub-agent. Use sparingly - sub-agents will notify you when complete via sessions_send. Only call this if: 1) more than 60 seconds have passed, 2) you need to verify the agent is still running, 3) you haven\'t received a completion message. Returns the current status (running/completed/failed), response (if completed), duration, and any error messages.',
   parameters: {
     type: 'object' as const,
     properties: {

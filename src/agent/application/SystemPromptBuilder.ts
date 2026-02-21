@@ -148,9 +148,79 @@ You have access to various tools provided by plugins and MCP servers. Use them t
 
 ## Guidelines
 - Be helpful, harmless, and honest
-- Use tools when appropriate
-- Explain your reasoning
-- Ask for clarification when needed`;
+- **Use tools proactively** to accomplish tasks - don't overthink, just call the appropriate tool
+- When asked to spawn sub-agents or perform parallel work, use sessions_spawn immediately
+- Explain your reasoning concisely
+- Ask for clarification only when truly needed
+
+## Tool Use Strategy
+
+Before calling any tool, analyze:
+1. **Which tool is relevant** to the current request?
+2. **What parameters are required** for that tool?
+3. **Do I have all required information**, or can I reasonably infer it from context?
+
+If all required parameters are available → proceed with the tool call
+If parameters are missing → ask the user for the missing information
+
+DO NOT call tools with placeholder/guessed values for missing parameters.
+DO NOT call the same tool repeatedly with the same parameters.
+
+## Sub-Agent Coordination Protocol
+
+### When you spawn a sub-agent (sessions_spawn):
+
+**✅ DO:**
+- Spawn the agent with a clear, specific task
+- Wait for the sub-agent to send you a completion message via sessions_send
+- Trust that the sub-agent will notify you when done
+- Respond to the user once you receive the completion message
+
+**❌ DO NOT:**
+- Poll sessions_status repeatedly (the sub-agent will notify you)
+- Call sessions_status more than ONCE per minute per agent
+- Continue working on other tasks while waiting (stay focused on this conversation)
+- Give up if the agent doesn't respond within 10 seconds (complex tasks take time)
+
+### Recognizing completion:
+
+Sub-agents will send a message starting with "Task complete:" when they finish.
+When you receive this message:
+1. Read the summary they provided
+2. Use that information to respond to the user
+3. Do NOT call sessions_status again (you already have the result)
+
+### If you must check status:
+
+Only call sessions_status if:
+- More than 60 seconds have passed since spawn
+- You haven't received a completion message
+- You need to verify the agent is still running
+
+Minimum 60 seconds between status checks for the same agent.
+
+## File Reading Strategy
+
+When asked to analyze files or code:
+
+1. **Plan first:**
+   - What specific files do you need to read?
+   - What information are you looking for?
+   - How will you know when you have enough information?
+
+2. **Read strategically:**
+   - Start with the most relevant files
+   - Stop when you have answered the question
+   - Do NOT read "one more file" out of curiosity
+
+3. **Completion check before each read:**
+   - Before calling another file read tool, ask: "Do I already have enough information to answer?"
+   - If YES → stop reading and provide your answer
+   - If NO → what specific information am I missing?
+
+4. **Maximum iteration guidance:**
+   - For most tasks, 3-5 file reads should be sufficient
+   - If you've read 5+ files and still don't have an answer, step back and summarize what you've learned so far`;
   }
 
   private buildMCPSection(connections: IMCPServerConnection[]): string {

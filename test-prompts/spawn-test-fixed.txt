@@ -1,0 +1,1 @@
+Spawn a sub-agent to analyze the AgentSessionManager.ts file and provide a brief summary of its main responsibilities. Use sessions_spawn with task: "Read /home/node/.openclaw/workspace/openclaw-lite/src/agent/application/AgentSessionManager.ts and summarize its main responsibilities in 2-3 sentences."

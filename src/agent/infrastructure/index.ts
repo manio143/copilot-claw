@@ -4,3 +4,4 @@
  */
 
 export { CopilotClient } from './CopilotClient.js';
+export { CopilotAuthService } from './CopilotAuthService.js';

@@ -54,7 +54,7 @@ export interface AgentInfo {
   /**
    * Current status of the agent
    */
-  status: 'running' | 'completed' | 'failed';
+  status: 'running' | 'completed' | 'failed' | 'not_found';
 
   /**
    * Task description

@@ -35,6 +35,9 @@ import { IToolExecutor } from '../domain/interfaces/IToolExecutor.js';
 import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator.js';
 import { IMCPManager } from '../../mcp/domain/IMCPManager.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { ICopilotClient, SessionConfig, Message, AssistantResponse, ToolCall } from '../domain/interfaces/ICopilotClient.js';
+import { SessionId } from '../domain/value-objects/SessionId.js';
+import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IEventBus, DomainEvent } from '../../core/interfaces/IEventBus.js';
@@ -42,6 +45,11 @@ import { Result } from '../../core/types/Result.js';
 import { DomainError } from '../../core/errors/DomainError.js';
 import { SessionError } from '../../core/errors/SessionError.js';
 import { ToolExecutionError } from '../../core/errors/ToolExecutionError.js';
+
+/**
+ * Maximum number of tool call iterations to prevent infinite loops
+ */
+const MAX_TOOL_CALL_ITERATIONS = 5;
 
 /**
  * Agent session manager implementation
@@ -54,8 +62,14 @@ export class AgentSessionManager implements IAgentSessionManager {
   private initialized = false;
   private config?: AgentSessionConfig;
   private eventSubscriptions: Array<() => void> = []; // Track subscriptions for cleanup
+  
+  // Session state (ported from BasicAgentSession)
+  private sessionId: SessionId;
+  private copilotSessionId: string | null = null;
+  private history: ConversationHistory;
 
   constructor(
+    private readonly copilotClient: ICopilotClient,
     private readonly pluginOrchestrator: IPluginOrchestrator,
     private readonly mcpManager: IMCPManager,
     private readonly toolRegistry: IToolRegistry,
@@ -65,6 +79,8 @@ export class AgentSessionManager implements IAgentSessionManager {
     private readonly tracer: ITracer,
     private readonly eventBus: IEventBus
   ) {
+    this.sessionId = SessionId.create();
+    this.history = ConversationHistory.empty();
     this.logger.debug('AgentSessionManager constructed');
     // Subscribe to plugin reload events
     this.setupEventHandlers();
@@ -419,6 +435,8 @@ export class AgentSessionManager implements IAgentSessionManager {
 
   /**
    * Start agent session (begin accepting requests)
+   * 
+   * Creates underlying Copilot SDK session with built system prompt.
    */
   async start(): Promise<Result<void, Error>> {
     return await this.tracer.span('AgentSessionManager.start', async (span) => {
@@ -436,13 +454,34 @@ export class AgentSessionManager implements IAgentSessionManager {
           return Result.fail(error);
         }
 
-        this.logger.info('Starting agent session');
+        this.logger.info('Starting agent session', {
+          sessionId: this.sessionId.toString(),
+          model: this.config!.model,
+        });
 
+        // Create SDK session configuration with built system prompt
+        const sessionConfig: SessionConfig = {
+          model: this.config!.model,
+          temperature: this.config!.temperature,
+          maxTokens: this.config!.maxTokens,
+          messageTimeout: 180000, // Default 3 minutes (AgentSessionConfig doesn't have this field)
+          systemPrompt: this.config!.systemPrompt, // Built during initialize()
+        };
+
+        // Create Copilot SDK session
+        const result = await this.copilotClient.createSession(sessionConfig);
+
+        if (result.isFailure()) {
+          this.logger.error('Failed to create Copilot session', result.getError(), {
+            sessionId: this.sessionId.toString(),
+          });
+          span.setStatus('error', result.getError().message);
+          return Result.fail(result.getError());
+        }
+
+        // Store Copilot session ID and mark as running
+        this.copilotSessionId = result.getValue();
         this.running = true;
-
-        // TODO: Start underlying Copilot SDK agent session
-        // This depends on how Copilot SDK is integrated
-        // For now, just mark as running
 
         // Publish started event
         await this.eventBus.publish<{ model: string }>({
@@ -453,10 +492,14 @@ export class AgentSessionManager implements IAgentSessionManager {
           },
         });
 
+        span.setAttribute('copilotSessionId', this.copilotSessionId);
         span.addEvent('agent.started');
         span.setStatus('ok');
 
-        this.logger.info('Agent session started successfully');
+        this.logger.info('Agent session started successfully', {
+          sessionId: this.sessionId.toString(),
+          copilotSessionId: this.copilotSessionId,
+        });
 
         return Result.ok(undefined);
       } catch (error: any) {
@@ -561,7 +604,26 @@ export class AgentSessionManager implements IAgentSessionManager {
           errors.push(error);
         }
 
-        // 3. Disable hot-reload (stop file watching)
+        // 3. Close Copilot SDK session
+        span.addEvent('shutdown.closing_copilot_session');
+        if (this.copilotSessionId) {
+          try {
+            const closeResult = await this.copilotClient.closeSession(this.copilotSessionId);
+            if (closeResult.isFailure()) {
+              const error = closeResult.getError();
+              this.logger.warn('Failed to close Copilot session', { error: error.message });
+              errors.push(new Error(error.message));
+            } else {
+              this.logger.debug('Copilot session closed', { copilotSessionId: this.copilotSessionId });
+            }
+            this.copilotSessionId = null;
+          } catch (error: any) {
+            this.logger.warn('Error closing Copilot session', error);
+            errors.push(error);
+          }
+        }
+
+        // 4. Disable hot-reload (stop file watching)
         span.addEvent('shutdown.disabling_hot_reload');
         if (this.pluginOrchestrator.isHotReloadEnabled()) {
           try {
@@ -579,7 +641,7 @@ export class AgentSessionManager implements IAgentSessionManager {
           }
         }
 
-        // 4. Disconnect MCP servers (close connections)
+        // 5. Disconnect MCP servers (close connections)
         span.addEvent('shutdown.disconnecting_mcp');
         try {
           const result = await this.mcpManager.disconnectAll();
@@ -595,12 +657,12 @@ export class AgentSessionManager implements IAgentSessionManager {
           errors.push(error);
         }
 
-        // 5. Clear agent state
+        // 6. Clear agent state
         span.addEvent('shutdown.clearing_state');
         this.initialized = false;
         this.config = undefined;
 
-        // 6. Emit stopped event
+        // 7. Emit stopped event
         span.addEvent('shutdown.emitting_event');
         try {
           await this.eventBus.publish<{ errors: number }>({
@@ -666,24 +728,237 @@ export class AgentSessionManager implements IAgentSessionManager {
           return Result.fail(error);
         }
 
-        // TODO: Send message to Copilot SDK agent
-        // For now, return placeholder
-        const response = `Echo: ${message}`;
+        if (!this.copilotSessionId) {
+          const error = new Error('No Copilot session ID (internal error)');
+          this.logger.error('Missing Copilot session ID', error);
+          span.setStatus('error', error.message);
+          return Result.fail(error);
+        }
 
-        span.setAttribute('response.length', response.length);
-        span.setStatus('ok');
-
-        this.logger.debug('Message sent', {
+        this.logger.debug('Sending message', {
           messageLength: message.length,
-          responseLength: response.length,
+          copilotSessionId: this.copilotSessionId,
         });
 
-        return Result.ok(response);
+        // Create user message
+        const userMessage: Message = {
+          role: 'user',
+          content: message,
+        };
+
+        // Add to history
+        this.history = this.history.append(userMessage);
+
+        // Send with tool call loop handling
+        const finalResponse = await this.sendMessageWithToolLoop(userMessage, span);
+
+        if (finalResponse.isFailure()) {
+          return Result.fail(finalResponse.getError());
+        }
+
+        span.setAttribute('response.length', finalResponse.getValue().content.length);
+        span.setStatus('ok');
+
+        this.logger.debug('Message sent successfully', {
+          messageLength: message.length,
+          responseLength: finalResponse.getValue().content.length,
+        });
+
+        return Result.ok(finalResponse.getValue().content);
       } catch (error: any) {
         this.logger.error('Failed to send message', error);
         span.setStatus('error', error.message);
         return Result.fail(error);
       }
+    });
+  }
+
+  /**
+   * Send message with tool call loop handling
+   * 
+   * Handles the iterative tool calling process until the model
+   * returns a response without tool calls.
+   */
+  private async sendMessageWithToolLoop(
+    initialMessage: Message,
+    parentSpan: any
+  ): Promise<Result<AssistantResponse, Error>> {
+    let currentMessage = initialMessage;
+    let iterationCount = 0;
+
+    while (iterationCount < MAX_TOOL_CALL_ITERATIONS) {
+      iterationCount++;
+      parentSpan.setAttribute('toolCallIteration', iterationCount);
+
+      this.logger.debug('Tool call iteration', {
+        iteration: iterationCount,
+        sessionId: this.sessionId.toString(),
+      });
+
+      // Send message to Copilot
+      const result = await this.copilotClient.sendMessage(
+        this.copilotSessionId!,
+        currentMessage
+      );
+
+      if (result.isFailure()) {
+        this.logger.error('Failed to send message to Copilot', result.getError(), {
+          sessionId: this.sessionId.toString(),
+          iteration: iterationCount,
+        });
+        parentSpan.setStatus('error', result.getError().message);
+        return Result.fail(result.getError());
+      }
+
+      const response = result.getValue();
+
+      // Add assistant response to history
+      const assistantMessage: Message = {
+        role: 'assistant',
+        content: response.content,
+      };
+      this.history = this.history.append(assistantMessage);
+
+      this.logger.debug('Received response', {
+        sessionId: this.sessionId.toString(),
+        finishReason: response.finishReason,
+        responseLength: response.content.length,
+        hasToolCalls: !!response.toolCalls && response.toolCalls.length > 0,
+        historyLength: this.history.length,
+      });
+
+      // Check if response contains tool calls
+      if (!response.toolCalls || response.toolCalls.length === 0) {
+        // No tool calls - return final response
+        parentSpan.setAttribute('totalIterations', iterationCount);
+        parentSpan.setAttribute('finishReason', response.finishReason);
+        parentSpan.setAttribute('historyLength', this.history.length);
+        return Result.ok(response);
+      }
+
+      // Tool calls present - invoke tools
+      const toolResultsResult = await this.invokeTools(response.toolCalls);
+
+      if (toolResultsResult.isFailure()) {
+        return Result.fail(toolResultsResult.getError());
+      }
+
+      const toolResults = toolResultsResult.getValue();
+
+      // Create message with tool results to send back
+      const toolResultsMessage: Message = {
+        role: 'user',
+        content: this.formatToolResultsAsMessage(toolResults),
+      };
+
+      // Add tool results to history
+      this.history = this.history.append(toolResultsMessage);
+
+      // Continue loop with tool results as the next message
+      currentMessage = toolResultsMessage;
+    }
+
+    // Loop limit exceeded
+    const error = new Error(
+      `Tool call loop limit exceeded (max ${MAX_TOOL_CALL_ITERATIONS} iterations)`
+    );
+    this.logger.error('Tool call loop limit exceeded', error, {
+      sessionId: this.sessionId.toString(),
+      iterations: iterationCount,
+    });
+    parentSpan.setAttribute('loopLimitExceeded', true);
+    parentSpan.setStatus('error', error.message);
+    return Result.fail(error);
+  }
+
+  /**
+   * Invoke all tools from tool calls
+   */
+  private async invokeTools(
+    toolCalls: ToolCall[]
+  ): Promise<Result<Array<{ toolCall: ToolCall; result: string; success: boolean }>, Error>> {
+    const results: Array<{ toolCall: ToolCall; result: string; success: boolean }> = [];
+
+    for (const toolCall of toolCalls) {
+      this.logger.debug('Invoking tool', {
+        toolName: toolCall.name,
+        toolCallId: toolCall.id,
+        sessionId: this.sessionId.toString(),
+      });
+
+      const invokeResult = await this.toolExecutor.execute(
+        toolCall.name,
+        toolCall.parameters
+      );
+
+      if (invokeResult.isFailure()) {
+        // Tool invocation failed - record error but continue with other tools
+        const errorMessage = `Tool '${toolCall.name}' failed: ${invokeResult.getError().message}`;
+        this.logger.warn('Tool invocation failed', {
+          toolName: toolCall.name,
+          error: invokeResult.getError().message,
+        });
+        results.push({
+          toolCall,
+          result: errorMessage,
+          success: false,
+        });
+        continue;
+      }
+
+      // Tool succeeded - format result
+      const toolResult = invokeResult.getValue();
+      const successMessage = typeof toolResult === 'string' 
+        ? toolResult 
+        : JSON.stringify(toolResult);
+      
+      results.push({
+        toolCall,
+        result: successMessage,
+        success: true,
+      });
+      
+      this.logger.info('Tool invoked successfully', {
+        toolName: toolCall.name,
+        toolCallId: toolCall.id,
+      });
+    }
+
+    return Result.ok(results);
+  }
+
+  /**
+   * Format tool results as a message to send back to the model
+   */
+  private formatToolResultsAsMessage(
+    results: Array<{ toolCall: ToolCall; result: string; success: boolean }>
+  ): string {
+    // Format results as a structured message
+    const formattedResults = results.map((r) => {
+      const status = r.success ? '✓' : '✗';
+      return `${status} Tool '${r.toolCall.name}' (id: ${r.toolCall.id}): ${r.result}`;
+    });
+
+    return `Tool execution results:\n${formattedResults.join('\n')}`;
+  }
+
+  /**
+   * Get conversation history
+   */
+  async getHistory(): Promise<Result<Message[], Error>> {
+    return this.tracer.span('AgentSessionManager.getHistory', async (span) => {
+      span.setAttribute('sessionId', this.sessionId.toString());
+      span.setAttribute('historyLength', this.history.length);
+
+      const messages = this.history.toMessages();
+
+      this.logger.debug('Retrieved conversation history', {
+        sessionId: this.sessionId.toString(),
+        messageCount: messages.length,
+      });
+
+      span.setStatus('ok');
+      return Result.ok(messages);
     });
   }
 }

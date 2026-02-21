@@ -16,3 +16,9 @@ export type {
   IAgentSessionManager, 
   AgentSessionConfig 
 } from './IAgentSessionManager.js';
+export type {
+  ICopilotAuthService,
+  AuthStatus,
+  DeviceFlowData,
+} from './ICopilotAuthService.js';
+export { AuthError } from './ICopilotAuthService.js';

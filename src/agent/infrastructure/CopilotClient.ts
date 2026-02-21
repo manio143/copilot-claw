@@ -19,6 +19,7 @@ import {
   CopilotError,
   ToolCall,
 } from '../domain/interfaces/ICopilotClient.js';
+import { ICopilotAuthService } from '../domain/interfaces/ICopilotAuthService.js';
 import { Result } from '../../core/types/Result.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
@@ -65,13 +66,21 @@ const MAX_RETRIES = 3;
 const RETRY_DELAYS_MS = [1000, 2000, 4000]; // Exponential backoff: 1s, 2s, 4s
 
 /**
+ * Session metadata - stores SDK session + configuration
+ */
+interface SessionMetadata {
+  session: SDKSession;
+  config: SessionConfig;
+}
+
+/**
  * CopilotClient implementation using @github/copilot-sdk
  * SDK is loaded dynamically to handle ES module/CommonJS interop
  */
 export class CopilotClient implements ICopilotClient {
   private sdkClient: SDKClient | null = null;
   private SDKClientClass: any = null;
-  private sessions = new Map<string, SDKSession>();
+  private sessions = new Map<string, SessionMetadata>();
   private isStarted = false;
   private sdkLoadPromise: Promise<void> | null = null;
 
@@ -79,8 +88,20 @@ export class CopilotClient implements ICopilotClient {
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
     private readonly toolRegistry: IToolRegistry,
+    private readonly authService?: ICopilotAuthService, // Optional auth service for checking credentials
     sdkClient?: SDKClient // Allow injection for testing
   ) {
+    // SAFETY: Prevent accidental token usage in automated tests
+    // Tests MUST use MockCopilotClient instead of real CopilotClient
+    if (process.env.NODE_ENV === 'test' && !sdkClient && !process.env.ALLOW_REAL_SDK) {
+      throw new Error(
+        '❌ BLOCKED: Real CopilotClient cannot be instantiated in tests without ALLOW_REAL_SDK=true.\n' +
+        '   Use MockCopilotClient from tests/helpers/MockCopilotClient.ts instead.\n' +
+        '   This prevents accidental token usage in automated test runs.\n' +
+        '   For manual validation with real SDK, set: ALLOW_REAL_SDK=true'
+      );
+    }
+
     if (sdkClient) {
       // Test mode: use provided mock
       this.sdkClient = sdkClient;
@@ -92,6 +113,8 @@ export class CopilotClient implements ICopilotClient {
   /**
    * Dynamically load the Copilot SDK (ES module)
    * Uses dynamic import() for CommonJS/ESM interop
+   * 
+   * Also checks authentication status if authService is available.
    */
   private async ensureSDKLoaded(): Promise<void> {
     // If already loaded or in progress, return existing promise
@@ -106,6 +129,23 @@ export class CopilotClient implements ICopilotClient {
     // Load SDK asynchronously
     this.sdkLoadPromise = (async () => {
       try {
+        // Check authentication if auth service is available
+        if (this.authService) {
+          const isAuthenticated = await this.authService.isAuthenticated();
+          if (!isAuthenticated) {
+            this.logger.warn('GitHub Copilot not authenticated');
+            throw new Error(
+              '❌ GitHub Copilot not authenticated.\n' +
+              '   Please authenticate with: openclaw-lite login\n' +
+              '   Or run: copilot login\n' +
+              '   For help: openclaw-lite --help'
+            );
+          }
+          this.logger.debug('GitHub Copilot authentication verified');
+        } else {
+          this.logger.debug('Auth service not available - skipping authentication check');
+        }
+
         this.logger.debug('Loading @github/copilot-sdk (ES module)...');
         
         // Dynamic import (works from CommonJS context)
@@ -120,7 +160,14 @@ export class CopilotClient implements ICopilotClient {
         this.logger.debug('Copilot SDK loaded successfully');
       } catch (error) {
         this.logger.error('Failed to load Copilot SDK', error as Error);
-        throw new Error(`Failed to load @github/copilot-sdk: ${(error as Error).message}`);
+        
+        // Check if this is an authentication error
+        const errorMessage = (error as Error).message;
+        if (errorMessage.includes('authenticated') || errorMessage.includes('auth')) {
+          throw error; // Re-throw with our custom message
+        }
+        
+        throw new Error(`Failed to load @github/copilot-sdk: ${errorMessage}`);
       }
     })();
 
@@ -149,6 +196,18 @@ export class CopilotClient implements ICopilotClient {
         // Build SDK tools BEFORE creating session
         const sdkTools = await this.buildSDKTools();
 
+        // LOG: Dump system prompt for inspection
+        if (config.systemPrompt) {
+          this.logger.info('Creating session with system prompt', {
+            promptLength: config.systemPrompt.length,
+            promptPreview: config.systemPrompt.substring(0, 200) + '...',
+          });
+          // Full prompt to console (won't clutter structured logs)
+          console.log('\n===== SYSTEM PROMPT (OURS) =====');
+          console.log(config.systemPrompt);
+          console.log('===== END SYSTEM PROMPT =====\n');
+        }
+
         // Create session with tools passed in config
         const session = await this.retryOperation(async () => {
           return await this.sdkClient!.createSession({
@@ -163,13 +222,47 @@ export class CopilotClient implements ICopilotClient {
         });
 
         const sessionId = session.sessionId;
-        this.sessions.set(sessionId, session);
+        
+        // Add comprehensive event logging for debugging
+        session.on((event: any) => {
+          this.logger.info('SDK Event', {
+            sessionId,
+            eventType: event.type,
+            timestamp: new Date().toISOString(),
+          });
+          
+          // Log additional details for specific events
+          if (event.type === 'assistant.message') {
+            this.logger.info('SDK assistant.message details', {
+              sessionId,
+              contentLength: event.data?.content?.length ?? 0,
+              hasContent: !!event.data?.content,
+            });
+          } else if (event.type === 'session.idle') {
+            this.logger.info('SDK session.idle - session is ready for next message', {
+              sessionId,
+            });
+          } else if (event.type === 'session.error') {
+            this.logger.error('SDK session.error', new Error(event.data?.message || 'Unknown error'), {
+              sessionId,
+              errorMessage: event.data?.message,
+            });
+          } else if (event.type === 'tool.execution') {
+            this.logger.info('SDK tool.execution event', {
+              sessionId,
+              toolName: (event.data as any)?.tool?.name,
+            });
+          }
+        });
+        
+        this.sessions.set(sessionId, { session, config });
 
         this.logger.info('Copilot session created with tools registered at creation', {
           sessionId,
           model: config.model,
           temperature: config.temperature,
           maxTokens: config.maxTokens,
+          messageTimeout: config.messageTimeout ?? 180000,
           toolCount: sdkTools.length,
           toolNames: sdkTools.map((t) => t.name),
         });
@@ -202,8 +295,8 @@ export class CopilotClient implements ICopilotClient {
       span.setAttribute('sessionId', sessionId);
       span.setAttribute('messageRole', message.role);
 
-      const session = this.sessions.get(sessionId);
-      if (!session) {
+      const sessionMetadata = this.sessions.get(sessionId);
+      if (!sessionMetadata) {
         const error = new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`);
         this.logger.warn('Attempted to send message to non-existent session', {
           sessionId,
@@ -211,15 +304,29 @@ export class CopilotClient implements ICopilotClient {
         return Result.fail(error);
       }
 
+      const { session, config } = sessionMetadata;
+      const timeout = config.messageTimeout ?? 180000; // Default 3 minutes
+
       try {
+        this.logger.info('Sending message to Copilot', {
+          sessionId,
+          messageLength: message.content.length,
+          timeout,
+        });
+
+        const startTime = Date.now();
+
         // Send message with retry
         const assistantMessage = await this.retryOperation(async () => {
-          // Use sendAndWait to get the complete response
+          // Use sendAndWait with timeout to get the complete response
           const response = await session.sendAndWait({
             prompt: message.content,
+            timeout,
           });
           return response;
         });
+
+        const duration = Date.now() - startTime;
 
         // Extract response data
         const assistantResponse: AssistantResponse = {
@@ -228,8 +335,9 @@ export class CopilotClient implements ICopilotClient {
           finishReason: this.determineFinishReason(assistantMessage),
         };
 
-        this.logger.debug('Received Copilot response', {
+        this.logger.info('Received Copilot response', {
           sessionId,
+          duration,
           finishReason: assistantResponse.finishReason,
           hasToolCalls: !!assistantResponse.toolCalls && assistantResponse.toolCalls.length > 0,
           contentLength: assistantResponse.content.length,
@@ -237,6 +345,7 @@ export class CopilotClient implements ICopilotClient {
 
         span.setAttribute('success', true);
         span.setAttribute('finishReason', assistantResponse.finishReason);
+        span.setAttribute('duration', duration);
 
         return Result.ok(assistantResponse);
       } catch (error) {
@@ -256,14 +365,14 @@ export class CopilotClient implements ICopilotClient {
    * Close a Copilot session
    */
   async closeSession(sessionId: string): Promise<Result<void, CopilotError>> {
-    const session = this.sessions.get(sessionId);
-    if (!session) {
+    const sessionMetadata = this.sessions.get(sessionId);
+    if (!sessionMetadata) {
       const error = new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`);
       return Result.fail(error);
     }
 
     try {
-      await session.destroy();
+      await sessionMetadata.session.destroy();
       this.sessions.delete(sessionId);
 
       this.logger.info('Copilot session closed', { sessionId });
@@ -454,8 +563,10 @@ export class CopilotClient implements ICopilotClient {
           span.setAttribute('tool.sessionId', invocation.sessionId);
           span.setAttribute('tool.callId', invocation.toolCallId);
 
+          const startTime = Date.now();
+
           try {
-            this.logger.debug('Executing tool', {
+            this.logger.info('Executing tool', {
               toolName: tool.name,
               toolCallId: invocation.toolCallId,
               args,
@@ -464,14 +575,18 @@ export class CopilotClient implements ICopilotClient {
             // Execute via tool's execute method
             const result = await tool.execute(args);
 
+            const duration = Date.now() - startTime;
+
             if (result.isFailure()) {
               const error = result.getError();
               this.logger.error('Tool execution failed', error, {
                 toolName: tool.name,
                 toolCallId: invocation.toolCallId,
+                duration,
               });
               span.setAttribute('tool.success', false);
               span.setAttribute('tool.error', error.message);
+              span.setAttribute('tool.duration', duration);
               
               // Return error result to agent
               return {
@@ -483,10 +598,12 @@ export class CopilotClient implements ICopilotClient {
 
             const toolResult = result.getValue();
             span.setAttribute('tool.success', true);
+            span.setAttribute('tool.duration', duration);
 
-            this.logger.debug('Tool execution completed', {
+            this.logger.info('Tool execution completed', {
               toolName: tool.name,
               toolCallId: invocation.toolCallId,
+              duration,
               success: toolResult.isSuccess(),
             });
 
@@ -507,12 +624,15 @@ export class CopilotClient implements ICopilotClient {
               };
             }
           } catch (error) {
+            const duration = Date.now() - startTime;
             this.logger.error('Tool execution threw exception', error as Error, {
               toolName: tool.name,
               toolCallId: invocation.toolCallId,
+              duration,
             });
             span.setAttribute('tool.success', false);
             span.setAttribute('tool.error', (error as Error).message);
+            span.setAttribute('tool.duration', duration);
             
             // Return error to agent
             return {

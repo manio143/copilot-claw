@@ -1,0 +1,1 @@
+Read the SubAgentManager.ts file and tell me what the spawn() method returns. Do not read any other files.

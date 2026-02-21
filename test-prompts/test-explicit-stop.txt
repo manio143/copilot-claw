@@ -1,0 +1,1 @@
+Read the file src/agent/sub-agents/SubAgentManager.ts and tell me what it does. After reading it, stop and give me a one-sentence summary. Do not read any other files.

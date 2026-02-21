@@ -7,23 +7,12 @@
 
 import { BasicAgentSession } from '../../../src/agent/infrastructure/BasicAgentSession.js';
 import {
-  ICopilotClient,
   SessionConfig,
-  Message,
-  AssistantResponse,
-  CopilotError,
 } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
 import { ILogger } from '../../../src/core/interfaces/ILogger.js';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
 import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus.js';
-import { Result } from '../../../src/core/types/Result.js';
-
-// Mock Copilot Client
-class MockCopilotClient implements ICopilotClient {
-  createSession = jest.fn<Promise<Result<string, CopilotError>>, [SessionConfig]>();
-  sendMessage = jest.fn<Promise<Result<AssistantResponse, CopilotError>>, [string, Message]>();
-  closeSession = jest.fn<Promise<Result<void, CopilotError>>, [string]>();
-}
+import { MockCopilotClient } from '../../helpers/MockCopilotClient.js';
 
 // Simple logger
 class TestLogger implements ILogger {
@@ -91,6 +80,7 @@ describe('Agent Session Integration', () => {
       model: 'gpt-5',
       temperature: 0.7,
       maxTokens: 4096,
+      messageTimeout: 5000, // 5 seconds for tests
     };
   });
 
@@ -104,23 +94,12 @@ describe('Agent Session Integration', () => {
         config
       );
 
-      // Mock Copilot responses
-      mockCopilotClient.createSession.mockResolvedValue(
-        Result.ok('copilot-session-123')
-      );
-
-      const responses = [
-        { content: 'Hello! How can I help you?', finishReason: 'stop' as const },
-        { content: 'The weather is sunny.', finishReason: 'stop' as const },
-        { content: 'Goodbye!', finishReason: 'stop' as const },
-      ];
-
-      mockCopilotClient.sendMessage
-        .mockResolvedValueOnce(Result.ok(responses[0]))
-        .mockResolvedValueOnce(Result.ok(responses[1]))
-        .mockResolvedValueOnce(Result.ok(responses[2]));
-
-      mockCopilotClient.closeSession.mockResolvedValue(Result.ok(undefined));
+      // Configure mock responses
+      mockCopilotClient.queueResponses([
+        { content: 'Hello! How can I help you?', finishReason: 'stop' },
+        { content: 'The weather is sunny.', finishReason: 'stop' },
+        { content: 'Goodbye!', finishReason: 'stop' },
+      ]);
 
       // Start session
       const startResult = await session.start();
@@ -177,20 +156,12 @@ describe('Agent Session Integration', () => {
         config
       );
 
-      mockCopilotClient.createSession.mockResolvedValue(
-        Result.ok('copilot-session-123')
-      );
-      mockCopilotClient.closeSession.mockResolvedValue(Result.ok(undefined));
-
-      // Mock 10 exchanges
-      for (let i = 0; i < 10; i++) {
-        mockCopilotClient.sendMessage.mockResolvedValueOnce(
-          Result.ok({
-            content: `Response ${i + 1}`,
-            finishReason: 'stop',
-          })
-        );
-      }
+      // Queue 10 responses
+      const responses = Array.from({ length: 10 }, (_, i) => ({
+        content: `Response ${i + 1}`,
+        finishReason: 'stop' as const,
+      }));
+      mockCopilotClient.queueResponses(responses);
 
       await session.start();
 
@@ -217,14 +188,11 @@ describe('Agent Session Integration', () => {
         config
       );
 
-      mockCopilotClient.createSession.mockResolvedValue(
-        Result.ok('copilot-session-123')
-      );
-
-      mockCopilotClient.sendMessage
-        .mockResolvedValueOnce(Result.ok({ content: 'R1', finishReason: 'stop' }))
-        .mockResolvedValueOnce(Result.ok({ content: 'R2', finishReason: 'stop' }))
-        .mockResolvedValueOnce(Result.ok({ content: 'R3', finishReason: 'stop' }));
+      mockCopilotClient.queueResponses([
+        { content: 'R1', finishReason: 'stop' },
+        { content: 'R2', finishReason: 'stop' },
+        { content: 'R3', finishReason: 'stop' },
+      ]);
 
       await session.start();
 
@@ -267,7 +235,6 @@ describe('Agent Session Integration', () => {
         config
       );
 
-      mockCopilotClient.createSession.mockResolvedValue(
         Result.ok('copilot-session-123')
       );
       mockCopilotClient.sendMessage.mockResolvedValue(

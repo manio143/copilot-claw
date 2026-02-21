@@ -35,6 +35,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
       expect(toolNames).toContain('sessions_fork');
       expect(toolNames).toContain('sessions_list');
       expect(toolNames).toContain('sessions_send');
+      expect(toolNames).toContain('sessions_status');
     });
 
     it('should have valid tool schemas for all sub-agent tools', async () => {
@@ -45,6 +46,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
         'sessions_fork',
         'sessions_list',
         'sessions_send',
+        'sessions_status',
       ];
 
       for (const toolName of toolNames) {
@@ -78,6 +80,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
         'sessions_fork',
         'sessions_list',
         'sessions_send',
+        'sessions_status',
       ];
 
       for (const toolName of toolNames) {
@@ -97,20 +100,10 @@ describe('Sub-Agent Tool Registration Integration', () => {
       // Mock the spawn method to avoid real API calls
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-123',
-
         sessionId: 'session-123',
-
         status: 'running',
-
         model: 'gpt-4',
-
         task: 'test task',
-
-        response: 'Task completed successfully',
-
-        success: true,
-
-        durationMs: 100
       });
 
       const spawnResult = await toolRegistry.get('sessions_spawn');
@@ -153,20 +146,10 @@ describe('Sub-Agent Tool Registration Integration', () => {
 
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-456',
-
         sessionId: 'session-456',
-
         status: 'running',
-
         model: 'gpt-4',
-
         task: 'test task',
-
-        response: 'Task completed',
-
-        success: true,
-
-        durationMs: 100
       });
 
       const spawnResult = await toolRegistry.get('sessions_spawn');
@@ -193,20 +176,10 @@ describe('Sub-Agent Tool Registration Integration', () => {
 
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'custom-agent-id',
-
         sessionId: 'custom-agent-id',
-
         status: 'running',
-
         model: 'gpt-4',
-
         task: 'test task',
-
-        response: 'Task completed',
-
-        success: true,
-
-        durationMs: 100
       });
 
       const spawnResult = await toolRegistry.get('sessions_spawn');
@@ -409,6 +382,132 @@ describe('Sub-Agent Tool Registration Integration', () => {
       expect(error.message).toContain('non-existent-agent');
 
       getInfoSpy.mockRestore();
+    });
+  });
+
+  describe('Tool Invocation - sessions_status', () => {
+    it('should get status of a running agent via sessions_status tool', async () => {
+      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+      const orchestrator = Container.resolve(Tokens.OpenClawStyleOrchestrator) as any;
+
+      // Mock getAgentStatus to return a running agent
+      const getStatusSpy = jest.spyOn(orchestrator, 'getAgentStatus').mockReturnValue({
+        agentId: 'agent-running',
+        status: 'running',
+        model: 'gpt-4',
+        task: 'Test task',
+      });
+
+      const statusResult = await toolRegistry.get('sessions_status');
+      const statusTool = statusResult.getValue();
+      expect(statusTool).not.toBeNull();
+
+      const executeResult = await statusTool!.execute({
+        agentId: 'agent-running',
+      });
+
+      expect(executeResult.isSuccess()).toBe(true);
+
+      const toolResult = executeResult.getValue();
+      expect(toolResult.isSuccess()).toBe(true);
+
+      const data = toolResult.getData() as any;
+      expect(data.agentId).toBe('agent-running');
+      expect(data.status).toBe('running');
+
+      getStatusSpy.mockRestore();
+    });
+
+    it('should get status of a completed agent via sessions_status tool', async () => {
+      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+      const orchestrator = Container.resolve(Tokens.OpenClawStyleOrchestrator) as any;
+
+      // Mock getAgentStatus to return a completed agent
+      const getStatusSpy = jest.spyOn(orchestrator, 'getAgentStatus').mockReturnValue({
+        agentId: 'agent-completed',
+        status: 'completed',
+        response: 'Task completed successfully',
+        durationMs: 5000,
+      });
+
+      const statusResult = await toolRegistry.get('sessions_status');
+      const statusTool = statusResult.getValue();
+
+      const executeResult = await statusTool!.execute({
+        agentId: 'agent-completed',
+      });
+
+      expect(executeResult.isSuccess()).toBe(true);
+
+      const toolResult = executeResult.getValue();
+      expect(toolResult.isSuccess()).toBe(true);
+
+      const data = toolResult.getData() as any;
+      expect(data.agentId).toBe('agent-completed');
+      expect(data.status).toBe('completed');
+      expect(data.response).toBe('Task completed successfully');
+      expect(data.durationMs).toBe(5000);
+
+      getStatusSpy.mockRestore();
+    });
+
+    it('should return not_found status when agent does not exist', async () => {
+      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+      const orchestrator = Container.resolve(Tokens.OpenClawStyleOrchestrator) as any;
+
+      // Mock getAgentStatus to return undefined (agent not found)
+      const getStatusSpy = jest.spyOn(orchestrator, 'getAgentStatus').mockReturnValue(undefined);
+
+      const statusResult = await toolRegistry.get('sessions_status');
+      const statusTool = statusResult.getValue();
+
+      const executeResult = await statusTool!.execute({
+        agentId: 'non-existent-agent',
+      });
+
+      // Should NOT fail, but return success with not_found status
+      expect(executeResult.isSuccess()).toBe(true);
+
+      const toolResult = executeResult.getValue();
+      expect(toolResult.isSuccess()).toBe(true);
+
+      const data = toolResult.getData() as any;
+      expect(data.agentId).toBe('non-existent-agent');
+      expect(data.status).toBe('not_found');
+      expect(data.error).toContain('Agent not found');
+
+      getStatusSpy.mockRestore();
+    });
+
+    it('should get status of a failed agent via sessions_status tool', async () => {
+      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+      const orchestrator = Container.resolve(Tokens.OpenClawStyleOrchestrator) as any;
+
+      // Mock getAgentStatus to return a failed agent
+      const getStatusSpy = jest.spyOn(orchestrator, 'getAgentStatus').mockReturnValue({
+        agentId: 'agent-failed',
+        status: 'failed',
+        error: 'Task execution failed',
+      });
+
+      const statusResult = await toolRegistry.get('sessions_status');
+      const statusTool = statusResult.getValue();
+
+      const executeResult = await statusTool!.execute({
+        agentId: 'agent-failed',
+      });
+
+      expect(executeResult.isSuccess()).toBe(true);
+
+      const toolResult = executeResult.getValue();
+      expect(toolResult.isSuccess()).toBe(true);
+
+      const data = toolResult.getData() as any;
+      expect(data.agentId).toBe('agent-failed');
+      expect(data.status).toBe('failed');
+      expect(data.error).toBe('Task execution failed');
+
+      getStatusSpy.mockRestore();
     });
   });
 

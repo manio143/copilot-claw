@@ -214,7 +214,15 @@ class SessionsStatusTool implements ITool {
       const status = this.orchestrator.getAgentStatus(params.agentId);
       
       if (!status) {
-        return Result.fail(new Error(`Agent not found: ${params.agentId}`));
+        // Return "not found" status instead of throwing
+        return Result.ok(
+          ToolResult.success({
+            agentId: params.agentId,
+            status: 'not_found',
+            error: 'Agent not found - may have been deleted or never existed',
+            message: `Agent ${params.agentId} not found`,
+          })
+        );
       }
 
       return Result.ok(

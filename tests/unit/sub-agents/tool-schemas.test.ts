@@ -17,11 +17,12 @@ import {
 
 describe('SubAgentToolSchemas', () => {
   describe('Schema Collection', () => {
-    it('should have all 4 tool schemas defined', () => {
+    it('should have all 5 tool schemas defined', () => {
       expect(SubAgentToolSchemas.sessions_spawn).toBeDefined();
       expect(SubAgentToolSchemas.sessions_fork).toBeDefined();
       expect(SubAgentToolSchemas.sessions_list).toBeDefined();
       expect(SubAgentToolSchemas.sessions_send).toBeDefined();
+      expect(SubAgentToolSchemas.sessions_status).toBeDefined();
     });
 
     it('should export individual schema constants', () => {
@@ -31,14 +32,15 @@ describe('SubAgentToolSchemas', () => {
       expect(SessionsSendToolSchema).toBeDefined();
     });
 
-    it('should have exactly 4 schemas', () => {
+    it('should have exactly 5 schemas', () => {
       const schemaNames = Object.keys(SubAgentToolSchemas);
-      expect(schemaNames).toHaveLength(4);
+      expect(schemaNames).toHaveLength(5);
       expect(schemaNames).toEqual([
         'sessions_spawn',
         'sessions_fork',
         'sessions_list',
         'sessions_send',
+        'sessions_status',
       ]);
     });
   });
@@ -249,6 +251,7 @@ describe('SubAgentToolSchemas', () => {
       expect(isSubAgentToolName('sessions_fork')).toBe(true);
       expect(isSubAgentToolName('sessions_list')).toBe(true);
       expect(isSubAgentToolName('sessions_send')).toBe(true);
+      expect(isSubAgentToolName('sessions_status')).toBe(true);
     });
 
     it('should reject invalid tool names', () => {

@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { SystemPromptBuilder } from '../../../../src/agent/application/SystemPromptBuilder.js';
 import { IPluginOrchestrator } from '../../../../src/plugins/domain/IPluginOrchestrator.js';
 import { IMCPManager } from '../../../../src/mcp/domain/IMCPManager.js';
+import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry.js';
 import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
 import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
 import { Result } from '../../../../src/core/types/Result.js';
@@ -13,6 +14,7 @@ describe('SystemPromptBuilder', () => {
   let builder: SystemPromptBuilder;
   let mockPluginOrchestrator: jest.Mocked<IPluginOrchestrator>;
   let mockMCPManager: jest.Mocked<IMCPManager>;
+  let mockToolRegistry: jest.Mocked<IToolRegistry>;
   let mockLogger: jest.Mocked<ILogger>;
   let mockTracer: jest.Mocked<ITracer>;
   let testDir: string;
@@ -27,6 +29,14 @@ describe('SystemPromptBuilder', () => {
 
     mockMCPManager = {
       getAllConnections: jest.fn(() => []),
+    } as any;
+
+    mockToolRegistry = {
+      list: jest.fn(() => Promise.resolve(Result.ok([]))),
+      register: jest.fn(),
+      unregister: jest.fn(),
+      get: jest.fn(),
+      listByPlugin: jest.fn(),
     } as any;
 
     mockLogger = {
@@ -47,6 +57,7 @@ describe('SystemPromptBuilder', () => {
     builder = new SystemPromptBuilder(
       mockPluginOrchestrator,
       mockMCPManager,
+      mockToolRegistry,
       mockLogger,
       mockTracer
     );

@@ -12,13 +12,9 @@ import * as readline from 'readline';
 import { BaseCommand } from './BaseCommand.js';
 import { Result } from '../../core/types/Result.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
-import { ITracer } from '../../core/interfaces/ITracer.js';
-import { IEventBus } from '../../core/interfaces/IEventBus.js';
 import { AppConfig } from '../../core/config/AppConfig.js';
 import { Container, Tokens } from '../../composition/index.js';
-import { ICopilotClient, SessionConfig } from '../../agent/domain/interfaces/ICopilotClient.js';
-import { IAgentSession } from '../../agent/domain/interfaces/IAgentSession.js';
-import { BasicAgentSession } from '../../agent/infrastructure/BasicAgentSession.js';
+import { IAgentSessionManager, AgentSessionConfig } from '../../agent/domain/interfaces/IAgentSessionManager.js';
 
 /**
  * Options for start command
@@ -27,6 +23,7 @@ export interface StartCommandOptions {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  timeout?: number;
   batch?: boolean;
   nonInteractive?: boolean;
 }
@@ -68,6 +65,11 @@ export class StartCommand extends BaseCommand {
         '--max-tokens <number>',
         'Maximum tokens in response',
         String(this.config.agent.model.maxTokens)
+      )
+      .option(
+        '--timeout <number>',
+        'Message timeout in milliseconds (default: 180000 = 3 minutes)',
+        '180000'
       )
       .option(
         '--batch',
@@ -115,8 +117,19 @@ export class StartCommand extends BaseCommand {
         return Result.fail(error);
       }
 
+      // Validate timeout
+      const messageTimeout = options.timeout !== undefined
+        ? parseInt(String(options.timeout), 10)
+        : 180000; // Default 3 minutes
+      
+      if (isNaN(messageTimeout) || messageTimeout <= 0) {
+        const error = new Error('Timeout must be a positive number in milliseconds');
+        this.logger.error('Invalid timeout specified', error);
+        return Result.fail(error);
+      }
+
       // Create session configuration
-      const sessionConfig: SessionConfig = {
+      const sessionConfig: AgentSessionConfig = {
         model,
         temperature,
         maxTokens,
@@ -125,13 +138,24 @@ export class StartCommand extends BaseCommand {
       console.log('\n🤖 OpenClaw Lite - Interactive Agent Session\n');
       console.log(`Model: ${model}`);
       console.log(`Temperature: ${temperature}`);
-      console.log(`Max Tokens: ${maxTokens}\n`);
+      console.log(`Max Tokens: ${maxTokens}`);
+      console.log(`Message Timeout: ${messageTimeout}ms\n`);
 
-      // Create agent session with custom configuration
-      const session = this.createAgentSession(sessionConfig);
+      // Resolve agent session manager from container
+      const sessionManager = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);
+
+      // Initialize the session with all Phase 1 components
+      console.log('Initializing agent session...');
+      const initResult = await sessionManager.initialize(sessionConfig);
+      if (initResult.isFailure()) {
+        const error = initResult.getError();
+        this.logger.error('Failed to initialize agent session', error);
+        console.error(`\n❌ Failed to initialize session: ${error.message}\n`);
+        return Result.fail(error);
+      }
 
       // Start the session
-      const startResult = await session.start();
+      const startResult = await sessionManager.start();
       if (startResult.isFailure()) {
         const error = startResult.getError();
         this.logger.error('Failed to start agent session', error);
@@ -140,7 +164,7 @@ export class StartCommand extends BaseCommand {
       }
 
       console.log('Session started successfully. Type your messages below.');
-      console.log('Commands: "exit" to quit, "history" to show conversation history\n');
+      console.log('Commands: "exit" to quit\n');
 
       // Check for batch/non-interactive mode
       const batchMode = options.batch || options.nonInteractive;
@@ -148,8 +172,8 @@ export class StartCommand extends BaseCommand {
       // If batch mode is explicitly requested, use batch processing
       if (batchMode) {
         this.logger.info('Batch mode enabled');
-        await this.startBatchMode(session);
-        await session.end();
+        await this.startBatchMode(sessionManager);
+        await sessionManager.stop();
         return Result.ok(undefined);
       }
 
@@ -157,13 +181,13 @@ export class StartCommand extends BaseCommand {
       // Skip REPL if not interactive (e.g., in tests or piped input)
       if (!process.stdin.isTTY) {
         this.logger.info('Non-interactive mode detected (no TTY), using batch mode');
-        await this.startBatchMode(session);
-        await session.end();
+        await this.startBatchMode(sessionManager);
+        await sessionManager.stop();
         return Result.ok(undefined);
       }
 
       // Start interactive REPL
-      await this.startRepl(session);
+      await this.startRepl(sessionManager);
 
       return Result.ok(undefined);
     } catch (error) {
@@ -174,29 +198,10 @@ export class StartCommand extends BaseCommand {
   }
 
   /**
-   * Create an agent session with custom configuration
-   * Resolves dependencies from the DI container
-   */
-  private createAgentSession(config: SessionConfig): IAgentSession {
-    const copilotClient = Container.resolve<ICopilotClient>(Tokens.ICopilotClient);
-    const logger = Container.resolve<ILogger>(Tokens.ILogger);
-    const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
-
-    return new BasicAgentSession(
-      copilotClient,
-      logger,
-      tracer,
-      eventBus,
-      config
-    );
-  }
-
-  /**
    * Start batch mode: read messages from stdin, process, and output to stdout
    * Used for automation, testing, and non-interactive scenarios
    */
-  private async startBatchMode(session: IAgentSession): Promise<void> {
+  private async startBatchMode(sessionManager: IAgentSessionManager): Promise<void> {
     return new Promise((resolve) => {
       const rl = readline.createInterface({
         input: process.stdin,
@@ -222,19 +227,11 @@ export class StartCommand extends BaseCommand {
           try {
             console.log(`\n> ${message}`);
             
-            const result = await session.sendMessage(message);
+            const result = await sessionManager.sendMessage(message);
 
             if (result.isSuccess()) {
               const response = result.getValue();
-              console.log(`🤖 ${response.content}`);
-
-              // Show tool calls if present
-              if (response.toolCalls && response.toolCalls.length > 0) {
-                console.log(`\n🔧 Tool calls: ${response.toolCalls.length}`);
-                response.toolCalls.forEach((tc) => {
-                  console.log(`   - ${tc.name}(${JSON.stringify(tc.parameters)})`);
-                });
-              }
+              console.log(`🤖 ${response}`);
             } else {
               const error = result.getError();
               console.error(`❌ Error: ${error.message}`);
@@ -256,7 +253,7 @@ export class StartCommand extends BaseCommand {
    * Start an interactive REPL for the agent session
    * Handles user input and displays agent responses
    */
-  private async startRepl(session: IAgentSession): Promise<void> {
+  private async startRepl(sessionManager: IAgentSessionManager): Promise<void> {
     const rl = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
@@ -281,14 +278,8 @@ export class StartCommand extends BaseCommand {
       // Handle special commands
       if (trimmedInput === 'exit') {
         console.log('\nEnding session...');
-        await this.endSession(session);
+        await this.endSession(sessionManager);
         rl.close();
-        return;
-      }
-
-      if (trimmedInput === 'history') {
-        await this.showHistory(session);
-        rl.prompt();
         return;
       }
 
@@ -303,19 +294,11 @@ export class StartCommand extends BaseCommand {
 
       try {
         // Send message to agent
-        const result = await session.sendMessage(trimmedInput);
+        const result = await sessionManager.sendMessage(trimmedInput);
 
         if (result.isSuccess()) {
           const response = result.getValue();
-          console.log(`\n🤖 ${response.content}`);
-
-          // Show tool calls if present
-          if (response.toolCalls && response.toolCalls.length > 0) {
-            console.log(`\n🔧 Tool calls requested: ${response.toolCalls.length}`);
-            response.toolCalls.forEach((tc) => {
-              console.log(`   - ${tc.name}(${JSON.stringify(tc.parameters)})`);
-            });
-          }
+          console.log(`\n🤖 ${response}`);
         } else {
           const error = result.getError();
           console.error(`\n❌ Error: ${error.message}`);
@@ -334,7 +317,7 @@ export class StartCommand extends BaseCommand {
     // Handle Ctrl+C gracefully
     rl.on('SIGINT', async () => {
       console.log('\n\n🛑 Interrupt received. Ending session...');
-      await this.endSession(session);
+      await this.endSession(sessionManager);
       rl.close();
       process.exit(0);
     });
@@ -348,12 +331,12 @@ export class StartCommand extends BaseCommand {
   /**
    * End the agent session gracefully
    */
-  private async endSession(session: IAgentSession): Promise<void> {
+  private async endSession(sessionManager: IAgentSessionManager): Promise<void> {
     try {
-      const endResult = await session.end();
-      if (endResult.isFailure()) {
-        const error = endResult.getError();
-        this.logger.warn('Failed to end session cleanly', {
+      const stopResult = await sessionManager.stop();
+      if (stopResult.isFailure()) {
+        const error = stopResult.getError();
+        this.logger.warn('Failed to stop session cleanly', {
           error: error.message,
         });
       } else {
@@ -361,41 +344,9 @@ export class StartCommand extends BaseCommand {
       }
     } catch (error) {
       const err = error as Error;
-      this.logger.warn('Error while ending session', {
+      this.logger.warn('Error while stopping session', {
         error: err.message,
       });
-    }
-  }
-
-  /**
-   * Show conversation history
-   */
-  private async showHistory(session: IAgentSession): Promise<void> {
-    try {
-      const historyResult = await session.getHistory();
-      
-      if (historyResult.isFailure()) {
-        console.error('❌ Failed to retrieve history');
-        return;
-      }
-
-      const messages = historyResult.getValue();
-      
-      if (messages.length === 0) {
-        console.log('\n📜 No messages in history yet.\n');
-        return;
-      }
-
-      console.log('\n📜 Conversation History:\n');
-      messages.forEach((msg, index) => {
-        const icon = msg.role === 'user' ? '👤' : '🤖';
-        const role = msg.role.charAt(0).toUpperCase() + msg.role.slice(1);
-        console.log(`${index + 1}. ${icon} ${role}: ${msg.content.substring(0, 100)}${msg.content.length > 100 ? '...' : ''}`);
-      });
-      console.log('');
-    } catch (error) {
-      const err = error as Error;
-      console.error(`❌ Error retrieving history: ${err.message}`);
     }
   }
 }

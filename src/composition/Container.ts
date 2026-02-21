@@ -35,6 +35,7 @@ export const Tokens = {
 
   // Agent slice
   ICopilotClient: Symbol.for('ICopilotClient'),
+  ICopilotAuthService: Symbol.for('ICopilotAuthService'),
   IAgentSession: Symbol.for('IAgentSession'),
   IAgentSessionManager: Symbol.for('IAgentSessionManager'),
   ISystemPromptBuilder: Symbol.for('ISystemPromptBuilder'),

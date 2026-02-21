@@ -12,6 +12,7 @@ import { randomUUID } from 'crypto';
 import { ICopilotClient } from '../domain/interfaces/ICopilotClient.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IEventBus } from '../../core/interfaces/IEventBus.js';
+import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder.js';
 import { ModelSelector } from '../model-selection/ModelSelector.js';
 import { ComplexityAnalyzer } from '../model-selection/ComplexityAnalyzer.js';
 import { SmartCompactionSession } from '../context/SmartCompactionSession.js';
@@ -55,6 +56,14 @@ export class SubAgentManager {
    * Value: AgentInfo with session details
    */
   private activeAgents: Map<string, AgentInfo> = new Map();
+
+  /**
+   * Map of completed agents (history)
+   * Key: agentId
+   * Value: AgentInfo with completion details
+   * Keeps completed agents for a grace period to prevent "not found" errors
+   */
+  private completedAgents: Map<string, AgentInfo> = new Map();
 
   /**
    * Complexity analyzer for task analysis
@@ -103,6 +112,14 @@ export class SubAgentManager {
       agentInfo.status = 'completed';
       agentInfo.response = event.payload?.content || '';
       agentInfo.durationMs = durationMs;
+
+      // Move to completed history
+      this.completedAgents.set(agentId, agentInfo);
+
+      // Keep in active for a grace period (30 seconds) before removing
+      setTimeout(() => {
+        this.activeAgents.delete(agentId);
+      }, 30000);
 
       // Publish completed event
       await this.eventBus.publish(
@@ -290,10 +307,33 @@ export class SubAgentManager {
     
     if (parentSessionId) {
       prompt += `\n\nYour parent agent has session ID: ${parentSessionId}.`;
-      prompt += '\n\nWhen you complete your task:';
-      prompt += '\n1. Summarize your findings/results clearly';
-      prompt += `\n2. Use the sessions_send tool to notify your parent: sessions_send(sessionId="${parentSessionId}", message="Task complete: [summary]")`;
-      prompt += '\n3. After sending the notification, you can end your session';
+      prompt += '\n\n## ⚠️ CRITICAL: Task Completion Protocol';
+      prompt += '\n\nWhen you have completed this specific task:';
+      prompt += '\n1. **Determine if the task is complete:**';
+      prompt += '\n   - Have you gathered all necessary information?';
+      prompt += '\n   - Have you answered the question or fulfilled the request?';
+      prompt += '\n   - Are you about to repeat a tool call you already made?';
+      prompt += '\n   - If YES to all above → you are DONE';
+      prompt += '\n';
+      prompt += '\n2. **Prepare your summary:**';
+      prompt += '\n   - Write a clear, complete summary of your findings';
+      prompt += '\n   - Include all relevant details from your tool calls';
+      prompt += '\n';
+      prompt += '\n3. **Notify your parent ONCE:**';
+      prompt += `\n   - Call sessions_send(sessionId="${parentSessionId}", message="Task complete: [your summary]")`;
+      prompt += '\n   - Use this EXACT format: "Task complete: [summary text]"';
+      prompt += '\n';
+      prompt += '\n4. **STOP immediately:**';
+      prompt += '\n   - After sending that ONE notification, do NOT call any more tools';
+      prompt += '\n   - Do NOT call sessions_status, sessions_list, or sessions_send again';
+      prompt += '\n   - Do NOT read more files or gather more information';
+      prompt += '\n   - Your turn is over';
+      prompt += '\n';
+      prompt += '\n⚠️ **Anti-patterns to avoid:**';
+      prompt += '\n- Calling sessions_send multiple times';
+      prompt += '\n- Continuing to call tools after your task is complete';
+      prompt += '\n- Polling for status updates';
+      prompt += '\n- Reading "just one more file" after you have the answer';
     }
     
     return prompt;
@@ -405,23 +445,36 @@ export class SubAgentManager {
    */
   getAgentStatus(agentId: string): { 
     agentId: string; 
-    status: 'running' | 'completed' | 'failed'; 
+    status: 'running' | 'completed' | 'failed' | 'not_found'; 
     response?: string; 
     durationMs?: number;
     error?: string;
   } | undefined {
-    const agentInfo = this.activeAgents.get(agentId);
-    if (!agentInfo) {
-      return undefined;
+    // Check active agents first
+    const activeAgent = this.activeAgents.get(agentId);
+    if (activeAgent) {
+      return {
+        agentId: activeAgent.agentId,
+        status: activeAgent.status,
+        response: activeAgent.response,
+        durationMs: activeAgent.durationMs,
+        error: activeAgent.error,
+      };
     }
 
-    return {
-      agentId: agentInfo.agentId,
-      status: agentInfo.status,
-      response: agentInfo.response,
-      durationMs: agentInfo.durationMs,
-      error: agentInfo.error,
-    };
+    // Check completed history
+    const completedAgent = this.completedAgents.get(agentId);
+    if (completedAgent) {
+      return {
+        agentId: completedAgent.agentId,
+        status: completedAgent.status,
+        response: completedAgent.response,
+        durationMs: completedAgent.durationMs,
+        error: completedAgent.error,
+      };
+    }
+
+    return undefined;
   }
 
   /**

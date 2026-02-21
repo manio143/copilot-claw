@@ -32,6 +32,12 @@ export interface SessionConfig {
   maxTokens?: number;
 
   /**
+   * Timeout for message requests in milliseconds
+   * @default 180000 (3 minutes)
+   */
+  messageTimeout?: number;
+
+  /**
    * System prompt to guide the model
    * @optional
    */

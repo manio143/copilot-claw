@@ -31,7 +31,6 @@ export type { SessionEndedPayload } from './domain/events/SessionEndedEvent.js';
 
 // Export infrastructure (for DI registration)
 export { CopilotClient } from './infrastructure/CopilotClient.js';
-export { BasicAgentSession } from './infrastructure/BasicAgentSession.js';
 
 // Export application services
 export { AgentSessionManager } from './application/AgentSessionManager.js';
