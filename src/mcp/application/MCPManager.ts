@@ -14,10 +14,53 @@ import { ILogger } from '../../core/interfaces/ILogger';
 import { ITracer } from '../../core/interfaces/ITracer';
 import { IEventBus } from '../../core/interfaces/IEventBus';
 
+/**
+ * MCP Manager - Orchestrates Model Context Protocol server connections
+ * 
+ * Manages the lifecycle of MCP servers:
+ * - Loads server configurations from config file
+ * - Establishes connections to servers (stdio or HTTP)
+ * - Discovers and registers tools from connected servers
+ * - Handles graceful connection/disconnection
+ * 
+ * @example
+ * ```typescript
+ * const manager = new MCPManager(
+ *   configLoader,
+ *   processManager,
+ *   toolRegistry,
+ *   logger,
+ *   tracer,
+ *   eventBus
+ * );
+ * 
+ * // Initialize from config
+ * await manager.initialize();
+ * 
+ * // Connect all configured servers
+ * await manager.connectAll();
+ * 
+ * // Tools are automatically discovered and registered
+ * const tools = toolRegistry.list();
+ * 
+ * // Disconnect when done
+ * await manager.disconnectAll();
+ * ```
+ */
 export class MCPManager implements IMCPManager {
   private connections: Map<string, IMCPServerConnection> = new Map();
   private servers: MCPServer[] = [];
   
+  /**
+   * Create a new MCP Manager
+   * 
+   * @param configLoader - Loads MCP server configurations
+   * @param processManager - Manages MCP server processes
+   * @param toolRegistry - Registry for discovered MCP tools
+   * @param logger - Logger for operational events
+   * @param tracer - Tracer for distributed tracing
+   * @param eventBus - Event bus for domain events
+   */
   constructor(
     private readonly configLoader: ConfigLoader,
     private readonly processManager: IProcessManager,
@@ -27,6 +70,15 @@ export class MCPManager implements IMCPManager {
     private readonly eventBus: IEventBus
   ) {}
   
+  /**
+   * Initialize MCP manager from configuration
+   * 
+   * Loads server configurations and creates connection instances.
+   * Does not establish connections - call connectAll() to connect.
+   * 
+   * @returns Result.ok on success, Result.fail if config loading fails
+   * @throws Never - all errors returned as Result
+   */
   async initialize(): Promise<Result<void, DomainError>> {
     return await this.tracer.span('MCPManager.initialize', async (span) => {
       try {
@@ -91,6 +143,18 @@ export class MCPManager implements IMCPManager {
     });
   }
   
+  /**
+   * Connect to all configured MCP servers
+   * 
+   * Establishes connections to all servers in parallel and discovers
+   * tools from successfully connected servers.
+   * 
+   * @returns Result.ok on success (even if some servers fail to connect)
+   * @throws Never - all errors returned as Result
+   * 
+   * Events:
+   * - mcp.tools.discovered - after tool discovery completes
+   */
   async connectAll(): Promise<Result<void, DomainError>> {
     return await this.tracer.span('MCPManager.connectAll', async (span) => {
       try {
@@ -140,6 +204,15 @@ export class MCPManager implements IMCPManager {
     });
   }
   
+  /**
+   * Disconnect from a specific MCP server
+   * 
+   * Closes the connection and unregisters all tools from this server.
+   * 
+   * @param serverId - ID of the server to disconnect
+   * @returns Result.ok on success, Result.fail if server not found
+   * @throws Never - all errors returned as Result
+   */
   async disconnect(serverId: string): Promise<Result<void, DomainError>> {
     return await this.tracer.span('MCPManager.disconnect', async (span) => {
       span.setAttribute('mcp.server.id', serverId);
@@ -161,6 +234,15 @@ export class MCPManager implements IMCPManager {
     });
   }
   
+  /**
+   * Disconnect from all MCP servers
+   * 
+   * Closes all connections and clears the tool registry.
+   * Typically called during graceful shutdown.
+   * 
+   * @returns Result.ok on success, Result.fail on connection errors
+   * @throws Never - all errors returned as Result
+   */
   async disconnectAll(): Promise<Result<void, DomainError>> {
     return await this.tracer.span('MCPManager.disconnectAll', async (span) => {
       try {
@@ -188,15 +270,41 @@ export class MCPManager implements IMCPManager {
     });
   }
   
+  /**
+   * Get a specific MCP server connection
+   * 
+   * @param serverId - ID of the server
+   * @returns Option.some with connection if found, Option.none otherwise
+   */
   getConnection(serverId: string): Option<IMCPServerConnection> {
     const connection = this.connections.get(serverId);
     return connection ? Option.some(connection) : Option.none();
   }
   
+  /**
+   * Get all MCP server connections
+   * 
+   * @returns Array of all connection instances
+   */
   getAllConnections(): IMCPServerConnection[] {
     return Array.from(this.connections.values());
   }
   
+  /**
+   * Discover tools from all connected MCP servers
+   * 
+   * Queries each connected server for available tools and registers
+   * them in the tool registry. Automatically called by connectAll().
+   * 
+   * @returns Result containing discovered tools, or error
+   * @throws Never - all errors returned as Result
+   * 
+   * Events:
+   * - mcp.discovery.started - before discovery begins
+   * - mcp.server.tools.discovered - for each server's tools
+   * - mcp.discovery.completed - after all tools discovered
+   * - mcp.tools.discovered - after registration complete
+   */
   async discoverTools(): Promise<Result<MCPTool[], DomainError>> {
     return await this.tracer.span('MCPManager.discoverTools', async (span) => {
       try {
