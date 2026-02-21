@@ -8,15 +8,15 @@
  * - Real implementations (no mocks except Copilot SDK)
  */
 
-import { Container, Tokens } from '../../src/composition/Container';
 import { bootstrap, shutdown } from '../../src/composition/bootstrap';
 import { AppConfig } from '../../src/core/config/AppConfig';
-import { ITool } from '../../src/tools/domain/interfaces/ITool';
-import { PluginId } from '../../src/plugins/domain/value-objects/PluginId';
+// Use public APIs from slices
+import { PluginId } from '../../src/plugins';
+import { ITool } from '../../src/tools';
 import { Result } from '../../src/core/types/Result';
-import { ToolResult } from '../../src/tools/domain/value-objects/ToolResult';
-import { JSONSchema } from '../../src/tools/domain/types/JSONSchema';
-import { MockSDKClient, MockCopilotSession } from '../helpers/MockCopilotSDK';
+import { ToolResult } from '../../src/tools';
+import { JSONSchema } from '../../src/tools';
+import { MockSDKClient } from '../helpers/MockCopilotSDK';
 import fs from 'fs/promises';
 import path from 'path';
 import os from 'os';

@@ -31,10 +31,8 @@ import {
   MockResponseBuilder,
 } from './setup';
 import { Container, Tokens } from '../../src/composition/Container';
-import { IToolRegistry } from '../../src/tools/domain/interfaces/IToolRegistry';
-import { IAgentSession } from '../../src/agent/domain/interfaces/IAgentSession';
-import { SessionId } from '../../src/agent/domain/value-objects/SessionId';
-import { ICopilotClient } from '../../src/agent/domain/interfaces/ICopilotClient';
+import { IToolRegistry } from '../../src/tools'; // Use public API
+import { IAgentSession, SessionId, ICopilotClient } from '../../src/agent'; // Use public API
 import { IEventBus } from '../../src/core/interfaces/IEventBus';
 
 describe('MVP Workflow E2E', () => {

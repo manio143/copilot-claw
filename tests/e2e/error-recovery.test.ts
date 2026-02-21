@@ -33,13 +33,12 @@ import {
   createTestConfig,
 } from './setup';
 import { Container, Tokens } from '../../src/composition/Container';
-import { IToolRegistry } from '../../src/tools/domain/interfaces/IToolRegistry';
+import { IToolRegistry } from '../../src/tools'; // Use public API
 import { IEventBus, DomainEvent } from '../../src/core/interfaces/IEventBus';
 import { ConfigLoader } from '../../src/core/config/ConfigLoader';
 import { PlatformPaths } from '../../src/core';
 import { Platform } from '../../src/core';
-import { IPluginRepository } from '../../src/plugins/domain/repositories/IPluginRepository';
-import { PluginId } from '../../src/plugins/domain/value-objects/PluginId';
+import { IPluginRepository, PluginId } from '../../src/plugins'; // Use public API
 import path from 'path';
 import fs from 'fs/promises';
 

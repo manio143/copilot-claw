@@ -28,9 +28,7 @@ import {
   createTestPlugin,
 } from './setup';
 import { Container, Tokens } from '../../src/composition/Container';
-import { IPluginRepository } from '../../src/plugins/domain/repositories/IPluginRepository';
-import { PluginOrchestrator } from '../../src/plugins/application/PluginOrchestrator';
-import { PluginId } from '../../src/plugins/domain/value-objects/PluginId';
+import { IPluginRepository, PluginOrchestrator, PluginId } from '../../src/plugins'; // Use public API
 import path from 'path';
 
 describe('Plugin Loading E2E', () => {
