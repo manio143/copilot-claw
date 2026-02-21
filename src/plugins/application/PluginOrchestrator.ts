@@ -316,9 +316,51 @@ export class PluginOrchestrator implements IPluginOrchestrator {
           }
         }
 
-        // 5. Create Plugin entity
+        // 5. Create tools from manifest definitions
         const pluginId = PluginId.create(manifest.name);
-        const plugin = Plugin.create(pluginId, manifest, discovered.path);
+        let tools: ITool[] = [];
+        
+        if (manifest.tools.length > 0) {
+          // Import PluginToolFactory dynamically to avoid circular dependency
+          const { PluginToolFactory } = await import('./PluginToolFactory.js');
+          const toolFactory = new PluginToolFactory(this.logger!, this.tracer!);
+          
+          const toolsResult = await toolFactory.createTools(
+            manifest.tools,
+            pluginId,
+            discovered.path
+          );
+          
+          if (toolsResult.isSuccess()) {
+            tools = toolsResult.getValue();
+            this.logger!.info(`Created ${tools.length} tool(s) for plugin '${manifest.name}'`);
+            
+            // 6. Register tools with tool registry if available
+            if (this.toolRegistry) {
+              for (const tool of tools) {
+                const registerResult = await this.toolRegistry.register(tool);
+                if (registerResult.isFailure()) {
+                  this.logger!.warn(`Failed to register tool '${tool.name}'`, {
+                    error: registerResult.getError().message,
+                    pluginId: pluginId.value,
+                  });
+                } else {
+                  this.logger!.debug(`Registered tool '${tool.name}'`, {
+                    pluginId: pluginId.value,
+                  });
+                }
+              }
+            }
+          } else {
+            this.logger!.warn('Failed to create tools from manifest', {
+              pluginId: pluginId.value,
+              error: toolsResult.getError().message,
+            });
+          }
+        }
+
+        // 7. Create Plugin entity with tools
+        const plugin = Plugin.create(pluginId, manifest, discovered.path, tools);
 
         span.setStatus('ok');
         return Result.ok(plugin);
