@@ -82,7 +82,10 @@ export class CopilotClient implements ICopilotClient {
         const sdk = await import('@github/copilot-sdk');
         
         this.SDKClientClass = sdk.CopilotClient;
-        this.sdkClient = new this.SDKClientClass({ useStdio: true });
+        this.sdkClient = new this.SDKClientClass({ 
+          useStdio: true,
+          useLoggedInUser: true // Use GitHub authentication from copilot login
+        });
         
         this.logger.debug('Copilot SDK loaded successfully');
       } catch (error) {
