@@ -1,9 +1,15 @@
 /**
- * Tool execution logic - Functional core + imperative shell
+ * Tool execution logic - Functional core + imperative shell (Tool system layer)
  * 
  * This module contains:
  * - validateParameters: Pure function for JSON schema validation
  * - ToolInvoker: Orchestrator for tool invocation with full tracing
+ * 
+ * Note: A separate ToolExecutor exists in agent/application/ToolExecutor.ts
+ * which provides agent-level tool orchestration with lifecycle events and
+ * domain error types. The two serve different architectural layers:
+ * - ToolInvoker (this file): Tool system core (schema validation, direct invocation)
+ * - ToolExecutor (agent layer): Agent orchestration (lifecycle events, domain errors)
  * 
  * Follows FCIS pattern:
  * - Pure logic: validateParameters (no I/O, 100% testable)

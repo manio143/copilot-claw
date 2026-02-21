@@ -8,10 +8,19 @@ import { DomainError } from '../../core/errors/DomainError.js';
 import { ToolExecutionError, ToolNotFoundError } from '../../core/errors/ToolExecutionError.js';
 
 /**
- * Tool executor implementation
+ * Tool executor implementation (Agent layer)
  * 
  * Routes tool execution to plugin or MCP handlers with comprehensive
  * tracing, error handling, and lifecycle events.
+ * 
+ * Note: This is the agent-layer tool executor implementing IToolExecutor.
+ * It returns ToolExecutionResult with timing and lifecycle events.
+ * 
+ * A separate ToolInvoker exists in tools/application/ToolExecutor.ts which
+ * provides lower-level tool invocation with JSON schema validation (ajv).
+ * The two serve different architectural layers:
+ * - This ToolExecutor: Agent orchestration (lifecycle events, domain errors)
+ * - ToolInvoker: Tool system core (schema validation, direct invocation)
  */
 export class ToolExecutor implements IToolExecutor {
   constructor(
