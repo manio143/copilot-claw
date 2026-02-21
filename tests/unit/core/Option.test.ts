@@ -89,5 +89,54 @@ describe('Option<T>', () => {
       expect(option.isSome()).toBe(true);
       expect(option.unwrap()).toBe('');
     });
+
+    it('should handle Option.some(undefined) as Some', () => {
+      const option = Option.some<undefined>(undefined);
+
+      expect(option.isSome()).toBe(true);
+      expect(option.isNone()).toBe(false);
+      expect(option.unwrap()).toBe(undefined);
+    });
+
+    it('should handle Option.some(null) as Some', () => {
+      const option = Option.some<null>(null);
+
+      expect(option.isSome()).toBe(true);
+      expect(option.isNone()).toBe(false);
+      expect(option.unwrap()).toBe(null);
+    });
+
+    it('should distinguish Option.some(undefined) from Option.none()', () => {
+      const some = Option.some<undefined>(undefined);
+      const none = Option.none<undefined>();
+
+      expect(some.isSome()).toBe(true);
+      expect(none.isSome()).toBe(false);
+      expect(some.isNone()).toBe(false);
+      expect(none.isNone()).toBe(true);
+    });
+
+    it('should map over Option.some(undefined)', () => {
+      const option = Option.some<undefined>(undefined);
+      const mapped = option.map(() => 42);
+
+      expect(mapped.isSome()).toBe(true);
+      expect(mapped.unwrap()).toBe(42);
+    });
+
+    it('should handle unwrapOr with Option.some(undefined)', () => {
+      const option = Option.some<string | undefined>(undefined);
+      const value = option.unwrapOr('default');
+
+      // Should return undefined (the Some value), not 'default'
+      expect(value).toBe(undefined);
+    });
+
+    it('should handle false as a valid Some value', () => {
+      const option = Option.some(false);
+
+      expect(option.isSome()).toBe(true);
+      expect(option.unwrap()).toBe(false);
+    });
   });
 });

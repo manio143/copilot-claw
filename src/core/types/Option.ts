@@ -20,34 +20,37 @@
  * ```
  */
 export class Option<T> {
-  private constructor(private readonly _value?: T) {}
+  private constructor(
+    private readonly _value: T | undefined,
+    private readonly _isSome: boolean
+  ) {}
 
   /**
    * Create an Option containing a value
    */
   static some<T>(value: T): Option<T> {
-    return new Option(value);
+    return new Option(value, true);
   }
 
   /**
    * Create an Option representing no value
    */
   static none<T>(): Option<T> {
-    return new Option<T>(undefined);
+    return new Option<T>(undefined, false);
   }
 
   /**
    * Check if this option contains a value
    */
   isSome(): boolean {
-    return this._value !== undefined;
+    return this._isSome;
   }
 
   /**
    * Check if this option contains no value
    */
   isNone(): boolean {
-    return this._value === undefined;
+    return !this._isSome;
   }
 
   /**
