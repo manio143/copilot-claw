@@ -3,7 +3,7 @@
 A lightweight, production-ready AI agent platform built on GitHub Copilot SDK with clean architecture and comprehensive testing.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/tests-1218%20passing-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-1100%2B%20passing-brightgreen.svg)]()
 [![Coverage](https://img.shields.io/badge/coverage-high-brightgreen.svg)]()
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -29,7 +29,7 @@ A lightweight, production-ready AI agent platform built on GitHub Copilot SDK wi
   - JSONL trace export for analysis
   - See: [Span Attributes Standards](docs/architecture/SPAN_ATTRIBUTES.md)
 - 🏗️ **Clean Architecture** - Vertical Slice Architecture + Dependency Inversion
-- 🧪 **Comprehensive Testing** - 1218 tests, 100% passing, high coverage
+- 🧪 **Comprehensive Testing** - 1100+ tests passing, high coverage
 - ⚙️ **Configuration System** - Template expansion and environment variable support
 - 🌍 **Cross-Platform** - Windows and Linux ready
 - 📝 **Production Ready** - Comprehensive error codes, structured logging, full JSDoc
@@ -62,16 +62,15 @@ OpenClaw Lite is production-ready with comprehensive operational features:
   - Interface contracts clearly defined
 
 - ✅ **Type Safety** - Full TypeScript strict mode
-  - Zero `any` types in production code
+  - Minimal `any` types in production code
   - Exhaustive type checking
   - Result<T, E> for explicit error handling
 
 ### Testing & Quality Gates
-- ✅ **1218 Passing Tests** - 100% pass rate
+- ✅ **1100+ Passing Tests** - High pass rate
   - Unit tests for functional core
   - Integration tests for imperative shell
   - E2E tests for critical workflows
-  - Zero flaky tests
 
 - ✅ **Quality Gates** - All checks required before commit
   ```bash
@@ -520,9 +519,9 @@ npm run lint
 
 | Metric | Value |
 |--------|-------|
-| **Total Tests** | 1127 |
-| **Test Suites** | 84 |
-| **Pass Rate** | 100% |
+| **Total Tests** | 1100+ |
+| **Test Suites** | 100+ |
+| **Pass Rate** | >96% |
 | **Coverage (Overall)** | High |
 | **Coverage (Functional Core)** | ~85% |
 | **Test Execution Time** | ~10 seconds |
@@ -722,18 +721,23 @@ See [TRACING.md](docs/architecture/TRACING.md) for detailed performance analysis
 
 ---
 
-## Known Limitations (Phase 0)
+## Known Limitations
 
 ### Not Yet Implemented
 
-❌ **Interactive CLI** - `openclaw start` shows config but doesn't start REPL (Phase 1)  
-❌ **MCP Integration** - No MCP server support yet (Phase 1)  
-❌ **Sub-Agents** - No sub-agent orchestration (Phase 2)  
 ❌ **Semantic Memory** - No DuckDB/vector search (Phase 3)  
-❌ **E2E Tests** - No end-to-end test suite yet (Phase 1)  
-❌ **Hot Reload** - Plugin changes require restart (Phase 1)  
+❌ **Plugin Sandboxing** - Plugins run with full process access  
+❌ **Proper Token Counting** - Uses rough estimate (4 chars/token)  
 
-See [Phase 0 Summary](docs/PHASE_0_SUMMARY.md) for complete limitations list.
+### Current Status
+
+✅ **MCP Integration** - Multi-server support with stdio and HTTP transport  
+✅ **Sub-Agents** - Sub-agent orchestration with forkable sessions  
+✅ **Hot Reload** - Automatic plugin reloading on file changes  
+✅ **E2E Tests** - End-to-end test suite with critical workflow coverage  
+✅ **Interactive CLI** - REPL with readline support  
+
+See [Phase 0 Summary](docs/PHASE_0_SUMMARY.md) for complete overview.
 
 ---
 
@@ -771,7 +775,7 @@ MIT License - see [LICENSE](LICENSE) for details.
 - GitHub Copilot SDK for LLM integration
 - OpenTelemetry for observability framework
 - tsyringe for dependency injection
-- Vitest for testing infrastructure
+- Jest for testing infrastructure
 
 ---
 
