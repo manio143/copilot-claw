@@ -5,6 +5,10 @@
  */
 
 export { SubAgentManager } from './SubAgentManager.js';
+export {
+  OpenClawStyleOrchestrator,
+  OpenClawSpawnOptions,
+} from './OpenClawStyleOrchestrator.js';
 export { SpawnOptions, AgentInfo, SpawnResult } from './types.js';
 export {
   SubAgentSpawnedEvent,
@@ -14,3 +18,11 @@ export {
   SubAgentCompletedPayload,
   SubAgentFailedPayload,
 } from './events.js';
+export {
+  registerSubAgentTools,
+  sessionsSpawnTool,
+  sessionsListTool,
+  sessionsSendTool,
+  sessionsHistoryTool,
+  sessionsDestroyTool,
+} from './tools.js';
