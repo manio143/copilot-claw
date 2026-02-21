@@ -2,7 +2,7 @@
  * Context management system exports
  * 
  * PBI-2.2: Context Management & Compaction
- * Tasks 2.2.1, 2.2.2, 2.2.3, 2.2.4
+ * Tasks 2.2.1, 2.2.2, 2.2.3, 2.2.4, 2.2.5, 2.2.6
  */
 
 export { SmartCompactionSession } from './SmartCompactionSession.js';
@@ -16,6 +16,15 @@ export {
   type ContextWarningPayload,
   type ContextMonitorOptions,
 } from './ContextMonitor.js';
+export {
+  CheckpointManager,
+  CheckpointSavedEvent,
+  CheckpointRestoredEvent,
+  type SessionState,
+  type CheckpointSavedPayload,
+  type CheckpointRestoredPayload,
+  type CheckpointOptions,
+} from './CheckpointManager.js';
 
 export {
   SessionConfig,
