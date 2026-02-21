@@ -3,7 +3,7 @@
  * Analyzes task descriptions to determine complexity level using heuristics
  */
 
-import { ComplexityLevel } from './types.js';
+import { ComplexityLevel, TaskType } from './types.js';
 
 /**
  * Keywords that indicate simple tasks
@@ -235,5 +235,102 @@ export class ComplexityAnalyzer {
         complexKeywords,
       },
     };
+  }
+
+  /**
+   * Infer task type from task description
+   * 
+   * Uses keyword matching to determine task type:
+   * - CODING: code, program, function, class, test, debug, etc.
+   * - RESEARCH: research, investigate, analyze, study, compare, etc.
+   * - DATA_PROCESSING: data, process, parse, transform, aggregate, etc.
+   * - GENERAL: everything else
+   * 
+   * @param taskDescription - Task description to analyze
+   * @returns Inferred task type
+   * 
+   * @example
+   * ```typescript
+   * analyzer.inferTaskType('Write a function'); // TaskType.CODING
+   * analyzer.inferTaskType('Research best practices'); // TaskType.RESEARCH
+   * analyzer.inferTaskType('Hello'); // TaskType.GENERAL
+   * ```
+   */
+  inferTaskType(taskDescription: string): TaskType {
+    if (!taskDescription || taskDescription.trim().length === 0) {
+      return TaskType.GENERAL;
+    }
+
+    const normalized = taskDescription.toLowerCase();
+
+    // Coding indicators
+    const codingKeywords = [
+      'code', 'program', 'function', 'class', 'method', 'test',
+      'debug', 'fix', 'implement', 'write', 'develop', 'script',
+      'api', 'library', 'package', 'module', 'compile', 'build',
+    ];
+
+    // Research indicators
+    const researchKeywords = [
+      'research', 'investigate', 'analyze', 'study', 'compare',
+      'review', 'explore', 'survey', 'examine', 'evaluate',
+      'summarize', 'explain', 'understand', 'learn',
+    ];
+
+    // Data processing indicators
+    const dataKeywords = [
+      'data', 'process', 'parse', 'transform', 'aggregate',
+      'filter', 'sort', 'group', 'merge', 'join', 'extract',
+      'clean', 'normalize', 'format', 'convert',
+    ];
+
+    // Count matches
+    let codingScore = 0;
+    let researchScore = 0;
+    let dataScore = 0;
+
+    for (const keyword of codingKeywords) {
+      if (normalized.includes(keyword)) {
+        codingScore++;
+      }
+    }
+
+    for (const keyword of researchKeywords) {
+      if (normalized.includes(keyword)) {
+        researchScore++;
+      }
+    }
+
+    for (const keyword of dataKeywords) {
+      if (normalized.includes(keyword)) {
+        dataScore++;
+      }
+    }
+
+    // Return type with highest score
+    const maxScore = Math.max(codingScore, researchScore, dataScore);
+
+    if (maxScore === 0) {
+      return TaskType.GENERAL;
+    }
+
+    if (codingScore === maxScore) {
+      return TaskType.CODING;
+    }
+
+    if (researchScore === maxScore) {
+      return TaskType.RESEARCH;
+    }
+
+    return TaskType.DATA_PROCESSING;
+  }
+
+  /**
+   * Alias for analyze() to match expected API
+   * @param taskDescription - Task description to analyze
+   * @returns Complexity level
+   */
+  analyzeTask(taskDescription: string): ComplexityLevel {
+    return this.analyze(taskDescription);
   }
 }

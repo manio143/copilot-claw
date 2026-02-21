@@ -30,6 +30,10 @@ export default {
   coverageReporters: ['text', 'lcov', 'html'],
   moduleDirectories: ['node_modules', 'src'],
   moduleFileExtensions: ['ts', 'js', 'json'],
+  // Allow uuid ESM module to be transformed
+  transformIgnorePatterns: [
+    'node_modules/(?!(uuid)/)',
+  ],
   // Run integration/tracing tests sequentially to avoid trace file conflicts
   // (These tests write to the same traces directory)
   testPathIgnorePatterns: [],
