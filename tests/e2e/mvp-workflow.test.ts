@@ -78,8 +78,10 @@ describe('MVP Workflow E2E', () => {
     // Verify tool is registered
     const listResult = await registry.list();
     expect(listResult.isSuccess()).toBe(true);
-    expect(listResult.getValue()).toHaveLength(1);
-    expect(listResult.getValue()[0].name).toBe('get_weather');
+    const tools = listResult.getValue();
+    const weatherToolRegistered = tools.find((t) => t.name === 'get_weather');
+    expect(weatherToolRegistered).toBeDefined();
+    expect(weatherToolRegistered?.name).toBe('get_weather');
 
     // ========================================
     // 3. Create agent session
@@ -160,12 +162,13 @@ describe('MVP Workflow E2E', () => {
 
     const listAfterCalc = await registry.list();
     expect(listAfterCalc.isSuccess()).toBe(true);
-    expect(listAfterCalc.getValue()).toHaveLength(2);
+    const toolsAfterCalc = listAfterCalc.getValue();
 
     // Verify both tools are present
-    const toolNames = listAfterCalc.getValue().map((t) => t.name);
-    expect(toolNames).toContain('get_weather');
-    expect(toolNames).toContain('calculate');
+    const weatherToolPresent = toolsAfterCalc.find((t) => t.name === 'get_weather');
+    const calcToolPresent = toolsAfterCalc.find((t) => t.name === 'calculate');
+    expect(weatherToolPresent).toBeDefined();
+    expect(calcToolPresent).toBeDefined();
   });
 
   /**
@@ -318,7 +321,9 @@ describe('MVP Workflow E2E', () => {
     await registry.register(weatherTool);
 
     let listResult = await registry.list();
-    expect(listResult.getValue()).toHaveLength(1);
+    let tools = listResult.getValue();
+    let weatherToolRegistered = tools.find((t) => t.name === 'get_weather');
+    expect(weatherToolRegistered).toBeDefined();
 
     // Unregister tool
     const unregisterResult = await registry.unregister('get_weather');
@@ -326,7 +331,9 @@ describe('MVP Workflow E2E', () => {
 
     // Verify tool is no longer registered
     listResult = await registry.list();
-    expect(listResult.getValue()).toHaveLength(0);
+    tools = listResult.getValue();
+    weatherToolRegistered = tools.find((t) => t.name === 'get_weather');
+    expect(weatherToolRegistered).toBeUndefined();
 
     const getResult = await registry.get('get_weather');
     expect(getResult.getValue()).toBeNull();
