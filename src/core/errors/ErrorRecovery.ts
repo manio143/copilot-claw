@@ -329,17 +329,3 @@ export class ErrorRecovery {
     }
   }
 }
-
-/**
- * AggregateError polyfill for older Node.js versions
- */
-class AggregateError extends Error {
-  errors: Error[];
-
-  constructor(errors: Error[], message: string) {
-    super(message);
-    this.name = 'AggregateError';
-    this.errors = errors;
-    Error.captureStackTrace(this, AggregateError);
-  }
-}
