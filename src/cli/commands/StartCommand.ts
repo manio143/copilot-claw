@@ -27,6 +27,8 @@ export interface StartCommandOptions {
   model?: string;
   temperature?: number;
   maxTokens?: number;
+  batch?: boolean;
+  nonInteractive?: boolean;
 }
 
 /**
@@ -66,6 +68,14 @@ export class StartCommand extends BaseCommand {
         '--max-tokens <number>',
         'Maximum tokens in response',
         String(this.config.agent.model.maxTokens)
+      )
+      .option(
+        '--batch',
+        'Batch mode: read messages from stdin, no interactive prompt (for automation/testing)'
+      )
+      .option(
+        '--non-interactive',
+        'Alias for --batch'
       );
   }
 
@@ -132,15 +142,27 @@ export class StartCommand extends BaseCommand {
       console.log('Session started successfully. Type your messages below.');
       console.log('Commands: "exit" to quit, "history" to show conversation history\n');
 
-      // Check if running in a TTY (interactive terminal)
-      // Skip REPL if not interactive (e.g., in tests or piped input)
-      if (!process.stdin.isTTY) {
-        this.logger.info('Non-interactive mode detected, skipping REPL');
+      // Check for batch/non-interactive mode
+      const batchMode = options.batch || options.nonInteractive;
+
+      // If batch mode is explicitly requested, use batch processing
+      if (batchMode) {
+        this.logger.info('Batch mode enabled');
+        await this.startBatchMode(session);
         await session.end();
         return Result.ok(undefined);
       }
 
-      // Start REPL
+      // Check if running in a TTY (interactive terminal)
+      // Skip REPL if not interactive (e.g., in tests or piped input)
+      if (!process.stdin.isTTY) {
+        this.logger.info('Non-interactive mode detected (no TTY), using batch mode');
+        await this.startBatchMode(session);
+        await session.end();
+        return Result.ok(undefined);
+      }
+
+      // Start interactive REPL
       await this.startRepl(session);
 
       return Result.ok(undefined);
@@ -168,6 +190,66 @@ export class StartCommand extends BaseCommand {
       eventBus,
       config
     );
+  }
+
+  /**
+   * Start batch mode: read messages from stdin, process, and output to stdout
+   * Used for automation, testing, and non-interactive scenarios
+   */
+  private async startBatchMode(session: IAgentSession): Promise<void> {
+    return new Promise((resolve) => {
+      const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout,
+        terminal: false, // Disable terminal features for batch processing
+      });
+
+      const messages: string[] = [];
+
+      // Collect all input lines
+      rl.on('line', (line: string) => {
+        const trimmed = line.trim();
+        if (trimmed) {
+          messages.push(trimmed);
+        }
+      });
+
+      // Process messages when input ends
+      rl.on('close', async () => {
+        this.logger.info(`Batch mode: processing ${messages.length} message(s)`);
+
+        for (const message of messages) {
+          try {
+            console.log(`\n> ${message}`);
+            
+            const result = await session.sendMessage(message);
+
+            if (result.isSuccess()) {
+              const response = result.getValue();
+              console.log(`🤖 ${response.content}`);
+
+              // Show tool calls if present
+              if (response.toolCalls && response.toolCalls.length > 0) {
+                console.log(`\n🔧 Tool calls: ${response.toolCalls.length}`);
+                response.toolCalls.forEach((tc) => {
+                  console.log(`   - ${tc.name}(${JSON.stringify(tc.parameters)})`);
+                });
+              }
+            } else {
+              const error = result.getError();
+              console.error(`❌ Error: ${error.message}`);
+              this.logger.error('Failed to send message in batch mode', error);
+            }
+          } catch (error) {
+            const err = error as Error;
+            console.error(`❌ Unexpected error: ${err.message}`);
+            this.logger.error('Unexpected error in batch mode', err);
+          }
+        }
+
+        resolve();
+      });
+    });
   }
 
   /**
