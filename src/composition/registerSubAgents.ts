@@ -15,6 +15,7 @@ import { OpenClawStyleOrchestrator } from '../agent/sub-agents/OpenClawStyleOrch
 import { ForkableSession } from '../agent/sub-agents/ForkableSession.js';
 import { registerSubAgentTools } from '../agent/sub-agents/tools.js';
 import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
+import { ISystemPromptBuilder } from '../agent/domain/interfaces/ISystemPromptBuilder.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
@@ -60,12 +61,14 @@ export async function registerSubAgents(): Promise<void> {
   logger.debug('SmartCompactionSession registered');
 
   // 3. Register SubAgentManager (singleton)
+  const systemPromptBuilder = Container.resolve<ISystemPromptBuilder>(Tokens.ISystemPromptBuilder);
   const subAgentManager = new SubAgentManager(
     copilotClient,
     tracer,
     eventBus,
     modelSelector,
-    smartCompactionSession
+    smartCompactionSession,
+    systemPromptBuilder
   );
   Container.registerInstance(Tokens.SubAgentManager, subAgentManager);
   logger.debug('SubAgentManager registered');

@@ -75,7 +75,8 @@ export class SubAgentManager {
     private readonly tracer: ITracer,
     private readonly eventBus: IEventBus,
     private readonly modelSelector: ModelSelector,
-    private readonly contextManager: SmartCompactionSession
+    private readonly contextManager: SmartCompactionSession,
+    private readonly systemPromptBuilder: ISystemPromptBuilder
   ) {
     this.complexityAnalyzer = new ComplexityAnalyzer();
     this.setupEventHandlers();
@@ -211,7 +212,7 @@ export class SubAgentManager {
 
         // 4. Create session via SmartCompactionSession
         // 5. Build system prompt with parent context
-        const systemPrompt = this.buildSubAgentSystemPrompt(parentSessionId);
+        const systemPrompt = await this.buildSubAgentSystemPrompt(parentSessionId);
         
         const sessionResult = await this.contextManager.createSession({
           model,
@@ -297,43 +298,51 @@ export class SubAgentManager {
   /**
    * Build system prompt for sub-agent with parent context
    * 
+   * Uses SystemPromptBuilder to get full prompt with tool definitions,
+   * then appends completion protocol for parent coordination.
+   * 
    * @param parentSessionId - Optional parent session ID
    * @returns System prompt string
    * 
    * @private
    */
-  private buildSubAgentSystemPrompt(parentSessionId?: string): string {
-    let prompt = 'You are a sub-agent working on a specific task.';
+  private async buildSubAgentSystemPrompt(parentSessionId?: string): Promise<string> {
+    // Get base system prompt with tool definitions from SystemPromptBuilder
+    let prompt = await this.systemPromptBuilder.buildSystemPrompt();
     
+    // Append completion protocol if there's a parent session
     if (parentSessionId) {
-      prompt += `\n\nYour parent agent has session ID: ${parentSessionId}.`;
-      prompt += '\n\n## ⚠️ CRITICAL: Task Completion Protocol';
-      prompt += '\n\nWhen you have completed this specific task:';
-      prompt += '\n1. **Determine if the task is complete:**';
-      prompt += '\n   - Have you gathered all necessary information?';
-      prompt += '\n   - Have you answered the question or fulfilled the request?';
-      prompt += '\n   - Are you about to repeat a tool call you already made?';
-      prompt += '\n   - If YES to all above → you are DONE';
+      prompt += '\n\n---\n\n';
+      prompt += '# Sub-Agent Context\n\n';
+      prompt += `You are a **subagent** spawned by the main agent for a specific task.\n\n`;
+      prompt += `Your parent agent has session ID: ${parentSessionId}.\n\n`;
+      prompt += '## ⚠️ CRITICAL: Task Completion Protocol\n\n';
+      prompt += 'When you have completed this specific task:\n';
+      prompt += '1. **Determine if the task is complete:**\n';
+      prompt += '   - Have you gathered all necessary information?\n';
+      prompt += '   - Have you answered the question or fulfilled the request?\n';
+      prompt += '   - Are you about to repeat a tool call you already made?\n';
+      prompt += '   - If YES to all above → you are DONE\n';
       prompt += '\n';
-      prompt += '\n2. **Prepare your summary:**';
-      prompt += '\n   - Write a clear, complete summary of your findings';
-      prompt += '\n   - Include all relevant details from your tool calls';
+      prompt += '2. **Prepare your summary:**\n';
+      prompt += '   - Write a clear, complete summary of your findings\n';
+      prompt += '   - Include all relevant details from your tool calls\n';
       prompt += '\n';
-      prompt += '\n3. **Notify your parent ONCE:**';
-      prompt += `\n   - Call sessions_send(sessionId="${parentSessionId}", message="Task complete: [your summary]")`;
-      prompt += '\n   - Use this EXACT format: "Task complete: [summary text]"';
+      prompt += '3. **Notify your parent ONCE:**\n';
+      prompt += `   - Call sessions_send(sessionId="${parentSessionId}", message="Task complete: [your summary]")\n`;
+      prompt += '   - Use this EXACT format: "Task complete: [summary text]"\n';
       prompt += '\n';
-      prompt += '\n4. **STOP immediately:**';
-      prompt += '\n   - After sending that ONE notification, do NOT call any more tools';
-      prompt += '\n   - Do NOT call sessions_status, sessions_list, or sessions_send again';
-      prompt += '\n   - Do NOT read more files or gather more information';
-      prompt += '\n   - Your turn is over';
+      prompt += '4. **STOP immediately:**\n';
+      prompt += '   - After sending that ONE notification, do NOT call any more tools\n';
+      prompt += '   - Do NOT call sessions_status, sessions_list, or sessions_send again\n';
+      prompt += '   - Do NOT read more files or gather more information\n';
+      prompt += '   - Your turn is over\n';
       prompt += '\n';
-      prompt += '\n⚠️ **Anti-patterns to avoid:**';
-      prompt += '\n- Calling sessions_send multiple times';
-      prompt += '\n- Continuing to call tools after your task is complete';
-      prompt += '\n- Polling for status updates';
-      prompt += '\n- Reading "just one more file" after you have the answer';
+      prompt += '⚠️ **Anti-patterns to avoid:**\n';
+      prompt += '- Calling sessions_send multiple times\n';
+      prompt += '- Continuing to call tools after your task is complete\n';
+      prompt += '- Polling for status updates\n';
+      prompt += '- Reading "just one more file" after you have the answer\n';
     }
     
     return prompt;

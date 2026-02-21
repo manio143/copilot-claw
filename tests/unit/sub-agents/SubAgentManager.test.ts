@@ -11,6 +11,7 @@ import { SubAgentManager } from '../../../src/agent/sub-agents/SubAgentManager.j
 import { ICopilotClient, CopilotError } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
 import { IEventBus } from '../../../src/core/interfaces/IEventBus.js';
+import { ISystemPromptBuilder } from '../../../src/agent/domain/interfaces/ISystemPromptBuilder.js';
 import { ModelSelector } from '../../../src/agent/model-selection/ModelSelector.js';
 import { SmartCompactionSession } from '../../../src/agent/context/SmartCompactionSession.js';
 import { Result } from '../../../src/core/types/Result.js';
@@ -62,6 +63,13 @@ class MockEventBus implements IEventBus {
   }
 }
 
+class MockSystemPromptBuilder implements ISystemPromptBuilder {
+  buildSystemPrompt = jest.fn<any>().mockResolvedValue(
+    '# Base System Prompt\n\nThis is a test system prompt with tool definitions.\n\nTools:\n- sessions_send\n- sessions_status'
+  );
+  getPluginInstructions = jest.fn<any>().mockResolvedValue(null);
+}
+
 class MockModelSelector {
   selectForTask = jest.fn<any>().mockReturnValue('gpt-5');
   selectBestAvailable = jest.fn<any>().mockResolvedValue('gpt-5');
@@ -87,6 +95,7 @@ describe('SubAgentManager', () => {
   let mockEventBus: MockEventBus;
   let mockModelSelector: MockModelSelector;
   let mockContextManager: MockSmartCompactionSession;
+  let mockSystemPromptBuilder: MockSystemPromptBuilder;
 
   beforeEach(() => {
     mockClient = new MockCopilotClient();
@@ -94,13 +103,15 @@ describe('SubAgentManager', () => {
     mockEventBus = new MockEventBus();
     mockModelSelector = new MockModelSelector();
     mockContextManager = new MockSmartCompactionSession();
+    mockSystemPromptBuilder = new MockSystemPromptBuilder();
 
     manager = new SubAgentManager(
       mockClient,
       mockTracer as any,
       mockEventBus,
       mockModelSelector as any,
-      mockContextManager as any
+      mockContextManager as any,
+      mockSystemPromptBuilder
     );
   });
 
