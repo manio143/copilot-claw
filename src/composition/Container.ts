@@ -49,6 +49,13 @@ export const Tokens = {
   // MCP slice
   IMCPManager: Symbol.for('IMCPManager'),
   IMCPToolRegistry: Symbol.for('IMCPToolRegistry'),
+
+  // Sub-agents (Phase 2)
+  ModelSelector: Symbol.for('ModelSelector'),
+  SmartCompactionSession: Symbol.for('SmartCompactionSession'),
+  SubAgentManager: Symbol.for('SubAgentManager'),
+  OpenClawStyleOrchestrator: Symbol.for('OpenClawStyleOrchestrator'),
+  ForkableSession: Symbol.for('ForkableSession'),
 } as const;
 
 /**
