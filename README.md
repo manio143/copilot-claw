@@ -623,8 +623,10 @@ export class GetWeatherTool implements ITool {
 ### For Users
 
 - [README.md](README.md) - This file
-- Configuration Guide - See "Configuration" section above
-- Plugin Development Guide - See "Plugin Development" section above
+- [Configuration Guide](docs/specs/CONFIGURATION_ARCHITECTURE.md) - Full configuration documentation
+- [Plugin Development Guide](#plugin-development) - See "Plugin Development" section above
+- **[Deployment Guide](docs/deployment/DEPLOYMENT_GUIDE.md) - Production deployment** ⭐
+- **[Monitoring Guide](docs/deployment/MONITORING.md) - Production monitoring** ⭐
 
 ### For Developers
 
