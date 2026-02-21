@@ -1,0 +1,263 @@
+/**
+ * Unit tests for ModelSelector
+ */
+
+import { ModelSelector } from '../../../src/agent/model-selection/ModelSelector.js';
+import { TaskType } from '../../../src/agent/model-selection/types.js';
+import { ConfigLoader } from '../../../src/core/config/ConfigLoader.js';
+import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths.js';
+import { Result } from '../../../src/core/types/Result.js';
+import { AppConfig } from '../../../src/core/config/AppConfig.js';
+
+// Mock ConfigLoader
+jest.mock('../../../src/core/config/ConfigLoader.js');
+
+describe('ModelSelector', () => {
+  let mockConfigLoader: jest.Mocked<ConfigLoader>;
+  let modelSelector: ModelSelector;
+  let mockPlatformPaths: IPlatformPaths;
+
+  beforeEach(() => {
+    // Create mock platform paths
+    mockPlatformPaths = {
+      getConfigDir: jest.fn().mockReturnValue('/mock/config'),
+      getDataDir: jest.fn().mockReturnValue('/mock/data'),
+      getWorkspaceDir: jest.fn().mockReturnValue('/mock/workspace'),
+      getSkillsDir: jest.fn().mockReturnValue('/mock/skills'),
+      getTempDir: jest.fn().mockReturnValue('/mock/temp'),
+      getLogsDir: jest.fn().mockReturnValue('/mock/logs'),
+      getTracesDir: jest.fn().mockReturnValue('/mock/traces'),
+      ensureDirectories: jest.fn().mockResolvedValue(undefined),
+    };
+
+    // Create mock config loader
+    mockConfigLoader = new ConfigLoader(mockPlatformPaths) as jest.Mocked<ConfigLoader>;
+    
+    modelSelector = new ModelSelector(mockConfigLoader);
+  });
+
+  describe('initialization', () => {
+    it('should initialize with default config when no config file exists', async () => {
+      // Mock successful load with minimal config (no modelSelection)
+      const mockConfig: AppConfig = {
+        logging: { level: 'info' },
+        agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+
+      await modelSelector.initialize();
+
+      expect(modelSelector.getDefaultModel()).toBe('gpt-5');
+      expect(modelSelector.isEnabled()).toBe(true);
+    });
+
+    it('should load custom modelSelection config when present', async () => {
+      // Mock config with custom modelSelection
+      const mockConfig: any = {
+        logging: { level: 'info' },
+        agent: {
+          model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] },
+          modelSelection: {
+            enabled: true,
+            defaultModel: 'custom-model',
+            taskMappings: {
+              coding: ['custom-codex'],
+            },
+            complexityMultipliers: {
+              simple: 0.5,
+              medium: 1.0,
+              complex: 1.5,
+            },
+          },
+        },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+
+      await modelSelector.initialize();
+
+      expect(modelSelector.getDefaultModel()).toBe('custom-model');
+      expect(modelSelector.getTaskModels(TaskType.CODING)).toContain('custom-codex');
+    });
+
+    it('should use defaults when config load fails', async () => {
+      // Mock failed config load
+      mockConfigLoader.load.mockResolvedValue(Result.fail(new Error('Config load failed') as any));
+
+      await modelSelector.initialize();
+
+      expect(modelSelector.getDefaultModel()).toBe('gpt-5');
+      expect(modelSelector.isEnabled()).toBe(true);
+    });
+  });
+
+  describe('selectForTask', () => {
+    beforeEach(async () => {
+      // Initialize with default config
+      const mockConfig: AppConfig = {
+        logging: { level: 'info' },
+        agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+    });
+
+    it('should select appropriate model for coding tasks', () => {
+      const model = modelSelector.selectForTask(TaskType.CODING);
+      expect(model).toBe('gpt-codex-5.3');
+    });
+
+    it('should select appropriate model for research tasks', () => {
+      const model = modelSelector.selectForTask(TaskType.RESEARCH);
+      expect(model).toBe('claude-sonnet-4.5');
+    });
+
+    it('should select appropriate model for data-processing tasks', () => {
+      const model = modelSelector.selectForTask(TaskType.DATA_PROCESSING);
+      expect(model).toBe('gpt-5');
+    });
+
+    it('should select appropriate model for general tasks', () => {
+      const model = modelSelector.selectForTask(TaskType.GENERAL);
+      expect(model).toBe('gpt-5');
+    });
+
+    it('should handle complexity level parameter', () => {
+      const simpleModel = modelSelector.selectForTask(TaskType.CODING, 'simple');
+      const complexModel = modelSelector.selectForTask(TaskType.CODING, 'complex');
+      
+      // For now, complexity doesn't change selection, but method should accept it
+      expect(simpleModel).toBe('gpt-codex-5.3');
+      expect(complexModel).toBe('gpt-codex-5.3');
+    });
+
+    it('should return default model when disabled', async () => {
+      // Reinitialize with disabled config
+      const mockConfig: any = {
+        logging: { level: 'info' },
+        agent: {
+          model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] },
+          modelSelection: {
+            enabled: false,
+            defaultModel: 'fallback-model',
+          },
+        },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+
+      const model = modelSelector.selectForTask(TaskType.CODING);
+      expect(model).toBe('fallback-model');
+    });
+  });
+
+  describe('selectBestAvailable', () => {
+    beforeEach(async () => {
+      // Initialize with default config
+      const mockConfig: AppConfig = {
+        logging: { level: 'info' },
+        agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+    });
+
+    it('should return first model from preferred list', async () => {
+      const model = await modelSelector.selectBestAvailable([
+        'gpt-codex-5.3',
+        'claude-sonnet-4.5',
+        'gpt-5',
+      ]);
+
+      expect(model).toBe('gpt-codex-5.3');
+    });
+
+    it('should return default model when preferred list is empty', async () => {
+      const model = await modelSelector.selectBestAvailable([]);
+      expect(model).toBe('gpt-5');
+    });
+
+    it('should return default model when disabled', async () => {
+      // Reinitialize with disabled config
+      const mockConfig: any = {
+        logging: { level: 'info' },
+        agent: {
+          model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] },
+          modelSelection: {
+            enabled: false,
+            defaultModel: 'fallback-model',
+          },
+        },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+
+      const model = await modelSelector.selectBestAvailable(['gpt-codex-5.3', 'claude-sonnet-4.5']);
+      expect(model).toBe('fallback-model');
+    });
+  });
+
+  describe('getConfig', () => {
+    it('should return readonly copy of config', async () => {
+      const mockConfig: AppConfig = {
+        logging: { level: 'info' },
+        agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+
+      const config = modelSelector.getConfig();
+      
+      expect(config.enabled).toBe(true);
+      expect(config.defaultModel).toBe('gpt-5');
+      
+      // Verify it's a copy (modifying returned config shouldn't affect internal state)
+      (config as any).defaultModel = 'modified';
+      expect(modelSelector.getDefaultModel()).toBe('gpt-5');
+    });
+  });
+
+  describe('getTaskModels', () => {
+    beforeEach(async () => {
+      const mockConfig: AppConfig = {
+        logging: { level: 'info' },
+        agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
+        plugins: { searchPaths: [], autoDiscover: true },
+        tracing: { enabled: true, serviceName: 'openclaw-lite' },
+      };
+
+      mockConfigLoader.load.mockResolvedValue(Result.ok(mockConfig));
+      await modelSelector.initialize();
+    });
+
+    it('should return models for valid task type', () => {
+      const models = modelSelector.getTaskModels(TaskType.CODING);
+      expect(models).toEqual(['gpt-codex-5.3', 'gpt-5']);
+    });
+
+    it('should return empty array for undefined task type', () => {
+      const models = modelSelector.getTaskModels('invalid' as TaskType);
+      expect(models).toEqual([]);
+    });
+  });
+});
