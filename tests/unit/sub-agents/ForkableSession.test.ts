@@ -1,0 +1,584 @@
+/**
+ * Unit tests for ForkableSession
+ * 
+ * Task 2.5.1: Test fork with default options, fork result, SubAgentManager integration, cleanup, tracing
+ * Task 2.5.2: Test context depth strategies (full, recent, summary), model selection, tracing
+ * Task 2.5.3: Test auto-integration
+ */
+
+import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { ForkableSession } from '../../../src/agent/sub-agents/ForkableSession.js';
+import { SubAgentManager } from '../../../src/agent/sub-agents/SubAgentManager.js';
+import { ModelSelector } from '../../../src/agent/model-selection/ModelSelector.js';
+import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
+import { ForkOptions, SessionMessage } from '../../../src/agent/sub-agents/fork-types.js';
+import { SpawnResult } from '../../../src/agent/sub-agents/types.js';
+
+/**
+ * Mock implementations
+ */
+class MockSpan implements ISpan {
+  private attributes: Record<string, any> = {};
+
+  setAttribute = jest.fn((key: string, value: any) => {
+    this.attributes[key] = value;
+  });
+
+  addEvent = jest.fn();
+  setStatus = jest.fn();
+  end = jest.fn();
+
+  getAttributes(): Record<string, any> {
+    return this.attributes;
+  }
+}
+
+class MockTracer implements ITracer {
+  private mockSpan = new MockSpan();
+
+  span = jest.fn<any>(async (name: string, fn: (span: ISpan) => any) => {
+    return fn(this.mockSpan);
+  });
+
+  childSpan = jest.fn<any>(async (name: string, fn: (span: ISpan) => any) => {
+    return fn(this.mockSpan);
+  });
+
+  getSpan(): MockSpan {
+    return this.mockSpan;
+  }
+}
+
+class MockSubAgentManager {
+  spawn = jest.fn<any>();
+  listAgents = jest.fn<any>().mockResolvedValue([]);
+  destroyAgent = jest.fn<any>().mockResolvedValue(undefined);
+  getAgentInfo = jest.fn<any>().mockReturnValue(undefined);
+  cleanup = jest.fn<any>().mockResolvedValue(undefined);
+}
+
+class MockModelSelector {
+  selectForTask = jest.fn<any>().mockReturnValue('claude-sonnet-4.5');
+  selectBestAvailable = jest.fn<any>().mockResolvedValue('gpt-5');
+  selectWithinBudget = jest.fn<any>().mockResolvedValue('gpt-5');
+  getModelCost = jest.fn<any>().mockReturnValue(5);
+  isEnabled = jest.fn<any>().mockReturnValue(true);
+  getDefaultModel = jest.fn<any>().mockReturnValue('gpt-5');
+  getTaskModels = jest.fn<any>().mockReturnValue(['gpt-5']);
+  getConfig = jest.fn<any>().mockReturnValue({});
+}
+
+describe('ForkableSession', () => {
+  let forkable: ForkableSession;
+  let mockSubAgentManager: MockSubAgentManager;
+  let mockModelSelector: MockModelSelector;
+  let mockTracer: MockTracer;
+
+  const mockSpawnResult: SpawnResult = {
+    agentId: 'fork-123',
+    response: 'Fork completed successfully',
+    success: true,
+    durationMs: 1000,
+  };
+
+  beforeEach(() => {
+    mockSubAgentManager = new MockSubAgentManager();
+    mockModelSelector = new MockModelSelector();
+    mockTracer = new MockTracer();
+
+    forkable = new ForkableSession(
+      mockSubAgentManager as any,
+      mockModelSelector as any,
+      mockTracer as any
+    );
+
+    // Setup default spawn behavior
+    mockSubAgentManager.spawn.mockResolvedValue(mockSpawnResult);
+  });
+
+  /**
+   * Task 2.5.1: Create ForkableSession Wrapper
+   */
+  describe('Task 2.5.1: ForkableSession Wrapper', () => {
+    it('should fork with default options', async () => {
+      const options: ForkOptions = {
+        task: 'Analyze the conversation',
+        parentSessionId: 'parent-123',
+      };
+
+      const result = await forkable.fork(options);
+
+      expect(result).toBeDefined();
+      expect(result.forkId).toBe('fork-123');
+      expect(result.success).toBe(true);
+      expect(mockSubAgentManager.spawn).toHaveBeenCalledTimes(1);
+    });
+
+    it('should return ForkResult with correct structure', async () => {
+      const options: ForkOptions = {
+        task: 'Summarize the discussion',
+        parentSessionId: 'parent-456',
+        contextDepth: 'recent',
+        recentCount: 5,
+      };
+
+      const result = await forkable.fork(options);
+
+      expect(result).toMatchObject({
+        forkId: expect.any(String),
+        response: expect.any(String),
+        contextUsed: expect.any(Number),
+        success: true,
+        durationMs: expect.any(Number),
+        contextDepth: 'recent',
+      });
+    });
+
+    it('should call SubAgentManager.spawn with context', async () => {
+      // Add mock messages
+      const messages: SessionMessage[] = [
+        { role: 'user', content: 'Hello', timestamp: new Date() },
+        { role: 'assistant', content: 'Hi there!', timestamp: new Date() },
+      ];
+      forkable.addMockMessages('parent-789', messages);
+
+      const options: ForkOptions = {
+        task: 'Continue the conversation',
+        parentSessionId: 'parent-789',
+      };
+
+      await forkable.fork(options);
+
+      expect(mockSubAgentManager.spawn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          task: expect.stringContaining('PREVIOUS CONTEXT'),
+          keepAlive: false,
+        })
+      );
+
+      const spawnCall = mockSubAgentManager.spawn.mock.calls[0][0] as any;
+      expect(spawnCall.task).toContain('You are continuing a conversation');
+      expect(spawnCall.task).toContain('USER');
+      expect(spawnCall.task).toContain('Hello');
+    });
+
+    it('should cleanup after fork (keepAlive=false)', async () => {
+      const options: ForkOptions = {
+        task: 'Quick task',
+        parentSessionId: 'parent-cleanup',
+        keepAlive: false,
+      };
+
+      await forkable.fork(options);
+
+      expect(mockSubAgentManager.spawn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          keepAlive: false,
+        })
+      );
+    });
+
+    it('should create tracing span', async () => {
+      const options: ForkOptions = {
+        task: 'Trace test',
+        parentSessionId: 'parent-trace',
+      };
+
+      await forkable.fork(options);
+
+      expect(mockTracer.span).toHaveBeenCalledWith(
+        'sub-agent.fork',
+        expect.any(Function)
+      );
+
+      const span = mockTracer.getSpan();
+      expect(span.setAttribute).toHaveBeenCalledWith(
+        'parentSessionId',
+        'parent-trace'
+      );
+      expect(span.setAttribute).toHaveBeenCalledWith('contextDepth', 'recent');
+      expect(span.setStatus).toHaveBeenCalledWith('ok');
+    });
+
+    it('should handle fork errors gracefully', async () => {
+      mockSubAgentManager.spawn.mockRejectedValue(
+        new Error('Spawn failed')
+      );
+
+      const options: ForkOptions = {
+        task: 'Error test',
+        parentSessionId: 'parent-error',
+      };
+
+      await expect(forkable.fork(options)).rejects.toThrow('Spawn failed');
+
+      const span = mockTracer.getSpan();
+      expect(span.setStatus).toHaveBeenCalledWith('error', 'Spawn failed');
+    });
+  });
+
+  /**
+   * Task 2.5.2: Implement Context Depth Strategies
+   */
+  describe('Task 2.5.2: Context Depth Strategies', () => {
+    const testMessages: SessionMessage[] = [
+      { role: 'user', content: 'Message 1', timestamp: new Date() },
+      { role: 'assistant', content: 'Response 1', timestamp: new Date() },
+      { role: 'user', content: 'Message 2', timestamp: new Date() },
+      { role: 'assistant', content: 'Response 2', timestamp: new Date() },
+      { role: 'user', content: 'Message 3', timestamp: new Date() },
+      { role: 'assistant', content: 'Response 3', timestamp: new Date() },
+      { role: 'user', content: 'Message 4', timestamp: new Date() },
+      { role: 'assistant', content: 'Response 4', timestamp: new Date() },
+      { role: 'user', content: 'Message 5', timestamp: new Date() },
+      { role: 'assistant', content: 'Response 5', timestamp: new Date() },
+    ];
+
+    beforeEach(() => {
+      forkable.addMockMessages('session-full', testMessages);
+    });
+
+    it('should clone full context with full strategy', async () => {
+      const options: ForkOptions = {
+        task: 'Analyze all messages',
+        parentSessionId: 'session-full',
+        contextDepth: 'full',
+      };
+
+      await forkable.fork(options);
+
+      const spawnCall = mockSubAgentManager.spawn.mock.calls[0][0] as any;
+      const taskContent = spawnCall.task;
+
+      // Should contain all messages
+      expect(taskContent).toContain('Message 1');
+      expect(taskContent).toContain('Message 5');
+      expect(taskContent).toContain('The full conversation history is provided below');
+    });
+
+    it('should clone recent N messages with recent strategy', async () => {
+      const options: ForkOptions = {
+        task: 'Check recent messages',
+        parentSessionId: 'session-full',
+        contextDepth: 'recent',
+        recentCount: 4, // Last 4 messages (2 exchanges)
+      };
+
+      await forkable.fork(options);
+
+      const spawnCall = mockSubAgentManager.spawn.mock.calls[0][0] as any;
+      const taskContent = spawnCall.task;
+
+      // Should contain recent messages
+      expect(taskContent).toContain('Message 4');
+      expect(taskContent).toContain('Message 5');
+      // Should NOT contain older messages
+      expect(taskContent).not.toContain('Message 1');
+      expect(taskContent).not.toContain('Message 2');
+      expect(taskContent).toContain('Recent conversation history is provided below');
+    });
+
+    it('should use default recent count (10) when not specified', async () => {
+      // Add messages explicitly for this test
+      const messages: SessionMessage[] = [
+        { role: 'user', content: 'Message 1' },
+        { role: 'assistant', content: 'Response 1' },
+        { role: 'user', content: 'Message 2' },
+        { role: 'assistant', content: 'Response 2' },
+        { role: 'user', content: 'Message 3' },
+        { role: 'assistant', content: 'Response 3' },
+        { role: 'user', content: 'Message 4' },
+        { role: 'assistant', content: 'Response 4' },
+        { role: 'user', content: 'Message 5' },
+        { role: 'assistant', content: 'Response 5' },
+      ];
+      forkable.addMockMessages('session-default-recent', messages);
+
+      const options: ForkOptions = {
+        task: 'Default recent',
+        parentSessionId: 'session-default-recent',
+        contextDepth: 'recent',
+        // recentCount not specified, should default to 10
+      };
+
+      const result = await forkable.fork(options);
+
+      // All 10 test messages should be included (since we have exactly 10)
+      expect(result.contextUsed).toBe(10);
+    });
+
+    it('should summarize context with summary strategy', async () => {
+      const options: ForkOptions = {
+        task: 'Summarized task',
+        parentSessionId: 'session-full',
+        contextDepth: 'summary',
+      };
+
+      await forkable.fork(options);
+
+      const spawnCall = mockSubAgentManager.spawn.mock.calls[0][0] as any;
+      const taskContent = spawnCall.task;
+
+      // Should call ModelSelector for RESEARCH task
+      expect(mockModelSelector.selectForTask).toHaveBeenCalledWith(
+        'research',
+        'medium'
+      );
+
+      // Should contain summary marker
+      expect(taskContent).toContain('[AI Summary of');
+      expect(taskContent).toContain('A summary of the conversation is provided below');
+    });
+
+    it('should handle empty message history', async () => {
+      forkable.addMockMessages('empty-session', []);
+
+      const options: ForkOptions = {
+        task: 'No context task',
+        parentSessionId: 'empty-session',
+      };
+
+      const result = await forkable.fork(options);
+
+      expect(result.contextUsed).toBe(0);
+
+      const spawnCall = mockSubAgentManager.spawn.mock.calls[0][0] as any;
+      expect(spawnCall.task).toContain('No previous context available');
+    });
+
+    it('should default to recent strategy when not specified', async () => {
+      const options: ForkOptions = {
+        task: 'Default strategy',
+        parentSessionId: 'session-full',
+        // contextDepth not specified
+      };
+
+      const result = await forkable.fork(options);
+
+      expect(result.contextDepth).toBe('recent');
+    });
+
+    it('should include strategy attribute in tracing span', async () => {
+      const options: ForkOptions = {
+        task: 'Trace strategy',
+        parentSessionId: 'session-full',
+        contextDepth: 'summary',
+      };
+
+      await forkable.fork(options);
+
+      const span = mockTracer.getSpan();
+      expect(span.setAttribute).toHaveBeenCalledWith(
+        'contextDepth',
+        'summary'
+      );
+    });
+
+    it('should format context correctly for system prompt', async () => {
+      const messages: SessionMessage[] = [
+        { role: 'user', content: 'Test message', timestamp: new Date('2024-01-01T12:00:00Z') },
+      ];
+      forkable.addMockMessages('format-test', messages);
+
+      const options: ForkOptions = {
+        task: 'Format test',
+        parentSessionId: 'format-test',
+        contextDepth: 'full',
+      };
+
+      await forkable.fork(options);
+
+      const spawnCall = mockSubAgentManager.spawn.mock.calls[0][0] as any;
+      const taskContent = spawnCall.task;
+
+      expect(taskContent).toContain('--- PREVIOUS CONTEXT ---');
+      expect(taskContent).toContain('--- END CONTEXT ---');
+      expect(taskContent).toContain('USER');
+      expect(taskContent).toContain('Test message');
+    });
+  });
+
+  /**
+   * Task 2.5.3: Add Auto-Integration
+   */
+  describe('Task 2.5.3: Auto-Integration', () => {
+    beforeEach(() => {
+      // Spy on console.log to verify integration logging
+      jest.spyOn(console, 'log').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+
+    it('should integrate result when autoIntegrate=true', async () => {
+      const options: ForkOptions = {
+        task: 'Auto integrate task',
+        parentSessionId: 'parent-integrate',
+        autoIntegrate: true,
+      };
+
+      await forkable.fork(options);
+
+      // Check that integration was logged
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringContaining('📥 Integrating fork result into session parent-integrate')
+      );
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringContaining('Result:')
+      );
+    });
+
+    it('should NOT integrate when autoIntegrate=false', async () => {
+      const options: ForkOptions = {
+        task: 'No integrate task',
+        parentSessionId: 'parent-no-integrate',
+        autoIntegrate: false,
+      };
+
+      await forkable.fork(options);
+
+      // Integration should not be logged
+      expect(console.log).not.toHaveBeenCalledWith(
+        expect.stringContaining('📥 Integrating fork result')
+      );
+    });
+
+    it('should integrate by default (autoIntegrate not specified)', async () => {
+      const options: ForkOptions = {
+        task: 'Default integrate',
+        parentSessionId: 'parent-default',
+        // autoIntegrate not specified, should default to true
+      };
+
+      await forkable.fork(options);
+
+      // Integration should be logged
+      expect(console.log).toHaveBeenCalledWith(
+        expect.stringContaining('📥 Integrating fork result')
+      );
+    });
+
+    it('should format integration message correctly', async () => {
+      const customResponse = {
+        ...mockSpawnResult,
+        response: 'This is a very long response that should be truncated in the log message. '.repeat(10),
+      };
+      mockSubAgentManager.spawn.mockResolvedValue(customResponse);
+
+      const options: ForkOptions = {
+        task: 'Long response',
+        parentSessionId: 'parent-long',
+      };
+
+      await forkable.fork(options);
+
+      // Check that response is truncated in log
+      const logCalls = (console.log as any).mock.calls;
+      const resultLog = logCalls.find((call: any) => 
+        call[0].includes('Result:')
+      );
+
+      expect(resultLog).toBeDefined();
+      expect(resultLog[0]).toContain('...');
+    });
+
+    it('should include autoIntegrate attribute in span', async () => {
+      const options: ForkOptions = {
+        task: 'Trace integration',
+        parentSessionId: 'parent-trace-integration',
+        autoIntegrate: false,
+      };
+
+      await forkable.fork(options);
+
+      const span = mockTracer.getSpan();
+      expect(span.setAttribute).toHaveBeenCalledWith('autoIntegrate', false);
+    });
+  });
+
+  /**
+   * Additional integration tests
+   */
+  describe('Integration Tests', () => {
+    it('should pass through model option to SubAgentManager', async () => {
+      const options: ForkOptions = {
+        task: 'Custom model task',
+        parentSessionId: 'parent-model',
+        model: 'gpt-codex-5.3',
+      };
+
+      await forkable.fork(options);
+
+      expect(mockSubAgentManager.spawn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model: 'gpt-codex-5.3',
+        })
+      );
+    });
+
+    it('should pass through keepAlive option', async () => {
+      const options: ForkOptions = {
+        task: 'Keep alive task',
+        parentSessionId: 'parent-keepalive',
+        keepAlive: true,
+      };
+
+      await forkable.fork(options);
+
+      expect(mockSubAgentManager.spawn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          keepAlive: true,
+        })
+      );
+    });
+
+    it('should pass through timeout option', async () => {
+      const options: ForkOptions = {
+        task: 'Timeout task',
+        parentSessionId: 'parent-timeout',
+        timeout: 300,
+      };
+
+      await forkable.fork(options);
+
+      expect(mockSubAgentManager.spawn).toHaveBeenCalledWith(
+        expect.objectContaining({
+          timeout: 300,
+        })
+      );
+    });
+
+    it('should track contextUsed correctly', async () => {
+      const messages: SessionMessage[] = [
+        { role: 'user', content: 'Msg 1' },
+        { role: 'assistant', content: 'Resp 1' },
+        { role: 'user', content: 'Msg 2' },
+      ];
+      forkable.addMockMessages('session-count', messages);
+
+      const options: ForkOptions = {
+        task: 'Count test',
+        parentSessionId: 'session-count',
+        contextDepth: 'full',
+      };
+
+      const result = await forkable.fork(options);
+
+      expect(result.contextUsed).toBe(3);
+    });
+
+    it('should include durationMs in result', async () => {
+      const options: ForkOptions = {
+        task: 'Duration test',
+        parentSessionId: 'parent-duration',
+      };
+
+      const result = await forkable.fork(options);
+
+      expect(result.durationMs).toBeDefined();
+      expect(typeof result.durationMs).toBe('number');
+      expect(result.durationMs).toBeGreaterThanOrEqual(0);
+    });
+  });
+});

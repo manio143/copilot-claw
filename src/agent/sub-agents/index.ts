@@ -9,7 +9,14 @@ export {
   OpenClawStyleOrchestrator,
   OpenClawSpawnOptions,
 } from './OpenClawStyleOrchestrator.js';
+export { ForkableSession } from './ForkableSession.js';
 export { SpawnOptions, AgentInfo, SpawnResult } from './types.js';
+export {
+  ForkOptions,
+  ForkResult,
+  SessionMessage,
+  ContextDepth,
+} from './fork-types.js';
 export {
   SubAgentSpawnedEvent,
   SubAgentCompletedEvent,
