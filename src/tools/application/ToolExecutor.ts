@@ -140,9 +140,19 @@ export class ToolInvoker {
     parameters: unknown
   ): Promise<Result<ToolResult, Error>> {
     return this.tracer.span('tool.invoke', async (span: ISpan) => {
+      const startTime = Date.now();
       span.setAttribute('tool.name', toolName);
 
-      this.logger.debug('Invoking tool', {
+      // Log invocation at INFO level for visibility
+      this.logger.info('Invoking tool', {
+        toolName,
+        parametersProvided: typeof parameters === 'object' && parameters !== null 
+          ? Object.keys(parameters as Record<string, unknown>) 
+          : [],
+      });
+      
+      // Log full parameters at DEBUG level
+      this.logger.debug('Tool parameters', {
         toolName,
         parameters,
       });
@@ -196,10 +206,13 @@ export class ToolInvoker {
         const executeResult = await tool.execute(parameters);
 
         if (executeResult.isFailure()) {
-          this.logger.error('Tool execution failed', executeResult.getError(), {
+          const durationMs = Date.now() - startTime;
+          this.logger.error(`Tool ${toolName} execution failed after ${durationMs}ms`, executeResult.getError(), {
             toolName,
+            durationMs,
           });
           span.setAttribute('execution.success', false);
+          span.setAttribute('tool.duration_ms', durationMs);
           span.setStatus('error', executeResult.getError().message);
           return Result.fail(executeResult.getError());
         }
@@ -208,22 +221,40 @@ export class ToolInvoker {
 
         // Check if tool returned error result
         if (toolResult.isError()) {
+          const durationMs = Date.now() - startTime;
           const error = toolResult.getError();
-          this.logger.warn('Tool returned error result', {
+          this.logger.warn(`Tool ${toolName} returned error result after ${durationMs}ms`, {
             toolName,
+            durationMs,
             error: error.message,
           });
           span.setAttribute('execution.success', false);
           span.setAttribute('tool.result.error', error.message);
+          span.setAttribute('tool.duration_ms', durationMs);
           // Note: Still return success Result, but ToolResult contains error
           span.setStatus('ok');
           return Result.ok(toolResult);
         }
 
         // Success!
-        this.logger.info('Tool invoked successfully', {
+        const durationMs = Date.now() - startTime;
+        
+        this.logger.info(`Tool ${toolName} completed successfully in ${durationMs}ms`, {
           toolName,
+          durationMs,
           hasData: toolResult.getData() !== undefined,
+        });
+        
+        // Log result at DEBUG level (truncate if too large)
+        const data = toolResult.getData();
+        const resultStr = typeof data === 'string' 
+          ? data.substring(0, 1000)
+          : JSON.stringify(data)?.substring(0, 1000) || '(no data)';
+        
+        this.logger.debug('Tool result', {
+          toolName,
+          result: resultStr,
+          resultType: typeof data,
         });
 
         span.setAttribute('execution.success', true);
@@ -232,9 +263,12 @@ export class ToolInvoker {
         return Result.ok(toolResult);
       } catch (error) {
         // Unexpected error (programming error)
-        this.logger.error('Unexpected error during tool invocation', error as Error, {
+        const durationMs = Date.now() - startTime;
+        this.logger.error(`Unexpected error during tool ${toolName} invocation after ${durationMs}ms`, error as Error, {
           toolName,
+          durationMs,
         });
+        span.setAttribute('tool.duration_ms', durationMs);
         span.setStatus('error', (error as Error).message);
         return Result.fail(error as Error);
       }

@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Comprehensive tool invocation logging** - Enhanced observability for tool execution
+  - Tool invocation logged at INFO level with tool name and parameter keys
+  - Full parameters logged at DEBUG level
+  - Completion logged with timing (ms) at INFO level
+  - Results logged at DEBUG level (truncated to 1000 chars for large outputs)
+  - Error logging includes duration and context
+  - Added 11 new integration tests for logging behavior
+  - Updated documentation with logging examples
+
+### Changed
+- ToolExecutor now logs explicit "Invoking tool X" messages
+- Tool completion messages include execution duration
+- Error messages now include tool name and timing information
+
 ### Planned for Phase 1
 - MCP server integration (PBI-1.1 - 1.3)
 - Interactive CLI with REPL (PBI-1.7)

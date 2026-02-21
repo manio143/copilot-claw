@@ -68,10 +68,18 @@ export class ToolExecutor implements IToolExecutor {
         span.setAttribute('tool.plugin_id', pluginIdStr);
         span.setAttribute('tool.found', true);
         
-        this.logger.debug('Executing tool', {
+        // Log tool invocation at INFO level for visibility
+        this.logger.info('Invoking tool', {
           toolName,
           source,
           pluginId: pluginIdStr,
+          parametersProvided: Object.keys(args),
+        });
+        
+        // Log full parameters at DEBUG level
+        this.logger.debug('Tool parameters', {
+          toolName,
+          parameters: args,
         });
         
         // 2. Emit pre-execution event
@@ -97,10 +105,11 @@ export class ToolExecutor implements IToolExecutor {
             const durationMs = Date.now() - startTime;
             const executeError = executeResult.getError();
             
-            this.logger.error('Tool execution failed', executeError, {
+            this.logger.error(`Tool ${toolName} execution failed after ${durationMs}ms`, executeError, {
               toolName,
               source,
               durationMs,
+              errorMessage: executeError.message,
             });
             
             span.setStatus('error', executeError.message);
@@ -135,10 +144,11 @@ export class ToolExecutor implements IToolExecutor {
             const durationMs = Date.now() - startTime;
             const toolError = toolResult.getError();
             
-            this.logger.error('Tool returned error result', toolError, {
+            this.logger.error(`Tool ${toolName} returned error result after ${durationMs}ms`, toolError, {
               toolName,
               source,
               durationMs,
+              errorMessage: toolError.message,
             });
             
             span.setStatus('error', toolError.message);
@@ -172,10 +182,11 @@ export class ToolExecutor implements IToolExecutor {
         } catch (executeError: any) {
           const durationMs = Date.now() - startTime;
           
-          this.logger.error('Tool execution threw exception', executeError, {
+          this.logger.error(`Tool ${toolName} threw exception after ${durationMs}ms`, executeError, {
             toolName,
             source,
             durationMs,
+            errorMessage: executeError.message,
           });
           
           span.setStatus('error', executeError.message);
@@ -212,10 +223,23 @@ export class ToolExecutor implements IToolExecutor {
           'tool.duration_ms': durationMs,
         });
         
-        this.logger.info('Tool executed successfully', {
+        // Log successful completion with timing
+        this.logger.info(`Tool ${toolName} completed successfully in ${durationMs}ms`, {
           toolName,
           source,
           durationMs,
+          success: true,
+        });
+        
+        // Log result at DEBUG level (truncate if too large)
+        const resultStr = typeof output === 'string' 
+          ? output.substring(0, 1000) 
+          : JSON.stringify(output)?.substring(0, 1000) || '(no output)';
+        
+        this.logger.debug('Tool result', {
+          toolName,
+          result: resultStr,
+          resultType: typeof output,
         });
         
         // 4. Emit post-execution event

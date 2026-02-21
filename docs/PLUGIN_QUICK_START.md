@@ -347,6 +347,75 @@ See `tests/integration/plugin-system.test.ts` for working examples of:
 └─────────────────────────────────────┘
 ```
 
+## Logging and Observability
+
+OpenClaw Lite provides comprehensive logging for tool execution to help with debugging and monitoring.
+
+### Log Levels
+
+Tool execution is logged at two levels:
+
+**INFO level** - High-level execution events:
+```log
+[INFO] Invoking tool: get_weather
+[INFO] Tool get_weather completed successfully in 234ms
+```
+
+**DEBUG level** - Detailed parameters and results:
+```log
+[DEBUG] Tool parameters: {"location": "London", "units": "metric"}
+[DEBUG] Tool result: {"temperature": 15, "condition": "cloudy"}
+```
+
+### Example Log Output
+
+When a tool is invoked, you'll see:
+
+```log
+[INFO] Agent session started
+[INFO] Message received
+[INFO] Invoking tool: get_weather
+[DEBUG] Tool parameters: {"location":"London","units":"metric"}
+[INFO] Tool get_weather completed successfully in 142ms
+[DEBUG] Tool result: {"temperature":15,"condition":"cloudy","humidity":75}
+[INFO] Agent response sent
+```
+
+### Enabling Debug Logging
+
+To see detailed parameter and result logs:
+
+```bash
+# Environment variable
+export OPENCLAW_LOGGING_LEVEL=debug
+node dist/cli.js start
+
+# Or in config
+{
+  "logging": {
+    "level": "debug",
+    "file": "~/.openclaw-lite/logs/openclaw.log"
+  }
+}
+```
+
+### Error Logging
+
+Failed tool executions are logged with full context:
+
+```log
+[ERROR] Tool get_weather execution failed after 5234ms
+  toolName: get_weather
+  durationMs: 5234
+  errorMessage: "Connection timeout"
+```
+
+### Log Files
+
+- Default location: `~/.openclaw-lite/logs/openclaw.log`
+- Rotation: Automatic when file exceeds 10MB
+- Retention: Last 5 log files kept
+
 ## Contributing
 
 When creating plugins:
