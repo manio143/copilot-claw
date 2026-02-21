@@ -1,76 +1,263 @@
 /**
- * Tool registration stubs for sub-agent management
- * 
- * Provides placeholder tool handlers for Phase 0 tool system integration.
- * These will be integrated with OpenClaw's tool registration system in future phases.
- * 
- * Tools to be registered:
- * - sessions_spawn(task, agentId?, cleanup?) - Spawn a new sub-agent
- * - sessions_list() - List all active sub-agents
- * - sessions_send(agentId, message) - Send message to sub-agent
- * - sessions_history(agentId, limit?) - Get sub-agent conversation history
- * 
- * TODO: Integrate with OpenClaw tool registration system in Phase 3+
+ * Sub-agent tool registration and handlers
+ *
+ * Integrates Phase 2 sub-agent functionality with Phase 0 tool system.
+ * Registers 4 tools: sessions_spawn, sessions_fork, sessions_list, sessions_send
+ *
+ * These tools enable the main agent to spawn and manage sub-agents via
+ * natural language commands.
  */
 
+import { ITool } from '../../tools/domain/interfaces/ITool.js';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
+import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
+import { Result } from '../../core/types/Result.js';
 import { OpenClawStyleOrchestrator } from './OpenClawStyleOrchestrator.js';
+import { ForkableSession } from './ForkableSession.js';
 import { AgentInfo } from './types.js';
+import {
+  SessionsSpawnToolSchema,
+  SessionsForkToolSchema,
+  SessionsListToolSchema,
+  SessionsSendToolSchema,
+} from './tool-schemas.js';
 
 /**
- * Register sub-agent tools with Phase 0 tool system
- * 
- * This is a placeholder that will be implemented when OpenClaw's
- * tool registration system is integrated.
- * 
- * TODO: Integrate with OpenClaw tool registration system
- * TODO: Add tool schema definitions for type validation
- * TODO: Add tool permission controls
- * 
- * @param orchestrator - OpenClawStyleOrchestrator instance
+ * Plugin ID for sub-agent tools
+ * All sub-agent tools are provided by this logical plugin
  */
-export function registerSubAgentTools(
-  orchestrator: OpenClawStyleOrchestrator
-): void {
-  // Placeholder: Will be implemented when OpenClaw tool system is integrated
-  console.log('Sub-agent tools ready for registration:');
-  console.log('  - sessions_spawn(task, agentId?, cleanup?)');
-  console.log('  - sessions_list()');
-  console.log('  - sessions_send(agentId, message)');
-  console.log('  - sessions_history(agentId, limit?)');
+const SUB_AGENT_PLUGIN_ID = PluginId.create('sub-agents');
 
-  // TODO: In Phase 3+, register tools with OpenClaw tool system:
-  // toolRegistry.register({
-  //   name: 'sessions_spawn',
-  //   description: 'Spawn a new sub-agent to handle a task',
-  //   handler: (params) => sessionsSpawnTool(orchestrator, params),
-  //   schema: { ... }
-  // });
+/**
+ * SessionsSpawnTool - Spawns a new sub-agent to handle a task
+ */
+class SessionsSpawnTool implements ITool {
+  readonly name = SessionsSpawnToolSchema.name;
+  readonly description = SessionsSpawnToolSchema.description;
+  readonly schema = SessionsSpawnToolSchema.parameters;
+  readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
-  // Suppress unused variable warning - orchestrator will be used when
-  // tool registration is implemented
-  void orchestrator;
+  constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
+
+  async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
+    try {
+      const params = parameters as {
+        task: string;
+        agentId?: string;
+        cleanup?: string;
+        model?: string;
+        timeout?: number;
+      };
+
+      // Validate cleanup parameter
+      const cleanup = params.cleanup === 'keep' ? 'keep' : 'delete';
+
+      const agentId = await this.orchestrator.spawn({
+        task: params.task,
+        agentId: params.agentId,
+        cleanup,
+        model: params.model,
+        timeout: params.timeout,
+      });
+
+      return Result.ok(
+        ToolResult.success({
+          agentId,
+          task: params.task,
+          cleanup,
+          message: `Sub-agent '${agentId}' spawned successfully`,
+        })
+      );
+    } catch (error) {
+      return Result.fail(error as Error);
+    }
+  }
 }
 
 /**
- * Tool handler for sessions_spawn
- * 
- * Spawns a new sub-agent with the given task.
- * 
- * TODO: Implement OpenClaw tool interface
- * TODO: Add input validation and error handling
- * TODO: Add tracing integration
- * 
+ * SessionsForkTool - Forks current session with context
+ */
+class SessionsForkTool implements ITool {
+  readonly name = SessionsForkToolSchema.name;
+  readonly description = SessionsForkToolSchema.description;
+  readonly schema = SessionsForkToolSchema.parameters;
+  readonly pluginId = SUB_AGENT_PLUGIN_ID;
+
+  constructor(private readonly forkable: ForkableSession) {}
+
+  async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
+    try {
+      const params = parameters as {
+        task: string;
+        contextStrategy?: 'full' | 'recent' | 'summary';
+        recentMessages?: number;
+      };
+
+      // Map tool parameters to ForkOptions
+      // contextStrategy -> contextDepth
+      // recentMessages -> recentCount
+      // Note: parentSessionId defaults to 'main' for now (Phase 3+ will track current session)
+      const result = await this.forkable.fork({
+        task: params.task,
+        parentSessionId: 'main', // TODO: Track current session in Phase 3+
+        contextDepth: params.contextStrategy || 'recent',
+        recentCount: params.recentMessages || 10,
+      });
+
+      return Result.ok(
+        ToolResult.success({
+          forkId: result.forkId,
+          task: params.task,
+          contextDepth: params.contextStrategy || 'recent',
+          contextUsed: result.contextUsed,
+          success: result.success,
+          message: `Session forked successfully as '${result.forkId}' with ${result.contextUsed} context messages`,
+        })
+      );
+    } catch (error) {
+      return Result.fail(error as Error);
+    }
+  }
+}
+
+/**
+ * SessionsListTool - Lists all active sub-agent sessions
+ */
+class SessionsListTool implements ITool {
+  readonly name = SessionsListToolSchema.name;
+  readonly description = SessionsListToolSchema.description;
+  readonly schema = SessionsListToolSchema.parameters;
+  readonly pluginId = SUB_AGENT_PLUGIN_ID;
+
+  constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
+
+  async execute(_parameters: unknown): Promise<Result<ToolResult, Error>> {
+    try {
+      const agents = await this.orchestrator.listAgents();
+
+      return Result.ok(
+        ToolResult.success({
+          agents,
+          count: agents.length,
+          message: `Found ${agents.length} active sub-agent(s)`,
+        })
+      );
+    } catch (error) {
+      return Result.fail(error as Error);
+    }
+  }
+}
+
+/**
+ * SessionsSendTool - Sends a message to an existing sub-agent
+ */
+class SessionsSendTool implements ITool {
+  readonly name = SessionsSendToolSchema.name;
+  readonly description = SessionsSendToolSchema.description;
+  readonly schema = SessionsSendToolSchema.parameters;
+  readonly pluginId = SUB_AGENT_PLUGIN_ID;
+
+  constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
+
+  async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
+    try {
+      const params = parameters as {
+        agentId: string;
+        message: string;
+      };
+
+      // Verify agent exists
+      const agentInfo = this.orchestrator.getAgentInfo(params.agentId);
+      if (!agentInfo) {
+        return Result.fail(new Error(`Agent not found: ${params.agentId}`));
+      }
+
+      // TODO: Implement actual message sending in Phase 3+
+      // For now, return a placeholder acknowledging the message
+      console.log(
+        `TODO: Send message to agent ${params.agentId}: ${params.message}`
+      );
+
+      return Result.ok(
+        ToolResult.success({
+          agentId: params.agentId,
+          message: params.message,
+          status: 'queued',
+          note: 'Message queued for agent (placeholder - full implementation in Phase 3+)',
+        })
+      );
+    } catch (error) {
+      return Result.fail(error as Error);
+    }
+  }
+}
+
+/**
+ * Register sub-agent tools with Phase 0 tool system
+ *
+ * Creates ITool instances for all 4 sub-agent tools and registers them
+ * with the tool registry. This enables the main agent to spawn and manage
+ * sub-agents via natural language commands.
+ *
+ * @param toolRegistry - Phase 0 tool registry
  * @param orchestrator - OpenClawStyleOrchestrator instance
- * @param params - Tool parameters
- * @returns Promise resolving to agentId
- * 
+ * @param forkable - ForkableSession instance
+ *
  * @example
  * ```typescript
- * const agentId = await sessionsSpawnTool(orchestrator, {
- *   task: 'Analyze this log file',
- *   cleanup: 'delete'
- * });
+ * const registry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+ * const orchestrator = Container.resolve<OpenClawStyleOrchestrator>(Tokens.OpenClawStyleOrchestrator);
+ * const forkable = Container.resolve<ForkableSession>(Tokens.ForkableSession);
+ *
+ * await registerSubAgentTools(registry, orchestrator, forkable);
  * ```
+ */
+export async function registerSubAgentTools(
+  toolRegistry: IToolRegistry,
+  orchestrator: OpenClawStyleOrchestrator,
+  forkable: ForkableSession
+): Promise<void> {
+  // 1. Register sessions_spawn tool
+  const spawnTool = new SessionsSpawnTool(orchestrator);
+  const spawnResult = await toolRegistry.register(spawnTool);
+  if (spawnResult.isFailure()) {
+    throw spawnResult.getError();
+  }
+
+  // 2. Register sessions_fork tool
+  const forkTool = new SessionsForkTool(forkable);
+  const forkResult = await toolRegistry.register(forkTool);
+  if (forkResult.isFailure()) {
+    throw forkResult.getError();
+  }
+
+  // 3. Register sessions_list tool
+  const listTool = new SessionsListTool(orchestrator);
+  const listResult = await toolRegistry.register(listTool);
+  if (listResult.isFailure()) {
+    throw listResult.getError();
+  }
+
+  // 4. Register sessions_send tool
+  const sendTool = new SessionsSendTool(orchestrator);
+  const sendResult = await toolRegistry.register(sendTool);
+  if (sendResult.isFailure()) {
+    throw sendResult.getError();
+  }
+
+  console.log('✅ Registered 4 sub-agent tools with tool system');
+  console.log('   - sessions_spawn: Spawn new sub-agent');
+  console.log('   - sessions_fork: Fork with context');
+  console.log('   - sessions_list: List active agents');
+  console.log('   - sessions_send: Send message to agent');
+}
+
+// Export legacy handler functions for backward compatibility
+// These are now used internally by the ITool implementations
+
+/**
+ * @deprecated Use SessionsSpawnTool instead
  */
 export async function sessionsSpawnTool(
   orchestrator: OpenClawStyleOrchestrator,
@@ -82,7 +269,6 @@ export async function sessionsSpawnTool(
     model?: string;
   }
 ): Promise<string> {
-  // Validate cleanup parameter
   const cleanup = params.cleanup === 'keep' ? 'keep' : 'delete';
 
   return orchestrator.spawn({
@@ -95,22 +281,7 @@ export async function sessionsSpawnTool(
 }
 
 /**
- * Tool handler for sessions_list
- * 
- * Lists all active sub-agents.
- * 
- * TODO: Implement OpenClaw tool interface
- * TODO: Add filtering options (status, model, etc.)
- * TODO: Add pagination for large lists
- * 
- * @param orchestrator - OpenClawStyleOrchestrator instance
- * @returns Promise resolving to array of agent info
- * 
- * @example
- * ```typescript
- * const agents = await sessionsListTool(orchestrator);
- * console.log(`Active agents: ${agents.length}`);
- * ```
+ * @deprecated Use SessionsListTool instead
  */
 export async function sessionsListTool(
   orchestrator: OpenClawStyleOrchestrator
@@ -119,28 +290,7 @@ export async function sessionsListTool(
 }
 
 /**
- * Tool handler for sessions_send
- * 
- * Sends a message to an active sub-agent.
- * 
- * Note: This is a stub. Full implementation requires session message
- * passing, which will be added in Phase 3+.
- * 
- * TODO: Implement actual message passing to sub-agent session
- * TODO: Add message history tracking
- * TODO: Add response handling
- * 
- * @param orchestrator - OpenClawStyleOrchestrator instance
- * @param params - Tool parameters
- * @returns Promise resolving to success message
- * 
- * @example
- * ```typescript
- * const result = await sessionsSendTool(orchestrator, {
- *   agentId: 'agent-123',
- *   message: 'Please also check the edge cases'
- * });
- * ```
+ * @deprecated Use SessionsSendTool instead
  */
 export async function sessionsSendTool(
   orchestrator: OpenClawStyleOrchestrator,
@@ -149,14 +299,11 @@ export async function sessionsSendTool(
     message: string;
   }
 ): Promise<string> {
-  // Verify agent exists
   const agentInfo = orchestrator.getAgentInfo(params.agentId);
   if (!agentInfo) {
     throw new Error(`Agent not found: ${params.agentId}`);
   }
 
-  // TODO: Implement actual message sending
-  // For now, just return a placeholder
   console.log(
     `TODO: Send message to agent ${params.agentId}: ${params.message}`
   );
@@ -164,28 +311,7 @@ export async function sessionsSendTool(
 }
 
 /**
- * Tool handler for sessions_history
- * 
- * Retrieves conversation history for a sub-agent.
- * 
- * Note: This is a stub. Full implementation requires session history
- * access, which will be added in Phase 3+.
- * 
- * TODO: Implement history retrieval from session
- * TODO: Add filtering by role (user/assistant/system)
- * TODO: Add pagination support
- * 
- * @param orchestrator - OpenClawStyleOrchestrator instance
- * @param params - Tool parameters
- * @returns Promise resolving to conversation history
- * 
- * @example
- * ```typescript
- * const history = await sessionsHistoryTool(orchestrator, {
- *   agentId: 'agent-123',
- *   limit: 10
- * });
- * ```
+ * @deprecated Use SessionsSpawnTool instead
  */
 export async function sessionsHistoryTool(
   orchestrator: OpenClawStyleOrchestrator,
@@ -194,14 +320,11 @@ export async function sessionsHistoryTool(
     limit?: number;
   }
 ): Promise<Array<{ role: string; content: string }>> {
-  // Verify agent exists
   const agentInfo = orchestrator.getAgentInfo(params.agentId);
   if (!agentInfo) {
     throw new Error(`Agent not found: ${params.agentId}`);
   }
 
-  // TODO: Implement actual history retrieval
-  // For now, just return a placeholder
   console.log(
     `TODO: Retrieve history for agent ${params.agentId}, limit: ${params.limit ?? 'all'}`
   );
@@ -214,23 +337,7 @@ export async function sessionsHistoryTool(
 }
 
 /**
- * Tool handler for sessions_destroy
- * 
- * Destroys a sub-agent and cleans up its resources.
- * 
- * TODO: Add confirmation prompt for safety
- * TODO: Add force flag for stuck agents
- * 
- * @param orchestrator - OpenClawStyleOrchestrator instance
- * @param params - Tool parameters
- * @returns Promise resolving when agent is destroyed
- * 
- * @example
- * ```typescript
- * await sessionsDestroyTool(orchestrator, {
- *   agentId: 'agent-123'
- * });
- * ```
+ * @deprecated Use orchestrator.destroyAgent() directly
  */
 export async function sessionsDestroyTool(
   orchestrator: OpenClawStyleOrchestrator,

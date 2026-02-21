@@ -124,7 +124,7 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
   registerTools();
   registerMCP();
   registerAgent(appConfig);
-  registerSubAgents();
+  await registerSubAgents();
   logger.info('Service slices registered');
 
   // 4. Initialize event handlers (cross-slice communication)

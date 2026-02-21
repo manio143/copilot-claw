@@ -1,9 +1,10 @@
 /**
  * Register sub-agent services
  * Registers ModelSelector, SmartCompactionSession, SubAgentManager, 
- * OpenClawStyleOrchestrator, and ForkableSession
+ * OpenClawStyleOrchestrator, ForkableSession, and sub-agent tools
  * 
  * PBI-2.6.1: Integration & Orchestration
+ * Phase 2 Remediation: Tool Registration (Priority 1)
  */
 
 import { Container, Tokens } from './Container.js';
@@ -12,11 +13,13 @@ import { SmartCompactionSession } from '../agent/context/SmartCompactionSession.
 import { SubAgentManager } from '../agent/sub-agents/SubAgentManager.js';
 import { OpenClawStyleOrchestrator } from '../agent/sub-agents/OpenClawStyleOrchestrator.js';
 import { ForkableSession } from '../agent/sub-agents/ForkableSession.js';
+import { registerSubAgentTools } from '../agent/sub-agents/tools.js';
 import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
+import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
 import { ConfigLoader } from '../core/config/ConfigLoader.js';
 
 /**
@@ -28,8 +31,9 @@ import { ConfigLoader } from '../core/config/ConfigLoader.js';
  * - SubAgentManager (depends on: ICopilotClient, ITracer, IEventBus, ModelSelector, SmartCompactionSession)
  * - OpenClawStyleOrchestrator (depends on: SubAgentManager)
  * - ForkableSession (depends on: SubAgentManager, ModelSelector, ITracer)
+ * - Sub-agent tools registration (Phase 2 remediation)
  */
-export function registerSubAgents(): void {
+export async function registerSubAgents(): Promise<void> {
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
   const tracer = Container.resolve<ITracer>(Tokens.ITracer);
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
@@ -80,6 +84,16 @@ export function registerSubAgents(): void {
   Container.registerInstance(Tokens.ForkableSession, forkableSession);
   logger.debug('ForkableSession registered');
 
+  // 6. Register sub-agent tools with Phase 0 tool system
+  const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+  try {
+    await registerSubAgentTools(toolRegistry, openClawStyleOrchestrator, forkableSession);
+    logger.debug('Sub-agent tools registered with tool system');
+  } catch (err) {
+    logger.error('Failed to register sub-agent tools', err as Error);
+    throw err;
+  }
+
   logger.info('Sub-agent services registered successfully', {
     components: [
       'ModelSelector',
@@ -87,6 +101,7 @@ export function registerSubAgents(): void {
       'SubAgentManager',
       'OpenClawStyleOrchestrator',
       'ForkableSession',
+      'SubAgentTools',
     ],
   });
 }
