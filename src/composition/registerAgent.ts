@@ -27,9 +27,10 @@ export function registerAgent(config?: AppConfig): void {
   // Resolve dependencies
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
   const tracer = Container.resolve<ITracer>(Tokens.ITracer);
+  const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
 
   // Create and register CopilotClient (singleton)
-  const copilotClient = new CopilotClient(logger, tracer);
+  const copilotClient = new CopilotClient(logger, tracer, toolRegistry);
   Container.registerInstance<ICopilotClient>(Tokens.ICopilotClient, copilotClient);
 
   // Register IAgentSession as transient (new instance per request)
@@ -60,7 +61,6 @@ export function registerAgent(config?: AppConfig): void {
     Tokens.IPluginOrchestrator
   );
   const mcpManager = Container.resolve<IMCPManager>(Tokens.IMCPManager);
-  const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
 
   // Create SystemPromptBuilder

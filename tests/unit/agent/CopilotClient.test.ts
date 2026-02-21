@@ -10,6 +10,11 @@ import { CopilotClient } from '../../../src/agent/infrastructure/CopilotClient.j
 import { SessionConfig } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
 import { ILogger } from '../../../src/core/interfaces/ILogger.js';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
+import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry.js';
+import { ITool } from '../../../src/tools/domain/interfaces/ITool.js';
+import { ToolResult } from '../../../src/tools/domain/value-objects/ToolResult.js';
+import { Result } from '../../../src/core/types/Result.js';
+import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
 import {
   MockSDKClient,
   MockCopilotSession,
@@ -41,9 +46,49 @@ class MockTracer implements ITracer {
   }
 }
 
+// Mock tool registry
+class MockToolRegistry implements IToolRegistry {
+  private tools: ITool[] = [];
+
+  register = jest.fn().mockImplementation(async (tool: ITool) => {
+    this.tools.push(tool);
+    return Result.ok(undefined);
+  });
+
+  unregister = jest.fn().mockImplementation(async (toolName: string) => {
+    this.tools = this.tools.filter((t) => t.name !== toolName);
+    return Result.ok(undefined);
+  });
+
+  get = jest.fn().mockImplementation(async (toolName: string) => {
+    const tool = this.tools.find((t) => t.name === toolName);
+    return Result.ok(tool || null);
+  });
+
+  list = jest.fn().mockImplementation(async () => {
+    return Result.ok(this.tools);
+  });
+
+  listByPlugin = jest.fn().mockImplementation(async (pluginId: PluginId) => {
+    const filtered = this.tools.filter((t) => t.pluginId.equals(pluginId));
+    return Result.ok(filtered);
+  });
+
+  // Helper to add tools for testing
+  addTool(tool: ITool): void {
+    this.tools.push(tool);
+  }
+
+  // Helper to clear tools
+  clearTools(): void {
+    this.tools = [];
+  }
+}
+
 describe('CopilotClient', () => {
   let mockLogger: MockLogger;
   let mockTracer: MockTracer;
+  let mockToolRegistry: MockToolRegistry;
   let mockSDK: MockSDKClient;
   let client: CopilotClient;
 
@@ -51,19 +96,37 @@ describe('CopilotClient', () => {
     jest.useFakeTimers(); // Use fake timers for retry delays
     mockLogger = new MockLogger();
     mockTracer = new MockTracer();
+    mockToolRegistry = new MockToolRegistry();
     mockSDK = new MockSDKClient();
-    client = new CopilotClient(mockLogger, mockTracer, mockSDK as any);
+    client = new CopilotClient(mockLogger, mockTracer, mockToolRegistry, mockSDK as any);
   });
 
   afterEach(() => {
     jest.clearAllMocks();
     jest.clearAllTimers();
     jest.useRealTimers();
+    mockToolRegistry.clearTools();
   });
 
   describe('createSession', () => {
-    it('should create session successfully', async () => {
+    it('should create session successfully and register tools', async () => {
       mockSDK.mockCreateSessionSuccess('session-123');
+
+      // Add a test tool to registry
+      const testTool: ITool = {
+        name: 'test_tool',
+        description: 'A test tool',
+        schema: {
+          type: 'object',
+          properties: {
+            input: { type: 'string' },
+          },
+          required: ['input'],
+        },
+        pluginId: PluginId.create('test-plugin'),
+        execute: jest.fn().mockResolvedValue(Result.ok(ToolResult.success('test result'))),
+      };
+      mockToolRegistry.addTool(testTool);
 
       const config: SessionConfig = {
         model: 'gpt-5',
@@ -77,11 +140,31 @@ describe('CopilotClient', () => {
       expect(result.getValue()).toBe('session-123');
       expect(mockSDK.start).toHaveBeenCalledTimes(1);
       expect(mockSDK.createSession).toHaveBeenCalledTimes(1);
+      
+      // Verify tool registry was queried
+      expect(mockToolRegistry.list).toHaveBeenCalled();
+      
+      // Verify tools were passed in createSession config (not via registerTools)
+      expect(mockSDK.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          model: 'gpt-5',
+          tools: expect.arrayContaining([
+            expect.objectContaining({
+              name: 'test_tool',
+              description: 'A test tool',
+              handler: expect.any(Function),
+            }),
+          ]),
+        })
+      );
+      
       expect(mockLogger.info).toHaveBeenCalledWith(
-        'Copilot session created',
+        'Copilot session created with tools registered at creation',
         expect.objectContaining({
           sessionId: 'session-123',
           model: 'gpt-5',
+          toolCount: 1,
+          toolNames: ['test_tool'],
         })
       );
     });
@@ -427,6 +510,271 @@ describe('CopilotClient', () => {
       const error = result.getError();
       expect(error.statusCode).toBe(429);
       expect(error.code).toBe('RATE_LIMIT');
+    });
+  });
+
+  describe('tool registration and execution', () => {
+    it('should register tools with correct schema', async () => {
+      const testTool: ITool = {
+        name: 'get_weather',
+        description: 'Get weather for a location',
+        schema: {
+          type: 'object',
+          properties: {
+            location: { type: 'string', description: 'City name' },
+            units: { type: 'string', enum: ['celsius', 'fahrenheit'] },
+          },
+          required: ['location'],
+        },
+        pluginId: PluginId.create('weather-plugin'),
+        execute: jest.fn().mockResolvedValue(Result.ok(ToolResult.success({ temp: 20 }))),
+      };
+      mockToolRegistry.addTool(testTool);
+
+      mockSDK.mockCreateSessionSuccess('session-tool-test');
+      await client.createSession({ model: 'gpt-5' });
+
+      // Verify tools were passed in createSession config
+      expect(mockSDK.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tools: expect.arrayContaining([
+            expect.objectContaining({
+              name: 'get_weather',
+              description: 'Get weather for a location',
+              parameters: expect.objectContaining({
+                type: 'object',
+                properties: expect.objectContaining({
+                  location: expect.objectContaining({ type: 'string' }),
+                }),
+              }),
+            }),
+          ]),
+        })
+      );
+    });
+
+    it('should execute tool successfully when SDK calls handler', async () => {
+      const mockExecute = jest.fn().mockResolvedValue(
+        Result.ok(ToolResult.success('Tool executed successfully'))
+      );
+      
+      const testTool: ITool = {
+        name: 'test_action',
+        description: 'Perform a test action',
+        schema: { type: 'object', properties: {} },
+        pluginId: PluginId.create('test-plugin'),
+        execute: mockExecute,
+      };
+      mockToolRegistry.addTool(testTool);
+
+      mockSDK.mockCreateSessionSuccess('session-exec-test');
+      await client.createSession({ model: 'gpt-5' });
+
+      // Get the registered tool handler from createSession call
+      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const toolHandler = createSessionCall.tools[0].handler;
+
+      // Simulate SDK calling the tool handler
+      const invocation = {
+        sessionId: 'session-exec-test',
+        toolCallId: 'call-123',
+        toolName: 'test_action',
+        arguments: { input: 'test' },
+      };
+
+      const result = await toolHandler({ input: 'test' }, invocation);
+
+      // Verify tool was executed
+      expect(mockExecute).toHaveBeenCalledWith({ input: 'test' });
+      
+      // Verify result format
+      expect(result).toEqual({
+        textResultForLlm: 'Tool executed successfully',
+        resultType: 'success',
+      });
+
+      // Verify logging
+      expect(mockLogger.debug).toHaveBeenCalledWith(
+        'Executing tool',
+        expect.objectContaining({
+          toolName: 'test_action',
+          toolCallId: 'call-123',
+        })
+      );
+    });
+
+    it('should handle tool execution errors gracefully', async () => {
+      const mockExecute = jest.fn().mockResolvedValue(
+        Result.fail(new Error('Tool execution failed'))
+      );
+      
+      const testTool: ITool = {
+        name: 'failing_tool',
+        description: 'A tool that fails',
+        schema: { type: 'object', properties: {} },
+        pluginId: PluginId.create('test-plugin'),
+        execute: mockExecute,
+      };
+      mockToolRegistry.addTool(testTool);
+
+      mockSDK.mockCreateSessionSuccess('session-error-test');
+      await client.createSession({ model: 'gpt-5' });
+
+      // Get the registered tool handler from createSession call
+      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const toolHandler = createSessionCall.tools[0].handler;
+
+      // Simulate SDK calling the tool handler
+      const invocation = {
+        sessionId: 'session-error-test',
+        toolCallId: 'call-456',
+        toolName: 'failing_tool',
+        arguments: {},
+      };
+
+      const result = await toolHandler({}, invocation);
+
+      // Verify error result format
+      expect(result).toEqual({
+        textResultForLlm: 'Error: Tool execution failed',
+        resultType: 'failure',
+        error: 'Tool execution failed',
+      });
+
+      // Verify error logging
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        'Tool execution failed',
+        expect.any(Error),
+        expect.objectContaining({
+          toolName: 'failing_tool',
+          toolCallId: 'call-456',
+        })
+      );
+    });
+
+    it('should handle tool execution exceptions', async () => {
+      const mockExecute = jest.fn().mockRejectedValue(new Error('Unexpected exception'));
+      
+      const testTool: ITool = {
+        name: 'exception_tool',
+        description: 'A tool that throws',
+        schema: { type: 'object', properties: {} },
+        pluginId: PluginId.create('test-plugin'),
+        execute: mockExecute,
+      };
+      mockToolRegistry.addTool(testTool);
+
+      mockSDK.mockCreateSessionSuccess('session-exception-test');
+      await client.createSession({ model: 'gpt-5' });
+
+      // Get the registered tool handler from createSession call
+      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const toolHandler = createSessionCall.tools[0].handler;
+
+      // Simulate SDK calling the tool handler
+      const invocation = {
+        sessionId: 'session-exception-test',
+        toolCallId: 'call-789',
+        toolName: 'exception_tool',
+        arguments: {},
+      };
+
+      const result = await toolHandler({}, invocation);
+
+      // Verify exception result format
+      expect(result).toEqual({
+        textResultForLlm: 'Exception: Unexpected exception',
+        resultType: 'failure',
+        error: 'Unexpected exception',
+      });
+
+      // Verify error logging
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        'Tool execution threw exception',
+        expect.any(Error),
+        expect.objectContaining({
+          toolName: 'exception_tool',
+          toolCallId: 'call-789',
+        })
+      );
+    });
+
+    it('should handle ToolResult with object data', async () => {
+      const mockExecute = jest.fn().mockResolvedValue(
+        Result.ok(ToolResult.success({ temperature: 20, condition: 'sunny' }))
+      );
+      
+      const testTool: ITool = {
+        name: 'weather_tool',
+        description: 'Get weather',
+        schema: { type: 'object', properties: {} },
+        pluginId: PluginId.create('test-plugin'),
+        execute: mockExecute,
+      };
+      mockToolRegistry.addTool(testTool);
+
+      mockSDK.mockCreateSessionSuccess('session-object-test');
+      await client.createSession({ model: 'gpt-5' });
+
+      // Get the registered tool handler from createSession call
+      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const toolHandler = createSessionCall.tools[0].handler;
+
+      const invocation = {
+        sessionId: 'session-object-test',
+        toolCallId: 'call-obj',
+        toolName: 'weather_tool',
+        arguments: {},
+      };
+
+      const result = await toolHandler({}, invocation);
+
+      // Verify object is stringified
+      expect(result).toEqual({
+        textResultForLlm: JSON.stringify({ temperature: 20, condition: 'sunny' }),
+        resultType: 'success',
+      });
+    });
+
+    it('should register empty tools when registry is empty', async () => {
+      mockSDK.mockCreateSessionSuccess('session-no-tools');
+      await client.createSession({ model: 'gpt-5' });
+
+      // Verify tools were passed in createSession config (empty array)
+      expect(mockSDK.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tools: [],
+        })
+      );
+      
+      expect(mockLogger.info).toHaveBeenCalledWith(
+        'Copilot session created with tools registered at creation',
+        expect.objectContaining({
+          toolCount: 0,
+          toolNames: [],
+        })
+      );
+    });
+
+    it('should handle registry list failure gracefully', async () => {
+      mockToolRegistry.list.mockResolvedValue(Result.fail(new Error('Registry error')));
+
+      mockSDK.mockCreateSessionSuccess('session-registry-error');
+      const result = await client.createSession({ model: 'gpt-5' });
+
+      // Should still succeed but with no tools
+      expect(result.isSuccess()).toBe(true);
+      expect(mockLogger.error).toHaveBeenCalledWith(
+        'Failed to list tools from registry',
+        expect.any(Error)
+      );
+      
+      // Verify tools were passed in createSession config (empty array due to registry failure)
+      expect(mockSDK.createSession).toHaveBeenCalledWith(
+        expect.objectContaining({
+          tools: [],
+        })
+      );
     });
   });
 

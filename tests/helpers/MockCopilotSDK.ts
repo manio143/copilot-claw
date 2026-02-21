@@ -12,6 +12,7 @@ export class MockCopilotSession {
   sendAndWait: jest.Mock;
   destroy: jest.Mock;
   on: jest.Mock;
+  registerTools: jest.Mock;
 
   constructor(sessionId: string) {
     this.sessionId = sessionId;
@@ -19,6 +20,7 @@ export class MockCopilotSession {
     this.sendAndWait = jest.fn();
     this.destroy = jest.fn().mockResolvedValue(undefined);
     this.on = jest.fn();
+    this.registerTools = jest.fn();
   }
 }
 
@@ -29,11 +31,13 @@ export class MockSDKClient {
   start: jest.Mock;
   stop: jest.Mock;
   createSession: jest.Mock;
+  sessions: Map<string, MockCopilotSession>;
 
   constructor() {
     this.start = jest.fn().mockResolvedValue(undefined);
     this.stop = jest.fn().mockResolvedValue([]);
     this.createSession = jest.fn();
+    this.sessions = new Map();
   }
 
   /**
@@ -41,6 +45,7 @@ export class MockSDKClient {
    */
   mockCreateSessionSuccess(sessionId = 'test-session-123'): MockCopilotSession {
     const mockSession = new MockCopilotSession(sessionId);
+    this.sessions.set(sessionId, mockSession);
     this.createSession.mockResolvedValue(mockSession);
     return mockSession;
   }

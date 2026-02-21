@@ -22,12 +22,41 @@ import {
 import { Result } from '../../core/types/Result.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
 
 /**
  * SDK types (loaded dynamically)
  */
 type SDKClient = any; // Will be properly typed after dynamic import
 type SDKSession = any;
+
+/**
+ * SDK Tool types
+ * These match the @github/copilot-sdk Tool interface
+ */
+interface SDKTool<TArgs = unknown> {
+  name: string;
+  description?: string;
+  parameters?: SDKZodSchema<TArgs> | Record<string, unknown>;
+  handler: SDKToolHandler<TArgs>;
+}
+
+interface SDKZodSchema<T = unknown> {
+  _output: T;
+  toJSONSchema(): Record<string, unknown>;
+}
+
+type SDKToolHandler<TArgs = unknown> = (
+  args: TArgs,
+  invocation: SDKToolInvocation
+) => Promise<unknown> | unknown;
+
+interface SDKToolInvocation {
+  sessionId: string;
+  toolCallId: string;
+  toolName: string;
+  arguments: unknown;
+}
 
 /**
  * Retry configuration
@@ -49,6 +78,7 @@ export class CopilotClient implements ICopilotClient {
   constructor(
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
+    private readonly toolRegistry: IToolRegistry,
     sdkClient?: SDKClient // Allow injection for testing
   ) {
     if (sdkClient) {
@@ -116,7 +146,10 @@ export class CopilotClient implements ICopilotClient {
           this.isStarted = true;
         }
 
-        // Create session with retry
+        // Build SDK tools BEFORE creating session
+        const sdkTools = await this.buildSDKTools();
+
+        // Create session with tools passed in config
         const session = await this.retryOperation(async () => {
           return await this.sdkClient!.createSession({
             model: config.model,
@@ -124,18 +157,21 @@ export class CopilotClient implements ICopilotClient {
             systemMessage: config.systemPrompt
               ? { mode: 'append', content: config.systemPrompt }
               : undefined,
-            // Tools would be passed here if supported in config
+            // Tools MUST be passed during session creation
+            tools: sdkTools,
           });
         });
 
         const sessionId = session.sessionId;
         this.sessions.set(sessionId, session);
 
-        this.logger.info('Copilot session created', {
+        this.logger.info('Copilot session created with tools registered at creation', {
           sessionId,
           model: config.model,
           temperature: config.temperature,
           maxTokens: config.maxTokens,
+          toolCount: sdkTools.length,
+          toolNames: sdkTools.map((t) => t.name),
         });
 
         span.setAttribute('sessionId', sessionId);
@@ -391,6 +427,131 @@ export class CopilotClient implements ICopilotClient {
 
     // Unknown error type
     return new CopilotError('UNKNOWN_ERROR', String(error));
+  }
+
+  /**
+   * Build SDK tools from IToolRegistry
+   * Converts our domain tools to SDK Tool format with handlers
+   */
+  private async buildSDKTools(): Promise<SDKTool[]> {
+    const listResult = await this.toolRegistry.list();
+    
+    if (listResult.isFailure()) {
+      this.logger.error('Failed to list tools from registry', listResult.getError());
+      return [];
+    }
+
+    const registeredTools = listResult.getValue();
+    
+    return registeredTools.map((tool) => ({
+      name: tool.name,
+      description: tool.description,
+      parameters: this.convertParametersToJSONSchema(tool.schema),
+      handler: async (args: unknown, invocation: SDKToolInvocation) => {
+        // Wrap with tracing
+        return await this.tracer.span(`tool.${tool.name}`, async (span) => {
+          span.setAttribute('tool.name', tool.name);
+          span.setAttribute('tool.sessionId', invocation.sessionId);
+          span.setAttribute('tool.callId', invocation.toolCallId);
+
+          try {
+            this.logger.debug('Executing tool', {
+              toolName: tool.name,
+              toolCallId: invocation.toolCallId,
+              args,
+            });
+
+            // Execute via tool's execute method
+            const result = await tool.execute(args);
+
+            if (result.isFailure()) {
+              const error = result.getError();
+              this.logger.error('Tool execution failed', error, {
+                toolName: tool.name,
+                toolCallId: invocation.toolCallId,
+              });
+              span.setAttribute('tool.success', false);
+              span.setAttribute('tool.error', error.message);
+              
+              // Return error result to agent
+              return {
+                textResultForLlm: `Error: ${error.message}`,
+                resultType: 'failure',
+                error: error.message,
+              };
+            }
+
+            const toolResult = result.getValue();
+            span.setAttribute('tool.success', true);
+
+            this.logger.debug('Tool execution completed', {
+              toolName: tool.name,
+              toolCallId: invocation.toolCallId,
+              success: toolResult.isSuccess(),
+            });
+
+            // Return success result to agent
+            // Convert our ToolResult to SDK format
+            if (toolResult.isSuccess()) {
+              const data = toolResult.getData();
+              return {
+                textResultForLlm: typeof data === 'string' ? data : JSON.stringify(data),
+                resultType: 'success',
+              };
+            } else {
+              const error = toolResult.getError();
+              return {
+                textResultForLlm: `Tool error: ${error.message}`,
+                resultType: 'failure',
+                error: error.message,
+              };
+            }
+          } catch (error) {
+            this.logger.error('Tool execution threw exception', error as Error, {
+              toolName: tool.name,
+              toolCallId: invocation.toolCallId,
+            });
+            span.setAttribute('tool.success', false);
+            span.setAttribute('tool.error', (error as Error).message);
+            
+            // Return error to agent
+            return {
+              textResultForLlm: `Exception: ${(error as Error).message}`,
+              resultType: 'failure',
+              error: (error as Error).message,
+            };
+          }
+        });
+      },
+    }));
+  }
+
+  /**
+   * Convert our parameter schema (JSON Schema) to SDK format
+   * SDK accepts either Zod schemas or JSON Schema objects
+   */
+  private convertParametersToJSONSchema(schema: any): Record<string, unknown> {
+    // Our tools already use JSON Schema format, so return as-is
+    // If schema has type and properties, it's valid JSON Schema
+    if (schema && typeof schema === 'object' && schema.type && schema.properties) {
+      return schema;
+    }
+
+    // If empty/undefined, return empty object schema
+    if (!schema) {
+      return {
+        type: 'object',
+        properties: {},
+        required: [],
+      };
+    }
+
+    // Otherwise, assume properties-only format and wrap it
+    return {
+      type: 'object',
+      properties: schema,
+      required: Object.keys(schema).filter((k) => schema[k]?.required || false),
+    };
   }
 
   /**
