@@ -249,11 +249,28 @@ export class ConfigLoader {
 
   /**
    * Expand environment variables in a string
+   * 
+   * Replaces ${ENV_VAR} with environment variable values.
+   * Missing variables are replaced with empty string.
+   * Expanded values are sanitized to prevent injection of
+   * null bytes or control characters.
    */
   private expandEnvironmentString(str: string): string {
     return str.replace(/\$\{([^}]+)\}/g, (_, varName) => {
-      return process.env[varName] || '';
+      const value = process.env[varName] || '';
+      return this.sanitizeExpandedValue(value);
     });
+  }
+
+  /**
+   * Sanitize a value expanded from environment variables or templates.
+   * Strips null bytes and other control characters (except common whitespace)
+   * that could cause path traversal or injection issues.
+   */
+  private sanitizeExpandedValue(value: string): string {
+    // Remove null bytes and non-printable control characters (except \t, \n, \r)
+    // eslint-disable-next-line no-control-regex
+    return value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
   }
 
   /**

@@ -605,5 +605,36 @@ describe('ConfigLoader', () => {
       expect(expanded.count).toBe(42); // Unchanged
       expect(expanded.path).toContain('/test/base/config'); // Expanded
     });
+
+    it('should sanitize null bytes from expanded env vars', () => {
+      process.env['OPENCLAW_TEST_NULL'] = 'safe\x00dangerous';
+      
+      const result = (loader as any).expandEnvironmentString('${OPENCLAW_TEST_NULL}');
+      
+      expect(result).toBe('safedangerous');
+      expect(result).not.toContain('\x00');
+      
+      delete process.env['OPENCLAW_TEST_NULL'];
+    });
+
+    it('should sanitize control characters from expanded env vars', () => {
+      process.env['OPENCLAW_TEST_CTRL'] = 'path\x07\x08value';
+      
+      const result = (loader as any).expandEnvironmentString('${OPENCLAW_TEST_CTRL}');
+      
+      expect(result).toBe('pathvalue');
+      
+      delete process.env['OPENCLAW_TEST_CTRL'];
+    });
+
+    it('should preserve tabs and newlines in expanded env vars', () => {
+      process.env['OPENCLAW_TEST_WS'] = 'line1\nline2\ttab';
+      
+      const result = (loader as any).expandEnvironmentString('${OPENCLAW_TEST_WS}');
+      
+      expect(result).toBe('line1\nline2\ttab');
+      
+      delete process.env['OPENCLAW_TEST_WS'];
+    });
   });
 });
