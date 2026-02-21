@@ -176,7 +176,7 @@ describe('ModelSelector', () => {
       await modelSelector.initialize();
     });
 
-    it('should return first model from preferred list', async () => {
+    it('should return first available model from preferred list', async () => {
       const model = await modelSelector.selectBestAvailable([
         'gpt-codex-5.3',
         'claude-sonnet-4.5',
@@ -186,8 +186,49 @@ describe('ModelSelector', () => {
       expect(model).toBe('gpt-codex-5.3');
     });
 
-    it('should return default model when preferred list is empty', async () => {
+    it('should fallback to second choice when first is unavailable', async () => {
+      const model = await modelSelector.selectBestAvailable([
+        'unknown-model-1',
+        'claude-sonnet-4.5',
+        'gpt-5',
+      ]);
+
+      expect(model).toBe('claude-sonnet-4.5');
+    });
+
+    it('should use ultimate fallback when all preferred models unavailable', async () => {
+      const model = await modelSelector.selectBestAvailable([
+        'unknown-model-1',
+        'unknown-model-2',
+        'unknown-model-3',
+      ]);
+
+      expect(model).toBe('gpt-4.1'); // Ultimate fallback
+    });
+
+    it('should return ultimate fallback when preferred list is empty', async () => {
       const model = await modelSelector.selectBestAvailable([]);
+      expect(model).toBe('gpt-4.1'); // Ultimate fallback
+    });
+
+    it('should handle null/undefined preferred list gracefully', async () => {
+      const model1 = await modelSelector.selectBestAvailable(null as any);
+      const model2 = await modelSelector.selectBestAvailable(undefined as any);
+      
+      expect(model1).toBe('gpt-4.1');
+      expect(model2).toBe('gpt-4.1');
+    });
+
+    it('should work asynchronously for availability checks', async () => {
+      const promise = modelSelector.selectBestAvailable([
+        'gpt-5',
+        'claude-sonnet-4.5',
+      ]);
+
+      // Should return a promise
+      expect(promise).toBeInstanceOf(Promise);
+
+      const model = await promise;
       expect(model).toBe('gpt-5');
     });
 
@@ -211,6 +252,18 @@ describe('ModelSelector', () => {
 
       const model = await modelSelector.selectBestAvailable(['gpt-codex-5.3', 'claude-sonnet-4.5']);
       expect(model).toBe('fallback-model');
+    });
+
+    it('should avoid infinite loops by having ultimate fallback', async () => {
+      // Even with large list of unavailable models, should complete quickly
+      const largeList = Array.from({ length: 100 }, (_, i) => `unavailable-model-${i}`);
+      
+      const startTime = Date.now();
+      const model = await modelSelector.selectBestAvailable(largeList);
+      const duration = Date.now() - startTime;
+
+      expect(model).toBe('gpt-4.1');
+      expect(duration).toBeLessThan(1000); // Should complete in under 1 second
     });
   });
 

@@ -254,12 +254,12 @@ describe('ModelSelection Configuration Integration', () => {
       await modelSelector.initialize();
 
       const model = await modelSelector.selectBestAvailable([
-        'preferred-1',
-        'preferred-2',
-        'preferred-3',
+        'gpt-codex-5.3',
+        'claude-sonnet-4.5',
+        'gpt-5',
       ]);
 
-      expect(model).toBe('preferred-1');
+      expect(model).toBe('gpt-codex-5.3');
     });
 
     it('should return default when disabled', async () => {

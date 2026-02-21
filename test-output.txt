@@ -1,0 +1,4370 @@
+
+> openclaw-lite@0.1.0 test
+> jest
+
+PASS tests/unit/agent/application/ToolExecutor.test.ts (5.037 s)
+PASS tests/integration/composition/registerTools.test.ts (5.384 s)
+PASS tests/unit/cli/commands/StartCommand.test.ts (5.424 s)
+  ● Console
+
+    console.log
+      
+      🤖 OpenClaw Lite - Interactive Agent Session
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:112:21)
+
+    console.log
+      Model: gpt-5
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:113:21)
+
+    console.log
+      Temperature: 0.7
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:114:21)
+
+    console.log
+      Max Tokens: 4096
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:115:21)
+
+    console.log
+      Session started successfully. Type your messages below.
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:126:21)
+
+    console.log
+      Commands: "exit" to quit, "history" to show conversation history
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:127:21)
+
+    console.log
+      
+      🤖 OpenClaw Lite - Interactive Agent Session
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:112:21)
+
+    console.log
+      Model: gpt-5
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:113:21)
+
+    console.log
+      Temperature: 0.7
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:114:21)
+
+    console.log
+      Max Tokens: 4096
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:115:21)
+
+    console.log
+      Session started successfully. Type your messages below.
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:126:21)
+
+    console.log
+      Commands: "exit" to quit, "history" to show conversation history
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:127:21)
+
+    console.error
+      [2026-02-21T10:07:03.393Z] ERROR: Invalid model specified {"error":"Invalid model: invalid-model-xyz. Available models: gpt-5, claude-sonnet-4.5, claude-opus-4","stack":"Error: Invalid model: invalid-model-xyz. Available models: gpt-5, claude-sonnet-4.5, claude-opus-4\n    at StartCommand.execute (/home/node/.openclaw/workspace/openclaw-lite/src/cli/commands/StartCommand.ts:84:31)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/cli/commands/StartCommand.test.ts:181:42)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:85:29)
+      at Object.<anonymous> (tests/unit/cli/commands/StartCommand.test.ts:181:42)
+
+    console.log
+      
+      🤖 OpenClaw Lite - Interactive Agent Session
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:112:21)
+
+    console.log
+      Model: gpt-5
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:113:21)
+
+    console.log
+      Temperature: 0.5
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:114:21)
+
+    console.log
+      Max Tokens: 4096
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:115:21)
+
+    console.log
+      Session started successfully. Type your messages below.
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:126:21)
+
+    console.log
+      Commands: "exit" to quit, "history" to show conversation history
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:127:21)
+
+    console.error
+      [2026-02-21T10:07:03.397Z] ERROR: Invalid temperature specified {"error":"Temperature must be a number between 0.0 and 1.0","stack":"Error: Temperature must be a number between 0.0 and 1.0\n    at StartCommand.execute (/home/node/.openclaw/workspace/openclaw-lite/src/cli/commands/StartCommand.ts:93:31)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/cli/commands/StartCommand.test.ts:191:42)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:94:29)
+      at Object.<anonymous> (tests/unit/cli/commands/StartCommand.test.ts:191:42)
+
+    console.error
+      [2026-02-21T10:07:03.398Z] ERROR: Invalid temperature specified {"error":"Temperature must be a number between 0.0 and 1.0","stack":"Error: Temperature must be a number between 0.0 and 1.0\n    at StartCommand.execute (/home/node/.openclaw/workspace/openclaw-lite/src/cli/commands/StartCommand.ts:93:31)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/cli/commands/StartCommand.test.ts:197:42)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:94:29)
+      at Object.<anonymous> (tests/unit/cli/commands/StartCommand.test.ts:197:42)
+
+    console.error
+      [2026-02-21T10:07:03.399Z] ERROR: Invalid temperature specified {"error":"Temperature must be a number between 0.0 and 1.0","stack":"Error: Temperature must be a number between 0.0 and 1.0\n    at StartCommand.execute (/home/node/.openclaw/workspace/openclaw-lite/src/cli/commands/StartCommand.ts:93:31)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/cli/commands/StartCommand.test.ts:203:42)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:94:29)
+      at Object.<anonymous> (tests/unit/cli/commands/StartCommand.test.ts:203:42)
+
+    console.log
+      
+      🤖 OpenClaw Lite - Interactive Agent Session
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:112:21)
+
+    console.log
+      Model: gpt-5
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:113:21)
+
+    console.log
+      Temperature: 0.7
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:114:21)
+
+    console.log
+      Max Tokens: 2048
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:115:21)
+
+    console.log
+      Session started successfully. Type your messages below.
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:126:21)
+
+    console.log
+      Commands: "exit" to quit, "history" to show conversation history
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:127:21)
+
+    console.error
+      [2026-02-21T10:07:03.403Z] ERROR: Invalid max tokens specified {"error":"Max tokens must be a positive number","stack":"Error: Max tokens must be a positive number\n    at StartCommand.execute (/home/node/.openclaw/workspace/openclaw-lite/src/cli/commands/StartCommand.ts:102:31)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/cli/commands/StartCommand.test.ts:212:42)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:103:29)
+      at Object.<anonymous> (tests/unit/cli/commands/StartCommand.test.ts:212:42)
+
+    console.error
+      [2026-02-21T10:07:03.404Z] ERROR: Invalid max tokens specified {"error":"Max tokens must be a positive number","stack":"Error: Max tokens must be a positive number\n    at StartCommand.execute (/home/node/.openclaw/workspace/openclaw-lite/src/cli/commands/StartCommand.ts:102:31)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/cli/commands/StartCommand.test.ts:217:42)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:103:29)
+      at Object.<anonymous> (tests/unit/cli/commands/StartCommand.test.ts:217:42)
+
+    console.error
+      [2026-02-21T10:07:03.405Z] ERROR: Invalid max tokens specified {"error":"Max tokens must be a positive number","stack":"Error: Max tokens must be a positive number\n    at StartCommand.execute (/home/node/.openclaw/workspace/openclaw-lite/src/cli/commands/StartCommand.ts:102:31)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/cli/commands/StartCommand.test.ts:223:42)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:103:29)
+      at Object.<anonymous> (tests/unit/cli/commands/StartCommand.test.ts:223:42)
+
+    console.log
+      
+      🤖 OpenClaw Lite - Interactive Agent Session
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:112:21)
+
+    console.log
+      Model: claude-sonnet-4.5
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:113:21)
+
+    console.log
+      Temperature: 0.8
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:114:21)
+
+    console.log
+      Max Tokens: 2048
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:115:21)
+
+    console.log
+      Session started successfully. Type your messages below.
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:126:21)
+
+    console.log
+      Commands: "exit" to quit, "history" to show conversation history
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:127:21)
+
+    console.log
+      
+      🤖 OpenClaw Lite - Interactive Agent Session
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:112:21)
+
+    console.log
+      Model: gpt-5
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:113:21)
+
+    console.log
+      Temperature: 0.7
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:114:21)
+
+    console.log
+      Max Tokens: 4096
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:115:21)
+
+    console.log
+      Session started successfully. Type your messages below.
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:126:21)
+
+    console.log
+      Commands: "exit" to quit, "history" to show conversation history
+
+      at StartCommand.execute (src/cli/commands/StartCommand.ts:127:21)
+
+PASS tests/unit/agent/application/ShutdownManager.test.ts (5.604 s)
+PASS tests/e2e/plugin-loading.test.ts (5.548 s)
+PASS tests/integration/composition/registerAgent.test.ts
+  ● Console
+
+    console.info
+      [2026-02-21T10:07:03.747Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.748Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.749Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.749Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.749Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.749Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.754Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.754Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.755Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.756Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.762Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.762Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.762Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.762Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.763Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.763Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.763Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.765Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.765Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.766Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.766Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.766Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.766Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.766Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.766Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.767Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.767Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.768Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.768Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.769Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.769Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.769Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.769Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.769Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.770Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.770Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.770Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.771Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.771Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.771Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.771Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.771Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.772Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.772Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.777Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.777Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.777Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.777Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.778Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.778Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.778Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.779Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.779Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.779Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.779Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.779Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.779Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.779Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.780Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.780Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.781Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.781Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.781Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.782Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.782Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.782Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.782Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.782Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.783Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.783Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.783Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.783Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.783Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.783Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.784Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.784Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.784Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.785Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.785Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.786Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.786Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.786Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.786Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.786Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.786Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.787Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.787Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.787Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.787Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.788Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.788Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.788Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.788Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.788Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.789Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.789Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.790Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.790Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.790Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.790Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.790Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.790Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.791Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.791Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.791Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.791Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.792Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.792Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.792Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.792Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.792Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.793Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.793Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.794Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.794Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.794Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.794Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.794Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.794Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.795Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.795Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.795Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.795Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.795Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.796Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.796Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.797Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.797Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.797Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.797Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.797Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.797Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.797Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.798Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.801Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.802Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.803Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.803Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.803Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.803Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.803Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.803Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.804Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.806Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.807Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.807Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.807Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.807Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.807Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.807Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.808Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.808Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.808Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.809Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.809Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.810Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.810Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.810Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.810Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.810Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.811Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.812Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.812Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.812Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.812Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.812Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.812Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.813Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.813Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.814Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.814Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.815Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.815Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.815Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.815Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.815Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.815Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+PASS tests/integration/tracing/end-to-end.test.ts
+  ● Console
+
+    console.info
+      [2026-02-21T10:07:03.690Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.690Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.692Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.692Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.693Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.693Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.694Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.695Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.700Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.701Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.702Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.703Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.711Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.712Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.713Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.715Z] INFO: No MCP servers configured
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.721Z] INFO: Process spawned successfully {"command":"echo","pid":99113,"args":["hello"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.log
+      
+      === End-to-End Trace Analysis ===
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:126:17)
+
+    console.log
+      Total spans: 12
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:127:17)
+
+    console.log
+      ✅ Workflow span found
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:131:17)
+
+    console.log
+      ✅ Plugin spans: 9
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:134:17)
+
+    console.log
+      ✅ MCP spans: 1
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:137:17)
+
+    console.log
+      ✅ Process spans: 1
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:140:17)
+
+    console.log
+      ✅ 10 spans have attributes
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:148:17)
+
+    console.log
+      ✅ 2 spans have events
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:151:17)
+
+    console.log
+      
+      ✅ End-to-end tracing verified!
+
+      at Object.<anonymous> (tests/integration/tracing/end-to-end.test.ts:152:17)
+
+PASS tests/integration/tracing/context-propagation.test.ts
+  ● Console
+
+    console.info
+      [2026-02-21T10:07:03.612Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.614Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.616Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.617Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.618Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.618Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.618Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.log
+      Found 2 traces
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:126:17)
+
+    console.log
+      Root span: test.root (span: aa2758a7232299a3, trace: be81866fe8d77cead9de351f8e088f7e)
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:141:17)
+
+    console.log
+      Child span: test.child-1 (span: 168e50828fa9682e, parent: none, trace: ddeee4892f4ffefa7b631d13e987377b)
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:142:17)
+
+    console.log
+      ✅ Tracing verified: Both spans created successfully
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:148:17)
+
+    console.log
+      ⚠️  Context propagation limitation: Child spans do not automatically inherit parent context
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:149:17)
+
+    console.info
+      [2026-02-21T10:07:03.823Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.824Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.824Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.824Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.824Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.824Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.824Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.825Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.830Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.830Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.832Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.832Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.842Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.842Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.844Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.log
+      Found 9 traces from orchestrator operation
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:168:17)
+
+    console.log
+      ✅ Found PluginOrchestrator.discoverAndLoadAll span
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:174:17)
+
+    console.log
+        Attributes: 0
+
+      at Object.<anonymous> (tests/integration/tracing/context-propagation.test.ts:177:17)
+
+PASS tests/unit/core/infrastructure/ProcessManager.test.ts
+  ● Console
+
+    console.error
+      [2026-02-21T10:07:03.550Z] ERROR: Invalid PID for kill operation {"pid":-1,"error":"Invalid PID: -1","stack":"Error: Invalid PID: -1\n    at /home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:119:31\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/helpers/mockDependencies.ts:41:34)\n    at /home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:397:39\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:404:13)\n    at Object.mockConstructor [as span] (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:148:19)\n    at ProcessManager.kill (/home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:114:34)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/core/infrastructure/ProcessManager.test.ts:119:56)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at src/core/infrastructure/ProcessManager.ts:122:29
+      at Object.<anonymous> (tests/helpers/mockDependencies.ts:41:34)
+      at ProcessManager.kill (src/core/infrastructure/ProcessManager.ts:114:34)
+      at Object.<anonymous> (tests/unit/core/infrastructure/ProcessManager.test.ts:119:56)
+
+    console.error
+      [2026-02-21T10:07:03.553Z] ERROR: Invalid PID for kill operation {"pid":0,"error":"Invalid PID: 0","stack":"Error: Invalid PID: 0\n    at /home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:119:31\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/helpers/mockDependencies.ts:41:34)\n    at /home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:397:39\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:404:13)\n    at Object.mockConstructor [as span] (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:148:19)\n    at ProcessManager.kill (/home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:114:34)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/core/infrastructure/ProcessManager.test.ts:120:56)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at src/core/infrastructure/ProcessManager.ts:122:29
+      at Object.<anonymous> (tests/helpers/mockDependencies.ts:41:34)
+      at ProcessManager.kill (src/core/infrastructure/ProcessManager.ts:114:34)
+      at Object.<anonymous> (tests/unit/core/infrastructure/ProcessManager.test.ts:120:56)
+
+    console.error
+      [2026-02-21T10:07:03.554Z] ERROR: Invalid PID for kill operation {"pid":1.5,"error":"Invalid PID: 1.5","stack":"Error: Invalid PID: 1.5\n    at /home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:119:31\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/helpers/mockDependencies.ts:41:34)\n    at /home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:397:39\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:404:13)\n    at Object.mockConstructor [as span] (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:148:19)\n    at ProcessManager.kill (/home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:114:34)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/core/infrastructure/ProcessManager.test.ts:121:56)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at src/core/infrastructure/ProcessManager.ts:122:29
+      at Object.<anonymous> (tests/helpers/mockDependencies.ts:41:34)
+      at ProcessManager.kill (src/core/infrastructure/ProcessManager.ts:114:34)
+      at Object.<anonymous> (tests/unit/core/infrastructure/ProcessManager.test.ts:121:56)
+
+    console.error
+      [2026-02-21T10:07:04.068Z] ERROR: Invalid PID for graceful kill {"pid":-1,"error":"Invalid PID: -1","stack":"Error: Invalid PID: -1\n    at /home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:173:31\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/helpers/mockDependencies.ts:41:34)\n    at /home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:397:39\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:404:13)\n    at Object.mockConstructor [as span] (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:148:19)\n    at ProcessManager.killGracefully (/home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:168:34)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/core/infrastructure/ProcessManager.test.ts:155:56)\n    at Promise.then.completed (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:298:28)\n    at new Promise (<anonymous>)\n    at callAsyncCircusFn (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/utils.js:231:10)\n    at _callCircusTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:316:40)\n    at _runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:252:3)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:126:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at _runTestsForDescribeBlock (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:121:9)\n    at run (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/run.js:71:3)\n    at runAndTransformResultsToJestFormat (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapterInit.js:122:21)\n    at jestAdapter (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-circus/build/legacy-code-todo-rewrite/jestAdapter.js:79:19)\n    at runTestInternal (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:367:16)\n    at runTest (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/runTest.js:444:34)\n    at Object.worker (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-runner/build/testWorker.js:106:12)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at src/core/infrastructure/ProcessManager.ts:176:29
+      at Object.<anonymous> (tests/helpers/mockDependencies.ts:41:34)
+      at ProcessManager.killGracefully (src/core/infrastructure/ProcessManager.ts:168:34)
+      at Object.<anonymous> (tests/unit/core/infrastructure/ProcessManager.test.ts:155:56)
+
+    console.error
+      [2026-02-21T10:07:04.069Z] ERROR: Invalid PID for graceful kill {"pid":0,"error":"Invalid PID: 0","stack":"Error: Invalid PID: 0\n    at /home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:173:31\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/helpers/mockDependencies.ts:41:34)\n    at /home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:397:39\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:404:13)\n    at Object.mockConstructor [as span] (/home/node/.openclaw/workspace/openclaw-lite/node_modules/jest-mock/build/index.js:148:19)\n    at ProcessManager.killGracefully (/home/node/.openclaw/workspace/openclaw-lite/src/core/infrastructure/ProcessManager.ts:168:34)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/unit/core/infrastructure/ProcessManager.test.ts:156:56)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at src/core/infrastructure/ProcessManager.ts:176:29
+      at Object.<anonymous> (tests/helpers/mockDependencies.ts:41:34)
+      at ProcessManager.killGracefully (src/core/infrastructure/ProcessManager.ts:168:34)
+      at Object.<anonymous> (tests/unit/core/infrastructure/ProcessManager.test.ts:156:56)
+
+PASS tests/integration/tracing/trace-tree.test.ts (6.129 s)
+  ● Console
+
+    console.info
+      [2026-02-21T10:07:03.456Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.458Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.462Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.462Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.464Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.464Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.464Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.465Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.475Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.477Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.483Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.485Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.501Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.501Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.503Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.log
+      Found 9 total traces
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:122:17)
+
+    console.log
+      ✅ Root span found: PluginOrchestrator.discoverAndLoadAll
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:126:21)
+
+    console.log
+         Trace ID: 94c5631c52b842cae6811c4108802b79
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:127:21)
+
+    console.log
+         Span ID: b993fd9ea31b437b
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:128:21)
+
+    console.log
+         Status: 1
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:129:21)
+
+    console.log
+         Attributes: 0 keys
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:132:21)
+
+    console.log
+         Events: 0 events
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:135:21)
+
+    console.log
+      ✅ Found span: plugin.discovery.discoverFromConfig
+
+      at tests/integration/tracing/trace-tree.test.ts:148:25
+          at Array.forEach (<anonymous>)
+
+    console.log
+      ✅ Found span: plugin.discovery.discover
+
+      at tests/integration/tracing/trace-tree.test.ts:148:25
+          at Array.forEach (<anonymous>)
+
+    console.log
+      ✅ 8 spans have attributes
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:157:17)
+
+    console.log
+      ✅ 1 spans have events
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:160:17)
+
+    console.log
+      
+      All span names found (9):
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:163:17)
+
+    console.log
+        - plugin.discovery.discover
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - plugin.discovery.discoverFromConfig
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - PluginManifestValidator.validate
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - plugin.skillmd.parse
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - PluginToolFactory.createTools
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - PluginOrchestrator.loadAndValidatePlugin
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - PluginConflictDetector.detectConflicts
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - plugin.repository.save
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.log
+        - PluginOrchestrator.discoverAndLoadAll
+
+      at tests/integration/tracing/trace-tree.test.ts:164:45
+          at Array.forEach (<anonymous>)
+
+    console.info
+      [2026-02-21T10:07:03.712Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.712Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.712Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.713Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.713Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.713Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.713Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.716Z] INFO: No MCP servers configured
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.log
+      ✅ MCP init span found
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:188:21)
+
+    console.log
+         Status: 1
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:189:21)
+
+    console.log
+         Attributes: 0 keys
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:190:21)
+
+    console.log
+         Attribute keys: []
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:192:25)
+
+    console.info
+      [2026-02-21T10:07:03.920Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.920Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.920Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.920Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.920Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.921Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.921Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.921Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.921Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.921Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.922Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.922Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.923Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.923Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:03.924Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.log
+      
+      Verifying span attribute standards:
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:220:17)
+
+    console.log
+        ⚠️  Non-standard attribute: tool.count in PluginToolFactory.createTools
+
+      at tests/integration/tracing/trace-tree.test.ts:242:33
+          at Array.forEach (<anonymous>)
+          at Array.forEach (<anonymous>)
+
+    console.log
+        ⚠️  Non-standard attribute: tool.created in PluginToolFactory.createTools
+
+      at tests/integration/tracing/trace-tree.test.ts:242:33
+          at Array.forEach (<anonymous>)
+          at Array.forEach (<anonymous>)
+
+    console.log
+        ⚠️  Non-standard attribute: tool.failed in PluginToolFactory.createTools
+
+      at tests/integration/tracing/trace-tree.test.ts:242:33
+          at Array.forEach (<anonymous>)
+          at Array.forEach (<anonymous>)
+
+    console.log
+      ✅ 23/26 attributes follow naming conventions
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:247:17)
+
+    console.log
+      
+      Events found:
+
+      at Object.<anonymous> (tests/integration/tracing/trace-tree.test.ts:258:21)
+
+    console.log
+        - plugin.discovery.directory.scanned: 2
+
+      at tests/integration/tracing/trace-tree.test.ts:260:25
+          at Array.forEach (<anonymous>)
+
+PASS tests/integration/platform/platform.test.ts
+PASS tests/integration/mcp/reconnection.test.ts
+PASS tests/integration/cli/CLIIntegration.test.ts
+  ● Console
+
+    console.info
+      [2026-02-21T10:07:04.175Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.175Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.176Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.176Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.176Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.176Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.177Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.177Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.178Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.179Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.181Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.181Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.181Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.182Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.182Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.182Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.182Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.184Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.184Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.184Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.184Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.184Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.184Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.185Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.185Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.186Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.186Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.187Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.187Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.188Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.188Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.188Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.188Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.188Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.194Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.194Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.194Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.194Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.194Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.195Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.195Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.195Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.196Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.196Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.197Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.198Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.198Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.198Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.198Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.198Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.198Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.200Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.200Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.201Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.201Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.201Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.201Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.202Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.202Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.203Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.203Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.204Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.204Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.205Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.205Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.205Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.205Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.205Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.206Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.207Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.207Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.207Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.207Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.207Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.207Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.208Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.208Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.209Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.210Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.210Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.211Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.211Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.211Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.211Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.211Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.212Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.213Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.213Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.213Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.213Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.213Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.214Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.214Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.215Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.215Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.216Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.216Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.217Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.217Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.217Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.217Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.217Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.218Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.218Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.219Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.219Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.219Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.219Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.219Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.220Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.220Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.221Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.222Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.222Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.222Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.222Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.222Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.222Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.222Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.224Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.224Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.224Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.224Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.225Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.225Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.225Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.226Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.230Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.231Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.232Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.232Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.232Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.232Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.233Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.233Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.233Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.235Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.235Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.236Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.236Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.236Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.236Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.237Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.237Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.239Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.239Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.248Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.249Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.249Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.250Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.250Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.250Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.250Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.255Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.255Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.256Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.256Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.256Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.256Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.257Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.257Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.258Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.259Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.261Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.262Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.262Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.263Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.263Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.263Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.263Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.265Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.265Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.266Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.266Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.266Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.266Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.267Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.267Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.269Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.270Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.271Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.271Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.272Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.272Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.272Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.273Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.273Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.276Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.276Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.277Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.277Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.277Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.277Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.278Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.278Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.279Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.280Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.281Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.282Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.282Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.282Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.283Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.283Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.283Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.290Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.290Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.290Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.290Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.291Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.291Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.291Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.292Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.293Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.293Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.294Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.295Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.295Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.295Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.295Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.296Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.296Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.311Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.311Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.311Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.311Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.312Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.312Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.312Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.312Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.313Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.314Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.315Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.316Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.317Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.317Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.317Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.318Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.318Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.320Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.320Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.321Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.321Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.321Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.321Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.322Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.322Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.323Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.324Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.325Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.325Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.325Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.326Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.326Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.326Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.326Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+PASS tests/unit/plugins/application/PluginOrchestrator.statePreservation.test.ts
+PASS tests/integration/agent/hot-reload.test.ts
+PASS tests/e2e/mvp-workflow.test.ts
+PASS tests/unit/composition/registerMCP.test.ts
+PASS tests/integration/tools/ToolInvoker.logging.test.ts
+PASS tests/integration/composition/bootstrap.test.ts
+  ● Console
+
+    console.info
+      [2026-02-21T10:07:04.677Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.677Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.678Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.678Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.679Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.679Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.679Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.680Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.683Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.684Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.688Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.688Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.689Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.689Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.690Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.690Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.690Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.693Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.693Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.694Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.694Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.694Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.694Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.695Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.695Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.698Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.699Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.700Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.700Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.701Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.701Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.701Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.701Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.701Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.716Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.716Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.717Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.717Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.debug
+      [2026-02-21T10:07:04.717Z] DEBUG: Tool registry not available during plugin registration
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.debug
+      [2026-02-21T10:07:04.717Z] DEBUG: Plugin slice registered {"searchPaths":["~/.openclaw-lite/skills"],"autoDiscover":false,"hotReloadEnabled":false}
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.debug
+      [2026-02-21T10:07:04.717Z] DEBUG: InMemoryToolRegistry initialized
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.debug
+      [2026-02-21T10:07:04.718Z] DEBUG: AgentSessionManager constructed
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.debug
+      [2026-02-21T10:07:04.719Z] DEBUG: Subscribed to event: plugin.reloaded {"eventName":"plugin.reloaded","handlerCount":1}
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.debug
+      [2026-02-21T10:07:04.719Z] DEBUG: Subscribed to event: plugin.loaded {"eventName":"plugin.loaded","handlerCount":1}
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.debug
+      [2026-02-21T10:07:04.719Z] DEBUG: Subscribed to event: plugin.unloaded {"eventName":"plugin.unloaded","handlerCount":1}
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.debug
+      [2026-02-21T10:07:04.719Z] DEBUG: Agent services registered {"defaultModel":"gpt-5","temperature":0.7,"maxTokens":4096,"sessionManagerRegistered":true}
+
+      at ConsoleLogger.debug (src/core/infrastructure/ConsoleLogger.ts:40:21)
+
+    console.info
+      [2026-02-21T10:07:04.719Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.719Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.720Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.722Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.722Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.723Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.723Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.723Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.723Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.724Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.724Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.725Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.726Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.727Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.727Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.728Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.728Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.728Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.728Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.729Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.731Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.731Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.732Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.732Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.732Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.732Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.733Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.733Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.734Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.735Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.736Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.736Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.737Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.737Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.737Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.737Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.738Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.743Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.744Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.744Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.744Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.745Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.745Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.745Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.746Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.747Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.747Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.749Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.749Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.750Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.750Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.750Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.750Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.750Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.752Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.752Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.753Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.753Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.753Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.753Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.754Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.754Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.755Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.756Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.757Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.757Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.758Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.758Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.758Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.759Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.759Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.760Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.760Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.762Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.762Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.762Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.762Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.763Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.763Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.764Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.765Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.766Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.767Z] INFO: Tool registered successfully {"toolName":"echo","pluginId":"test-plugin"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.767Z] INFO: Tool registered successfully {"toolName":"date","pluginId":"test-plugin"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.767Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.768Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.768Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.768Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.768Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.768Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.776Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.777Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.777Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.777Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.778Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.778Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.778Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.779Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.780Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.781Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.782Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.782Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.783Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.783Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.783Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.783Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.783Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.786Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.786Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.786Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.786Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.786Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.787Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.787Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.787Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.788Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.788Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.789Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.789Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.790Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.790Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.790Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.790Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.790Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.791Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.791Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.791Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.791Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.791Z] INFO: Auto-discovering plugins...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.792Z] INFO: Starting plugin discovery...
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.792Z] INFO: Discovering plugins from config and defaults {"defaultPaths":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"envPaths":[],"totalPaths":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.792Z] INFO: Starting plugin discovery {"directories":["/home/node/.local/share/openclaw-lite/skills","/home/node/workspace/skills"],"directoryCount":2}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.793Z] INFO: Plugin discovery complete {"found":1,"errors":0,"paths":["/home/node/.local/share/openclaw-lite/skills/test-plugin"]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.794Z] INFO: Discovered 1 potential plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.798Z] INFO: Created 2 tool(s) for plugin 'test-plugin'
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.798Z] INFO: Successfully loaded 1/1 plugins
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.799Z] INFO: Plugin discovery and loading complete
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.799Z] INFO: Auto-discovery complete: 1 plugin(s) loaded {"plugins":[{"name":"test-plugin","id":"test-plugin","version":"1.0.0"}]}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.799Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.799Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:04.800Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+PASS tests/integration/tools/ToolInvoker.test.ts
+PASS tests/unit/tools/ToolExecutor.test.ts
+PASS tests/integration/tools/ToolSystem.test.ts
+PASS tests/e2e/config-system.test.ts
+PASS tests/integration/agent/agent-e2e-supplementary.test.ts
+PASS tests/unit/mcp/application/MCPManager.test.ts
+PASS tests/e2e/error-recovery.test.ts (7.176 s)
+PASS tests/integration/mcp/mcp-manager.integration.test.ts
+  ● Console
+
+    console.info
+      [2026-02-21T10:07:05.157Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.158Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.158Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.159Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.159Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.159Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.159Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.167Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.167Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.168Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.168Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.169Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.169Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.169Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.191Z] INFO: Platform directories initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.191Z] INFO: Configuration loaded {"source":"default"}
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.192Z] INFO: Tracing system initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.192Z] INFO: Core services with tracing initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.192Z] INFO: Service slices registered
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.193Z] INFO: Event handlers initialized
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.193Z] INFO: Bootstrap complete - OpenClaw Lite ready
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+    console.info
+      [2026-02-21T10:07:05.196Z] INFO: No MCP servers configured
+
+      at ConsoleLogger.info (src/core/infrastructure/ConsoleLogger.ts:45:21)
+
+PASS tests/integration/agent/AgentSessionWithTools.test.ts
+PASS tests/integration/plugins/FileSystemPluginRepository.test.ts
+PASS tests/unit/mcp/application/MCPServerConnection.test.ts
+PASS tests/unit/core/errors/ErrorTelemetry.test.ts
+PASS tests/unit/core/infrastructure/PlatformPaths.test.ts
+PASS tests/integration/composition/registerPlugins.test.ts
+  ● Console
+
+    console.error
+      [2026-02-21T10:07:05.349Z] ERROR: Failed to load plugin {"path":"/nonexistent/path","error":"Plugin manifest not found: /nonexistent/path/skill.json","stack":"PluginError: Plugin manifest not found: /nonexistent/path/skill.json\n    at /home/node/.openclaw/workspace/openclaw-lite/src/plugins/infrastructure/FileSystemPluginRepository.ts:116:47\n    at /home/node/.openclaw/workspace/openclaw-lite/src/tracing/infrastructure/OpenTelemetryTracer.ts:130:32\n    at OpenTelemetryTracer.span (/home/node/.openclaw/workspace/openclaw-lite/src/tracing/infrastructure/OpenTelemetryTracer.ts:120:16)\n    at /home/node/.openclaw/workspace/openclaw-lite/src/plugins/application/commands/LoadPluginHandler.ts:63:36\n    at /home/node/.openclaw/workspace/openclaw-lite/src/tracing/infrastructure/OpenTelemetryTracer.ts:130:32\n    at OpenTelemetryTracer.span (/home/node/.openclaw/workspace/openclaw-lite/src/tracing/infrastructure/OpenTelemetryTracer.ts:120:16)\n    at Object.<anonymous> (/home/node/.openclaw/workspace/openclaw-lite/tests/integration/composition/registerPlugins.test.ts:203:28)"}
+
+      59 |         ? { ...context, ...errorContext }
+      60 |         : errorContext;
+    > 61 |       console.error(this.format('ERROR', message, mergedContext));
+         |                     ^
+      62 |     }
+      63 |   }
+      64 |
+
+      at ConsoleLogger.error (src/core/infrastructure/ConsoleLogger.ts:61:21)
+      at src/plugins/application/commands/LoadPluginHandler.ts:65:33
+      at src/tracing/infrastructure/OpenTelemetryTracer.ts:130:32
+      at OpenTelemetryTracer.span (src/tracing/infrastructure/OpenTelemetryTracer.ts:120:16)
+      at Object.<anonymous> (tests/integration/composition/registerPlugins.test.ts:203:28)
+
+PASS tests/integration/plugins/plugin-orchestrator-discovery.test.ts
+PASS tests/unit/core/errors/ErrorFormatter.test.ts
+PASS tests/unit/tracing/OpenTelemetryTracer.test.ts
+PASS tests/unit/core/InMemoryEventBus.test.ts
+PASS tests/unit/plugins/application/PluginDiscoveryService.test.ts
+PASS tests/unit/cli/CommandRouter.test.ts
+PASS tests/unit/composition/registerTracing.test.ts
+PASS tests/unit/helpers/TestContainer.test.ts
+PASS tests/unit/tools/InMemoryToolRegistry.test.ts
+PASS tests/unit/plugins/application/PluginOrchestrator.discovery.test.ts
+PASS tests/unit/agent/CopilotClient.test.ts
+PASS tests/unit/core/config/ConfigLoader.test.ts
+PASS tests/unit/agent/BasicAgentSession.test.ts
+PASS tests/unit/core/errors/RetryStrategy.test.ts (7.494 s)
+PASS tests/unit/plugins/domain/PluginManifestSchema.test.ts
+PASS tests/integration/plugins/PluginOrchestrator.test.ts
+PASS tests/integration/core/config/ConfigLoader.integration.test.ts
+PASS tests/unit/core/infrastructure/PlatformPaths.windows.test.ts
+PASS tests/unit/plugins/application/SkillMdParser.test.ts
+PASS tests/unit/core/errors/ErrorRecovery.test.ts
+PASS tests/unit/cli/commands/ConfigCommand.test.ts
+PASS tests/unit/plugins/PluginManifest.test.ts
+PASS tests/integration/agent/AgentSession.test.ts
+PASS tests/unit/agent/application/AgentSessionManager.test.ts
+PASS tests/unit/core/AppConfig.test.ts
+PASS tests/unit/agent/ConversationHistory.test.ts
+PASS tests/unit/composition/Container.test.ts
+PASS tests/unit/plugins/LoadPluginHandler.test.ts
+PASS tests/unit/plugins/ListPluginsHandler.test.ts
+PASS tests/unit/tools/ToolParameter.test.ts
+PASS tests/unit/plugins/PluginValidator.test.ts
+PASS tests/unit/plugins/application/PluginConflictDetector.test.ts
+PASS tests/unit/cli/commands/PluginsCommand.test.ts
+PASS tests/unit/plugins/Plugin.test.ts
+PASS tests/unit/core/DomainError.test.ts
+PASS tests/unit/core/infrastructure/Platform.test.ts
+PASS tests/integration/plugins/hot-reload.test.ts
+PASS tests/unit/agent/SessionId.test.ts
+PASS tests/unit/plugins/application/PluginOrchestrator.toolRegistry.test.ts
+PASS tests/unit/tools/ToolResult.test.ts
+PASS tests/unit/core/ConsoleLogger.test.ts
+PASS tests/unit/core/infrastructure/CopilotCLI.test.ts
+PASS tests/unit/mcp/application/MCPToolRegistry.test.ts
+PASS tests/unit/agent/application/SystemPromptBuilder.test.ts
+PASS tests/unit/core/Option.test.ts
+PASS tests/unit/cli/commands/BaseCommand.test.ts
+PASS tests/unit/plugins/PluginVersion.test.ts
+PASS tests/unit/plugins/PluginId.test.ts
+PASS tests/unit/composition/registerCore.test.ts
+PASS tests/unit/plugins/PluginLoadedEvent.test.ts
+PASS tests/unit/mcp/domain/MCPTool.test.ts
+PASS tests/unit/mcp/domain/MCPServer.test.ts
+PASS tests/unit/core/Result.test.ts
+PASS tests/unit/plugins/application/PluginWatcher.test.ts (8.724 s)
+PASS tests/integration/plugin-system.test.ts (15.643 s)
+PASS tests/integration/plugins/hot-reload-edge-cases.test.ts (47.7 s)
+
+Test Suites: 89 passed, 89 total
+Tests:       1236 passed, 1236 total
+Snapshots:   0 total
+Time:        48.507 s
+Ran all test suites.

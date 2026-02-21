@@ -26,6 +26,23 @@ const DEFAULT_CONFIG: ModelSelectionConfig = {
 };
 
 /**
+ * Known available models (static list for Phase 2.1)
+ * In future phases, this could be queried from the Copilot SDK API
+ */
+const KNOWN_AVAILABLE_MODELS = [
+  'gpt-5',
+  'gpt-4.1',
+  'gpt-3.5',
+  'claude-sonnet-4.5',
+  'gpt-codex-5.3',
+];
+
+/**
+ * Ultimate fallback model - most reliable base model
+ */
+const ULTIMATE_FALLBACK = 'gpt-4.1';
+
+/**
  * ModelSelector class
  * Selects appropriate models based on task type, complexity, and configuration
  */
@@ -107,7 +124,7 @@ export class ModelSelector {
 
   /**
    * Select the best available model from a list of preferred models
-   * Returns the first model from the preferred list, or default if none match
+   * Implements fallback chain with availability checking
    * 
    * @param preferred - Array of preferred model names (in priority order)
    * @returns Promise resolving to the selected model name
@@ -127,13 +144,34 @@ export class ModelSelector {
       return this.config.defaultModel;
     }
 
-    // For Phase 2.1, we simply return the first preferred model
-    // In future phases, this could check actual model availability via API
-    if (preferred.length > 0) {
-      return preferred[0];
+    // Handle empty array - return ultimate fallback
+    if (!preferred || preferred.length === 0) {
+      return ULTIMATE_FALLBACK;
     }
 
-    return this.config.defaultModel;
+    // Try each model in order, checking availability
+    for (const model of preferred) {
+      if (await this.isModelAvailable(model)) {
+        return model;
+      }
+    }
+
+    // Ultimate fallback if none are available
+    return ULTIMATE_FALLBACK;
+  }
+
+  /**
+   * Check if a model is available
+   * Currently uses a static list of known models
+   * In future phases, this could query the Copilot SDK API
+   * 
+   * @param model - Model name to check
+   * @returns Promise resolving to true if available, false otherwise
+   */
+  private async isModelAvailable(model: string): Promise<boolean> {
+    // For Phase 2.1, use static list
+    // This could be extended to query Copilot SDK in the future
+    return KNOWN_AVAILABLE_MODELS.includes(model);
   }
 
   /**
