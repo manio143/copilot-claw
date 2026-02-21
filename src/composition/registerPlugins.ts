@@ -35,7 +35,12 @@ export async function registerPlugins(): Promise<void> {
   // PluginDiscoveryService - discovers plugins from filesystem
   Container.registerInstance(
     Tokens.IPluginDiscoveryService,
-    new PluginDiscoveryService(platformPaths, logger, tracer)
+    new PluginDiscoveryService(
+      platformPaths,
+      logger,
+      tracer,
+      config.plugins?.searchPaths
+    )
   );
 
   // PluginManifestValidator - validates skill.json with Zod

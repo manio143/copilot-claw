@@ -14,6 +14,11 @@ import * as readline from 'readline';
 // Mock readline module
 jest.mock('readline');
 
+// Mock registerPlugins to prevent plugin discovery during unit tests
+jest.mock('../../../../src/composition/registerPlugins', () => ({
+  registerPlugins: jest.fn(async () => {}),
+}));
+
 // Mock Container
 jest.mock('../../../../src/composition', () => {
   const actualComposition = jest.requireActual('../../../../src/composition') as typeof import('../../../../src/composition');
@@ -38,6 +43,12 @@ describe('StartCommand', () => {
     logger = new ConsoleLogger(LogLevel.ERROR); // Suppress logs in tests
     command = new StartCommand(config, logger);
 
+    // Mock stdin.isTTY to force non-interactive (batch) mode in tests
+    Object.defineProperty(process.stdin, 'isTTY', {
+      value: false,
+      configurable: true,
+    });
+
     // Create mock session
     mockSession = {
       start: jest.fn<() => Promise<Result<void, Error>>>().mockResolvedValue(Result.ok(undefined)),
@@ -52,10 +63,16 @@ describe('StartCommand', () => {
       getState: jest.fn<() => string>().mockReturnValue('running' as const),
     };
 
-    // Mock readline interface
+    // Mock readline interface that immediately closes
     mockReadline = {
       prompt: jest.fn(),
-      on: jest.fn(),
+      on: jest.fn((event: string, handler: any) => {
+        // Immediately trigger close event for batch mode tests
+        if (event === 'close') {
+          setTimeout(() => handler(), 0);
+        }
+        return mockReadline;
+      }),
       close: jest.fn(),
     };
 
@@ -105,12 +122,6 @@ describe('StartCommand', () => {
       
       return {};
     });
-
-    // Mock readline event handling to prevent hanging
-    mockReadline.on.mockImplementation((event: string) => {
-      // Don't trigger handlers automatically - let execute() complete normally
-      return mockReadline;
-    });
   });
 
   describe('Command Metadata', () => {
@@ -152,20 +163,20 @@ describe('StartCommand', () => {
 
   describe('Command Execution', () => {
     it('should use default model when not specified', async () => {
-      const result = await command.execute({});
+      const result = await command.execute({ batch: true });
 
       expect(result.isSuccess()).toBe(true);
     });
 
     it('should accept valid model name', async () => {
       const validModel = config.agent.model.availableModels[0];
-      const result = await command.execute({ model: validModel });
+      const result = await command.execute({ model: validModel, batch: true });
 
       expect(result.isSuccess()).toBe(true);
     });
 
     it('should reject invalid model name', async () => {
-      const result = await command.execute({ model: 'invalid-model-xyz' });
+      const result = await command.execute({ model: 'invalid-model-xyz', batch: true });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Invalid model');
@@ -173,13 +184,13 @@ describe('StartCommand', () => {
     });
 
     it('should accept valid temperature', async () => {
-      const result = await command.execute({ temperature: 0.5 });
+      const result = await command.execute({ temperature: 0.5, batch: true });
 
       expect(result.isSuccess()).toBe(true);
     });
 
     it('should reject temperature below 0', async () => {
-      const result = await command.execute({ temperature: -0.1 });
+      const result = await command.execute({ temperature: -0.1, batch: true });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Temperature must be');
@@ -187,7 +198,7 @@ describe('StartCommand', () => {
     });
 
     it('should reject temperature above 1', async () => {
-      const result = await command.execute({ temperature: 1.5 });
+      const result = await command.execute({ temperature: 1.5, batch: true });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Temperature must be');
@@ -195,27 +206,27 @@ describe('StartCommand', () => {
 
     it('should reject non-numeric temperature', async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await command.execute({ temperature: 'not-a-number' as any });
+      const result = await command.execute({ temperature: 'not-a-number' as any, batch: true });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Temperature must be');
     });
 
     it('should accept valid maxTokens', async () => {
-      const result = await command.execute({ maxTokens: 2048 });
+      const result = await command.execute({ maxTokens: 2048, batch: true });
 
       expect(result.isSuccess()).toBe(true);
     });
 
     it('should reject zero maxTokens', async () => {
-      const result = await command.execute({ maxTokens: 0 });
+      const result = await command.execute({ maxTokens: 0, batch: true });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Max tokens must be');
     });
 
     it('should reject negative maxTokens', async () => {
-      const result = await command.execute({ maxTokens: -100 });
+      const result = await command.execute({ maxTokens: -100, batch: true });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Max tokens must be');
@@ -223,7 +234,7 @@ describe('StartCommand', () => {
 
     it('should reject non-numeric maxTokens', async () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await command.execute({ maxTokens: 'not-a-number' as any });
+      const result = await command.execute({ maxTokens: 'not-a-number' as any, batch: true });
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Max tokens must be');
@@ -237,13 +248,14 @@ describe('StartCommand', () => {
         model: validModel,
         temperature: 0.8,
         maxTokens: 2048,
+        batch: true,
       });
 
       expect(result.isSuccess()).toBe(true);
     });
 
     it('should use defaults when options are undefined', async () => {
-      const result = await command.execute({ model: undefined, temperature: undefined });
+      const result = await command.execute({ model: undefined, temperature: undefined, batch: true });
 
       expect(result.isSuccess()).toBe(true);
     });

@@ -69,7 +69,8 @@ export class PluginDiscoveryService implements IPluginDiscoveryService {
   constructor(
     private readonly platformPaths: IPlatformPaths,
     private readonly logger: ILogger,
-    private readonly tracer: ITracer
+    private readonly tracer: ITracer,
+    private readonly configSearchPaths?: string[]
   ) {}
 
   /**
@@ -156,23 +157,39 @@ export class PluginDiscoveryService implements IPluginDiscoveryService {
       try {
         const directories: string[] = [];
 
-        // 1. Default locations from PlatformPaths
-        const skillsDir = this.platformPaths.getSkillsDir();
-        const workspaceSkillsDir = path.join(this.platformPaths.getWorkspaceDir(), 'skills');
+        // If config searchPaths are provided, use ONLY those (for test isolation)
+        if (this.configSearchPaths && this.configSearchPaths.length > 0) {
+          directories.push(...this.configSearchPaths);
+          
+          // Also check environment variable
+          const envDirs = this.parseEnvSkillDirs();
+          directories.push(...envDirs);
 
-        directories.push(skillsDir, workspaceSkillsDir);
+          span.setAttribute('plugin.discovery.allPaths', JSON.stringify(directories));
+          this.logger.info('Discovering plugins from configured paths', {
+            configPaths: this.configSearchPaths,
+            envPaths: envDirs,
+            totalPaths: directories.length,
+          });
+        } else {
+          // Use default locations from PlatformPaths
+          const skillsDir = this.platformPaths.getSkillsDir();
+          const workspaceSkillsDir = path.join(this.platformPaths.getWorkspaceDir(), 'skills');
 
-        // 2. Environment variable
-        const envDirs = this.parseEnvSkillDirs();
-        directories.push(...envDirs);
+          directories.push(skillsDir, workspaceSkillsDir);
 
-        // Log all search paths
-        span.setAttribute('plugin.discovery.allPaths', JSON.stringify(directories));
-        this.logger.info('Discovering plugins from config and defaults', {
-          defaultPaths: [skillsDir, workspaceSkillsDir],
-          envPaths: envDirs,
-          totalPaths: directories.length,
-        });
+          // Also check environment variable
+          const envDirs = this.parseEnvSkillDirs();
+          directories.push(...envDirs);
+
+          // Log all search paths
+          span.setAttribute('plugin.discovery.allPaths', JSON.stringify(directories));
+          this.logger.info('Discovering plugins from config and defaults', {
+            defaultPaths: [skillsDir, workspaceSkillsDir],
+            envPaths: envDirs,
+            totalPaths: directories.length,
+          });
+        }
 
         // Discover from all directories
         return this.discover(directories);
