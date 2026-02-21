@@ -360,6 +360,7 @@ export class AgentSessionManager implements IAgentSessionManager {
 
         span.setAttribute('system_prompt.length', systemPrompt.length);
         this.logger.info('System prompt built', { length: systemPrompt.length });
+        this.logger.debug('System prompt content:', { systemPrompt });
 
         // 7. Mark as initialized
         this.initialized = true;

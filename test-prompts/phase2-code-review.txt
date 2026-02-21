@@ -1,0 +1,20 @@
+Please review the openclaw-lite sub-agent system code for security, performance, and best practices.
+
+I need three separate analyses conducted in parallel:
+
+1. **Security Analysis** - Examine for vulnerabilities, input validation, resource limits, error handling, and potential attack vectors
+2. **Performance Analysis** - Review async patterns, memory management, potential bottlenecks, and resource cleanup
+3. **Best Practices Analysis** - Assess TypeScript patterns, code organization, error handling, and documentation quality
+
+Focus on these files:
+- src/agent/sub-agents/SubAgentManager.ts
+- src/agent/sub-agents/ForkableSession.ts  
+- src/agent/sub-agents/OpenClawStyleOrchestrator.ts
+- src/agent/sub-agents/tools.ts
+
+Please spawn three sub-agents to handle these analyses in parallel, then synthesize the findings into a comprehensive review report with:
+- Critical issues (if any)
+- Recommendations for improvement
+- Overall code quality assessment
+
+Each sub-agent should read the actual source files and provide specific, actionable feedback.
