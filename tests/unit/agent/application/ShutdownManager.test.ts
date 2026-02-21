@@ -258,6 +258,40 @@ describe('ShutdownManager', () => {
     });
   });
   
+  describe('timeout cleanup', () => {
+    it('should clear timeout after successful shutdown (no leak)', async () => {
+      // Arrange
+      const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout');
+      const manager = new ShutdownManager(logger, 5000);
+      const shutdownFn = jest.fn().mockResolvedValue(undefined);
+      
+      // Act
+      await manager.shutdown(shutdownFn);
+      
+      // Assert - clearTimeout should have been called to prevent leak
+      expect(clearTimeoutSpy).toHaveBeenCalled();
+      clearTimeoutSpy.mockRestore();
+    });
+
+    it('should clear timeout even when shutdown fails', async () => {
+      // Arrange
+      const clearTimeoutSpy = jest.spyOn(global, 'clearTimeout');
+      const manager = new ShutdownManager(logger, 5000);
+      const shutdownFn = jest.fn().mockRejectedValue(new Error('fail'));
+      
+      // Act
+      try {
+        await manager.shutdown(shutdownFn);
+      } catch {
+        // Expected
+      }
+      
+      // Assert - clearTimeout should have been called even on failure
+      expect(clearTimeoutSpy).toHaveBeenCalled();
+      clearTimeoutSpy.mockRestore();
+    });
+  });
+
   describe('edge cases', () => {
     it('should handle empty shutdown function', async () => {
       // Arrange

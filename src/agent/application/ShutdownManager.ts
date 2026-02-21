@@ -27,11 +27,19 @@ export class ShutdownManager {
     
     this.shutdownInProgress = true;
     
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    
     try {
       // Race between shutdown and timeout
+      const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Shutdown timeout after ${this.timeoutMs}ms`));
+        }, this.timeoutMs);
+      });
+      
       await Promise.race([
         shutdownFn(),
-        this.timeoutPromise(),
+        timeout,
       ]);
       
       this.logger.info('Shutdown completed successfully');
@@ -41,18 +49,10 @@ export class ShutdownManager {
       throw error;
       
     } finally {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
       this.shutdownInProgress = false;
     }
-  }
-  
-  /**
-   * Create timeout promise
-   */
-  private timeoutPromise(): Promise<never> {
-    return new Promise((_, reject) => {
-      setTimeout(() => {
-        reject(new Error(`Shutdown timeout after ${this.timeoutMs}ms`));
-      }, this.timeoutMs);
-    });
   }
 }
