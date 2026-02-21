@@ -76,7 +76,7 @@ export class ModelSelector {
    * Select a model for a specific task type and complexity
    * 
    * @param taskType - Type of task (coding, research, data-processing, general)
-   * @param complexity - Optional complexity level (simple, medium, complex)
+   * @param _complexity - Optional complexity level (simple, medium, complex) - reserved for future use
    * @returns Selected model name
    * 
    * @example
@@ -85,7 +85,7 @@ export class ModelSelector {
    * // Returns: 'gpt-codex-5.3'
    * ```
    */
-  selectForTask(taskType: TaskType, complexity?: ComplexityLevel): string {
+  selectForTask(taskType: TaskType, _complexity?: ComplexityLevel): string {
     if (!this.config.enabled) {
       return this.config.defaultModel;
     }
