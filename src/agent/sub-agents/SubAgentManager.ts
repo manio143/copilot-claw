@@ -229,6 +229,66 @@ export class SubAgentManager {
   }
 
   /**
+   * Spawn multiple sub-agents in parallel
+   * 
+   * Uses Promise.allSettled() to ensure one failure doesn't fail the entire batch.
+   * Returns partial results even if some spawns fail.
+   * 
+   * Algorithm:
+   * 1. Create parent span for batch operation
+   * 2. Execute all spawns in parallel using Promise.allSettled()
+   * 3. Collect results, handling failures gracefully
+   * 4. Log failures but continue processing
+   * 5. Return all results (successful and failed)
+   * 
+   * @param tasks - Array of spawn options
+   * @returns Promise resolving to array of spawn results
+   * 
+   * @example
+   * ```typescript
+   * const results = await manager.spawnMultiple([
+   *   { task: 'Analyze file A' },
+   *   { task: 'Analyze file B' },
+   *   { task: 'Analyze file C' }
+   * ]);
+   * 
+   * console.log('Success count:', results.filter(r => r.success).length);
+   * ```
+   */
+  async spawnMultiple(tasks: SpawnOptions[]): Promise<SpawnResult[]> {
+    return this.tracer.span('sub-agent.spawn-multiple', async (span) => {
+      span.setAttribute('taskCount', tasks.length);
+      
+      // Execute all spawns in parallel
+      const results = await Promise.allSettled(
+        tasks.map(task => this.spawn(task))
+      );
+      
+      // Collect results, handle failures gracefully
+      const finalResults: SpawnResult[] = [];
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          finalResults.push(result.value);
+        } else {
+          // Log error but don't fail entire batch
+          span.addEvent('spawn-failed', { error: result.reason });
+          finalResults.push({
+            agentId: 'failed',
+            response: `Error: ${result.reason}`,
+            success: false,
+            durationMs: 0,
+          });
+        }
+      }
+      
+      span.setAttribute('successCount', finalResults.filter(r => r.success).length);
+      span.setStatus('ok');
+      
+      return finalResults;
+    });
+  }
+
+  /**
    * List all active agents
    * 
    * @returns Array of agent info
