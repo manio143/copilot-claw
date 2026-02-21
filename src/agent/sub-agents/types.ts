@@ -54,7 +54,7 @@ export interface AgentInfo {
   /**
    * Current status of the agent
    */
-  status: 'active' | 'completed' | 'failed';
+  status: 'running' | 'completed' | 'failed';
 
   /**
    * Task description
@@ -65,10 +65,30 @@ export interface AgentInfo {
    * Session ID in the Copilot SDK
    */
   sessionId?: string;
+
+  /**
+   * Response from the sub-agent (populated when completed)
+   */
+  response?: string;
+
+  /**
+   * Duration in milliseconds (populated when completed)
+   */
+  durationMs?: number;
+
+  /**
+   * Error message (populated when failed)
+   */
+  error?: string;
+
+  /**
+   * Parent session ID (if spawned from another agent)
+   */
+  parentSessionId?: string;
 }
 
 /**
- * Result of spawning a sub-agent
+ * Result of spawning a sub-agent (non-blocking)
  */
 export interface SpawnResult {
   /**
@@ -77,17 +97,22 @@ export interface SpawnResult {
   agentId: string;
 
   /**
-   * Response from the sub-agent
+   * Session ID created for this agent
    */
-  response: string;
+  sessionId: string;
 
   /**
-   * Whether the task completed successfully
+   * Current status (will be 'running' initially)
    */
-  success: boolean;
+  status: 'running';
 
   /**
-   * Duration in milliseconds
+   * Model selected for this agent
    */
-  durationMs?: number;
+  model: string;
+
+  /**
+   * Task description
+   */
+  task: string;
 }

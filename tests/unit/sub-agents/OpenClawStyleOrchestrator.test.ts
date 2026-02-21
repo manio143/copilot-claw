@@ -272,7 +272,7 @@ describe('OpenClawStyleOrchestrator', () => {
           agentId: 'agent-1',
           model: 'gpt-4',
           spawned: new Date(),
-          status: 'active' as const,
+          status: 'running' as const,
           task: 'Task 1',
         },
       ];
@@ -292,7 +292,7 @@ describe('OpenClawStyleOrchestrator', () => {
         agentId: 'agent-1',
         model: 'gpt-4',
         spawned: new Date(),
-        status: 'active' as const,
+        status: 'running' as const,
         task: 'Task 1',
       };
       mockSubAgentManager.getAgentInfo.mockReturnValue(mockInfo);

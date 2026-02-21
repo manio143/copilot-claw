@@ -97,9 +97,20 @@ describe('Sub-Agent Tool Registration Integration', () => {
       // Mock the spawn method to avoid real API calls
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-123',
+
+        sessionId: 'session-123',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Task completed successfully',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       const spawnResult = await toolRegistry.get('sessions_spawn');
@@ -142,9 +153,20 @@ describe('Sub-Agent Tool Registration Integration', () => {
 
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-456',
+
+        sessionId: 'session-456',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Task completed',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       const spawnResult = await toolRegistry.get('sessions_spawn');
@@ -171,9 +193,20 @@ describe('Sub-Agent Tool Registration Integration', () => {
 
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'custom-agent-id',
+
+        sessionId: 'custom-agent-id',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Task completed',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       const spawnResult = await toolRegistry.get('sessions_spawn');
@@ -271,7 +304,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
 
       // Mock listAgents to return some test agents
       const listSpy = jest.spyOn(orchestrator, 'listAgents').mockResolvedValue([
-        { agentId: 'agent-1', model: 'gpt-4', status: 'active', task: 'Task 1' },
+        { agentId: 'agent-1', model: 'gpt-4', status: 'running', task: 'Task 1' },
         { agentId: 'agent-2', model: 'gpt-4', status: 'completed', task: 'Task 2' },
       ]);
 
@@ -328,7 +361,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
       const getInfoSpy = jest.spyOn(orchestrator, 'getAgentInfo').mockReturnValue({
         agentId: 'agent-789',
         model: 'gpt-4',
-        status: 'active',
+        status: 'running',
         task: 'Target agent',
       });
 

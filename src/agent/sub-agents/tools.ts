@@ -21,6 +21,7 @@ import {
   SessionsForkToolSchema,
   SessionsListToolSchema,
   SessionsSendToolSchema,
+  SessionsStatusToolSchema,
 } from './tool-schemas.js';
 
 /**
@@ -194,9 +195,48 @@ class SessionsSendTool implements ITool {
 }
 
 /**
+ * SessionsStatusTool - Check status of a spawned sub-agent
+ */
+class SessionsStatusTool implements ITool {
+  readonly name = SessionsStatusToolSchema.name;
+  readonly description = SessionsStatusToolSchema.description;
+  readonly schema = SessionsStatusToolSchema.parameters;
+  readonly pluginId = SUB_AGENT_PLUGIN_ID;
+
+  constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
+
+  async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
+    try {
+      const params = parameters as {
+        agentId: string;
+      };
+
+      const status = this.orchestrator.getAgentStatus(params.agentId);
+      
+      if (!status) {
+        return Result.fail(new Error(`Agent not found: ${params.agentId}`));
+      }
+
+      return Result.ok(
+        ToolResult.success({
+          agentId: status.agentId,
+          status: status.status,
+          response: status.response,
+          durationMs: status.durationMs,
+          error: status.error,
+          message: `Agent ${params.agentId} status: ${status.status}`,
+        })
+      );
+    } catch (error) {
+      return Result.fail(error as Error);
+    }
+  }
+}
+
+/**
  * Register sub-agent tools with Phase 0 tool system
  *
- * Creates ITool instances for all 4 sub-agent tools and registers them
+ * Creates ITool instances for all sub-agent tools and registers them
  * with the tool registry. This enables the main agent to spawn and manage
  * sub-agents via natural language commands.
  *
@@ -246,11 +286,19 @@ export async function registerSubAgentTools(
     throw sendResult.getError();
   }
 
-  console.log('✅ Registered 4 sub-agent tools with tool system');
-  console.log('   - sessions_spawn: Spawn new sub-agent');
+  // 5. Register sessions_status tool
+  const statusTool = new SessionsStatusTool(orchestrator);
+  const statusResult = await toolRegistry.register(statusTool);
+  if (statusResult.isFailure()) {
+    throw statusResult.getError();
+  }
+
+  console.log('✅ Registered 5 sub-agent tools with tool system');
+  console.log('   - sessions_spawn: Spawn new sub-agent (non-blocking)');
   console.log('   - sessions_fork: Fork with context');
   console.log('   - sessions_list: List active agents');
   console.log('   - sessions_send: Send message to agent');
+  console.log('   - sessions_status: Check agent status');
 }
 
 // Export legacy handler functions for backward compatibility
@@ -265,7 +313,6 @@ export async function sessionsSpawnTool(
     task: string;
     agentId?: string;
     cleanup?: string;
-    announceBack?: boolean;
     model?: string;
   }
 ): Promise<string> {
@@ -275,7 +322,6 @@ export async function sessionsSpawnTool(
     task: params.task,
     agentId: params.agentId,
     cleanup,
-    announceBack: params.announceBack,
     model: params.model,
   });
 }

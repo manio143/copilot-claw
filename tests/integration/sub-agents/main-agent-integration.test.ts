@@ -221,9 +221,20 @@ describe('Sub-agent Main Agent Integration', () => {
       // Mock the spawn to avoid actual API calls
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-1',
+
+        sessionId: 'session-1',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Task completed',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       // Act

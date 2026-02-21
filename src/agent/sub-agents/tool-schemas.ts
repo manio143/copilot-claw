@@ -11,14 +11,14 @@
 /**
  * Tool schema for sessions_spawn
  *
- * Spawns a new sub-agent to handle a specific task in parallel.
+ * Spawns a new sub-agent to handle a specific task in parallel (non-blocking).
  * The sub-agent runs independently with its own context and can be
  * automatically cleaned up after completion.
  */
 export const SessionsSpawnToolSchema = {
   name: 'sessions_spawn',
   description:
-    'Spawn a new sub-agent to handle a specific task in parallel. Use this when you need to delegate work, perform parallel analysis, or handle multiple concerns simultaneously. The sub-agent runs independently with its own context.',
+    'Spawn a new sub-agent to handle a specific task in parallel (non-blocking). Use this when you need to delegate work, perform parallel analysis, or handle multiple concerns simultaneously. The sub-agent runs independently with its own context. Returns immediately with agentId - use sessions_status to check completion.',
   parameters: {
     type: 'object' as const,
     properties: {
@@ -134,6 +134,28 @@ export const SessionsSendToolSchema = {
 };
 
 /**
+ * Tool schema for sessions_status
+ *
+ * Checks the status of a spawned sub-agent.
+ */
+export const SessionsStatusToolSchema = {
+  name: 'sessions_status',
+  description:
+    'Check the status of a spawned sub-agent. Returns the current status (running/completed/failed), response (if completed), duration, and any error messages. Use this to poll for completion of non-blocking spawn operations.',
+  parameters: {
+    type: 'object' as const,
+    properties: {
+      agentId: {
+        type: 'string' as const,
+        description:
+          'ID of the sub-agent to check. This is the agentId returned from sessions_spawn.',
+      },
+    },
+    required: ['agentId'],
+  },
+};
+
+/**
  * Collection of all sub-agent tool schemas
  *
  * Exported as a single object for easy iteration and registration.
@@ -143,6 +165,7 @@ export const SubAgentToolSchemas = {
   sessions_fork: SessionsForkToolSchema,
   sessions_list: SessionsListToolSchema,
   sessions_send: SessionsSendToolSchema,
+  sessions_status: SessionsStatusToolSchema,
 } as const;
 
 /**

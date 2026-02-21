@@ -125,7 +125,7 @@ export class ForkableSession {
           contextDepth
         );
 
-        // 5. Spawn sub-agent with context
+        // 5. Spawn sub-agent with context (non-blocking)
         const spawnResult = await this.subAgentManager.spawn({
           task: taskWithContext,
           model: options.model,
@@ -133,25 +133,21 @@ export class ForkableSession {
           timeout: options.timeout,
         });
 
-        // 6. Auto-integrate if enabled
-        if (autoIntegrate) {
-          await this.integrateResult(
-            options.parentSessionId,
-            spawnResult.response
-          );
-        }
+        // Note: Spawn is now non-blocking, so we don't have response yet
+        // Auto-integrate is not meaningful in non-blocking mode
+        // TODO: Phase 3+ - implement async result integration via events
 
         const durationMs = Date.now() - startTime;
 
-        // 7. Return fork result
+        // 7. Return fork result (with running status)
         const result: ForkResult = {
           forkId: spawnResult.agentId,
-          response: spawnResult.response,
+          response: undefined, // Not available yet in non-blocking mode
           contextUsed,
-          success: spawnResult.success,
+          success: true, // Spawn succeeded
           durationMs,
           contextDepth,
-          model: options.model,
+          model: spawnResult.model,
         };
 
         span.setAttribute('success', result.success);
@@ -323,26 +319,6 @@ ${task}`;
 
     // Return empty array if no messages found
     return [];
-  }
-
-  /**
-   * Integrate fork result back into parent session
-   * 
-   * TODO: Integrate with OpenClaw session context
-   * For now, logs the integration as a placeholder
-   * 
-   * @param parentSessionId - Parent session ID
-   * @param response - Response from forked agent
-   */
-  private async integrateResult(
-    parentSessionId: string,
-    response: string
-  ): Promise<void> {
-    // TODO: Integrate with OpenClaw session context
-    // This would involve adding the result to the parent session's message history
-    // For now, log the integration
-    console.log(`📥 Integrating fork result into session ${parentSessionId}`);
-    console.log(`Result: ${response.substring(0, 100)}...`);
   }
 
   /**

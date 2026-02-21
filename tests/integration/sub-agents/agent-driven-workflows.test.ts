@@ -118,7 +118,7 @@ describe('Agent-Driven Sub-Agent Workflows', () => {
         {
           agentId: 'agent-1',
           model: 'gpt-4',
-          status: 'active',
+          status: 'running',
           task: 'Task 1',
           spawned: new Date(),
           sessionId: 'session-1',
@@ -156,7 +156,7 @@ describe('Agent-Driven Sub-Agent Workflows', () => {
       const getInfoSpy = jest.spyOn(orchestrator, 'getAgentInfo').mockReturnValue({
         agentId: 'target-agent',
         model: 'gpt-4',
-        status: 'active',
+        status: 'running',
         task: 'Active task',
         spawned: new Date(),
         sessionId: 'session-123',
@@ -251,7 +251,7 @@ describe('Agent-Driven Sub-Agent Workflows', () => {
         {
           agentId: 'agent-1',
           model: 'gpt-4',
-          status: 'active',
+          status: 'running',
           task: 'Task 1',
           spawned: new Date(),
           sessionId: 'session-1',
@@ -461,7 +461,7 @@ describe('Agent-Driven Sub-Agent Workflows', () => {
         {
           agentId: 'agent-1',
           model: 'gpt-4',
-          status: 'active',
+          status: 'running',
           task: 'Task 1',
           spawned: new Date(),
           sessionId: 'session-1',

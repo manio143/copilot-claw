@@ -67,9 +67,9 @@ export interface ForkResult {
   forkId: string;
 
   /**
-   * Response from the forked agent
+   * Response from the forked agent (undefined in non-blocking mode)
    */
-  response: string;
+  response?: string;
 
   /**
    * Number of messages cloned from parent context
@@ -77,12 +77,12 @@ export interface ForkResult {
   contextUsed: number;
 
   /**
-   * Whether the fork completed successfully
+   * Whether the fork spawn succeeded
    */
   success: boolean;
 
   /**
-   * Duration in milliseconds
+   * Duration in milliseconds (spawn time, not completion time)
    */
   durationMs?: number;
 

@@ -69,28 +69,104 @@ export class SubAgentManager {
     private readonly contextManager: SmartCompactionSession
   ) {
     this.complexityAnalyzer = new ComplexityAnalyzer();
+    this.setupEventHandlers();
   }
 
   /**
-   * Spawn a new sub-agent
+   * Setup event handlers for tracking sub-agent completion
+   * Listens for assistant.message events to detect when child agents complete
+   * 
+   * @private
+   */
+  private setupEventHandlers(): void {
+    // Listen for assistant.message events to track completion
+    this.eventBus.subscribe('assistant.message', async (event: any) => {
+      const sessionId = event.payload?.sessionId;
+      if (!sessionId) return;
+
+      // Find agent by session ID
+      const agentEntry = Array.from(this.activeAgents.entries()).find(
+        ([_, info]) => info.sessionId === sessionId
+      );
+
+      if (!agentEntry) return;
+
+      const [agentId, agentInfo] = agentEntry;
+
+      // Only process if agent is still running
+      if (agentInfo.status !== 'running') return;
+
+      // Update agent status to completed
+      const endTime = Date.now();
+      const durationMs = endTime - agentInfo.spawned.getTime();
+
+      agentInfo.status = 'completed';
+      agentInfo.response = event.payload?.content || '';
+      agentInfo.durationMs = durationMs;
+
+      // Publish completed event
+      await this.eventBus.publish(
+        new SubAgentCompletedEvent(agentId, true, durationMs)
+      );
+
+      console.log(`✅ Sub-agent ${agentId} completed (${durationMs}ms)`);
+    });
+
+    // Listen for error events to track failures
+    this.eventBus.subscribe('session.error', async (event: any) => {
+      const sessionId = event.payload?.sessionId;
+      if (!sessionId) return;
+
+      // Find agent by session ID
+      const agentEntry = Array.from(this.activeAgents.entries()).find(
+        ([_, info]) => info.sessionId === sessionId
+      );
+
+      if (!agentEntry) return;
+
+      const [agentId, agentInfo] = agentEntry;
+
+      // Only process if agent is still running
+      if (agentInfo.status !== 'running') return;
+
+      // Update agent status to failed
+      const error = event.payload?.error || 'Unknown error';
+      agentInfo.status = 'failed';
+      agentInfo.error = error;
+
+      // Publish failed event
+      await this.eventBus.publish(
+        new SubAgentFailedEvent(agentId, error, agentInfo.task)
+      );
+
+      console.error(`❌ Sub-agent ${agentId} failed: ${error}`);
+    });
+  }
+
+  /**
+   * Spawn a new sub-agent (non-blocking)
    * 
    * Algorithm:
    * 1. Generate agentId if not provided (UUID)
    * 2. Analyze task to determine complexity
    * 3. Use ModelSelector to choose model (if not specified)
    * 4. Create session via SmartCompactionSession
-   * 5. Send task to session as first message
-   * 6. Wait for completion (with timeout)
-   * 7. Store agent info in active agents map
-   * 8. Publish SubAgentSpawnedEvent
-   * 9. Return agentId and response
+   * 5. Build system prompt with parent context
+   * 6. Store agent info with status="running" in active agents map
+   * 7. Publish SubAgentSpawnedEvent
+   * 8. Send task to session (fire-and-forget)
+   * 9. Return immediately with agentId and sessionId
+   * 
+   * Note: This is non-blocking. Use sessions_status tool to check completion.
+   * Child agents will notify parent when complete via sessions_send.
    * 
    * @param options - Spawn options
-   * @returns Promise resolving to spawn result
+   * @param parentSessionId - Optional parent session ID for agent-to-agent communication
+   * @returns Promise resolving to spawn result (non-blocking)
    * 
-   * @throws Error if spawn fails
+   * @throws Error if spawn setup fails
    */
-  async spawn(options: SpawnOptions): Promise<SpawnResult> {
+  async spawn(options: SpawnOptions, parentSessionId?: string): Promise<SpawnResult> {
     return this.tracer.span('sub-agent.spawn', async (span) => {
       const startTime = Date.now();
 
@@ -98,6 +174,9 @@ export class SubAgentManager {
       const agentId = options.agentId || randomUUID();
       span.setAttribute('agentId', agentId);
       span.setAttribute('task', options.task);
+      if (parentSessionId) {
+        span.setAttribute('parentSessionId', parentSessionId);
+      }
 
       try {
         // 2. Analyze task complexity
@@ -114,10 +193,13 @@ export class SubAgentManager {
         span.setAttribute('model', model);
 
         // 4. Create session via SmartCompactionSession
+        // 5. Build system prompt with parent context
+        const systemPrompt = this.buildSubAgentSystemPrompt(parentSessionId);
+        
         const sessionResult = await this.contextManager.createSession({
           model,
           infiniteSessions: true,
-          systemPrompt: 'You are a helpful AI assistant. Complete the task assigned to you.',
+          systemPrompt,
         });
 
         if (sessionResult.isFailure()) {
@@ -135,93 +217,60 @@ export class SubAgentManager {
         const sessionId = sessionResult.getValue();
         span.setAttribute('sessionId', sessionId);
 
-        // Store agent info in active agents map
+        // 6. Store agent info with status="running" in active agents map
         const agentInfo: AgentInfo = {
           agentId,
           model,
           spawned: new Date(),
-          status: 'active',
+          status: 'running',
           task: options.task,
           sessionId,
+          parentSessionId,
         };
         this.activeAgents.set(agentId, agentInfo);
 
-        // 8. Publish SubAgentSpawnedEvent
+        // 7. Publish SubAgentSpawnedEvent
         await this.eventBus.publish(
           new SubAgentSpawnedEvent(agentId, model, options.task, sessionId)
         );
 
-        // 5. Send task to session as first message
-        const messageResult = await this.client.sendMessage(sessionId, {
-          role: 'user',
-          content: options.task,
-        });
+        // 8. Send task to session (fire-and-forget)
+        // Don't await - let it run in background
+        this.sendTaskToAgent(agentId, sessionId, options.task, options.keepAlive || false)
+          .catch(error => {
+            console.error(`Error sending task to agent ${agentId}:`, error);
+            // Update agent status to failed
+            const agentInfo = this.activeAgents.get(agentId);
+            if (agentInfo) {
+              agentInfo.status = 'failed';
+              agentInfo.error = error.message;
+            }
+            // Publish failed event
+            this.eventBus.publish(
+              new SubAgentFailedEvent(agentId, error.message, options.task)
+            );
+          });
 
-        if (messageResult.isFailure()) {
-          const error = messageResult.getError();
-          span.setStatus('error', error.message);
-
-          // Update agent status
-          agentInfo.status = 'failed';
-
-          // Publish failed event
-          await this.eventBus.publish(
-            new SubAgentFailedEvent(agentId, error.message, options.task)
-          );
-
-          // Cleanup
-          await this.cleanupAgent(agentId, options.keepAlive || false);
-
-          throw new Error(`Failed to send message: ${error.message}`);
-        }
-
-        const response = messageResult.getValue();
         const durationMs = Date.now() - startTime;
-
-        // Update agent status
-        agentInfo.status = 'completed';
-
-        // Publish completed event
-        await this.eventBus.publish(
-          new SubAgentCompletedEvent(agentId, true, durationMs)
-        );
-
-        // Cleanup if not keep-alive
-        if (!options.keepAlive) {
-          await this.cleanupAgent(agentId, false);
-        }
-
-        span.setAttribute('durationMs', durationMs);
+        span.setAttribute('spawnDurationMs', durationMs);
         span.setStatus('ok');
 
+        // 9. Return immediately with agentId and sessionId
         return {
           agentId,
-          response: response.content,
-          success: true,
-          durationMs,
+          sessionId,
+          status: 'running',
+          model,
+          task: options.task,
         };
       } catch (error) {
         const errorMsg = (error as Error).message;
         span.setStatus('error', errorMsg);
 
-        // Update agent status if it exists
-        const agentInfo = this.activeAgents.get(agentId);
-        if (agentInfo) {
-          agentInfo.status = 'failed';
-        }
-
         // Publish failed event
         await this.eventBus.publish(
           new SubAgentFailedEvent(agentId, errorMsg, options.task)
         );
-
-        // Attempt cleanup
-        try {
-          await this.cleanupAgent(agentId, false);
-        } catch (cleanupError) {
-          // Log but don't throw
-          console.warn(`Cleanup failed for agent ${agentId}:`, cleanupError);
-        }
 
         throw error;
       }
@@ -229,19 +278,84 @@ export class SubAgentManager {
   }
 
   /**
-   * Spawn multiple sub-agents in parallel
+   * Build system prompt for sub-agent with parent context
+   * 
+   * @param parentSessionId - Optional parent session ID
+   * @returns System prompt string
+   * 
+   * @private
+   */
+  private buildSubAgentSystemPrompt(parentSessionId?: string): string {
+    let prompt = 'You are a sub-agent working on a specific task.';
+    
+    if (parentSessionId) {
+      prompt += `\n\nYour parent agent has session ID: ${parentSessionId}.`;
+      prompt += '\n\nWhen you complete your task:';
+      prompt += '\n1. Summarize your findings/results clearly';
+      prompt += `\n2. Use the sessions_send tool to notify your parent: sessions_send(sessionId="${parentSessionId}", message="Task complete: [summary]")`;
+      prompt += '\n3. After sending the notification, you can end your session';
+    }
+    
+    return prompt;
+  }
+
+  /**
+   * Send task to agent session (fire-and-forget)
+   * Handles the async message sending and cleanup
+   * 
+   * @param agentId - Agent ID
+   * @param sessionId - Session ID
+   * @param task - Task description
+   * @param keepAlive - Whether to keep session alive after completion
+   * 
+   * @private
+   */
+  private async sendTaskToAgent(
+    agentId: string,
+    sessionId: string,
+    task: string,
+    keepAlive: boolean
+  ): Promise<void> {
+    const messageResult = await this.client.sendMessage(sessionId, {
+      role: 'user',
+      content: task,
+    });
+
+    if (messageResult.isFailure()) {
+      const error = messageResult.getError();
+      console.error(`Failed to send message to agent ${agentId}:`, error);
+      throw new Error(`Failed to send message: ${error.message}`);
+    }
+
+    // Note: Response handling is now done via event listeners
+    // The assistant.message event will update the agent status
+
+    // Cleanup if not keep-alive (delayed to allow event processing)
+    if (!keepAlive) {
+      // Wait a bit for events to process, then cleanup
+      setTimeout(() => {
+        this.cleanupAgent(agentId, false).catch(err => {
+          console.warn(`Cleanup failed for agent ${agentId}:`, err);
+        });
+      }, 5000); // 5 second delay
+    }
+  }
+
+  /**
+   * Spawn multiple sub-agents in parallel (non-blocking)
    * 
    * Uses Promise.allSettled() to ensure one failure doesn't fail the entire batch.
-   * Returns partial results even if some spawns fail.
+   * Returns spawn results immediately without waiting for completion.
    * 
    * Algorithm:
    * 1. Create parent span for batch operation
    * 2. Execute all spawns in parallel using Promise.allSettled()
    * 3. Collect results, handling failures gracefully
    * 4. Log failures but continue processing
-   * 5. Return all results (successful and failed)
+   * 5. Return all spawn results
    * 
    * @param tasks - Array of spawn options
+   * @param parentSessionId - Optional parent session ID
    * @returns Promise resolving to array of spawn results
    * 
    * @example
@@ -252,16 +366,16 @@ export class SubAgentManager {
    *   { task: 'Analyze file C' }
    * ]);
    * 
-   * console.log('Success count:', results.filter(r => r.success).length);
+   * console.log('Spawned agents:', results.map(r => r.agentId));
    * ```
    */
-  async spawnMultiple(tasks: SpawnOptions[]): Promise<SpawnResult[]> {
+  async spawnMultiple(tasks: SpawnOptions[], parentSessionId?: string): Promise<SpawnResult[]> {
     return this.tracer.span('sub-agent.spawn-multiple', async (span) => {
       span.setAttribute('taskCount', tasks.length);
       
       // Execute all spawns in parallel
       const results = await Promise.allSettled(
-        tasks.map(task => this.spawn(task))
+        tasks.map(task => this.spawn(task, parentSessionId))
       );
       
       // Collect results, handle failures gracefully
@@ -272,20 +386,42 @@ export class SubAgentManager {
         } else {
           // Log error but don't fail entire batch
           span.addEvent('spawn-failed', { error: result.reason });
-          finalResults.push({
-            agentId: 'failed',
-            response: `Error: ${result.reason}`,
-            success: false,
-            durationMs: 0,
-          });
+          console.error('Spawn failed:', result.reason);
         }
       }
       
-      span.setAttribute('successCount', finalResults.filter(r => r.success).length);
+      span.setAttribute('successCount', finalResults.length);
       span.setStatus('ok');
       
       return finalResults;
     });
+  }
+
+  /**
+   * Get status of a specific agent
+   * 
+   * @param agentId - Agent ID to query
+   * @returns Agent status or undefined if not found
+   */
+  getAgentStatus(agentId: string): { 
+    agentId: string; 
+    status: 'running' | 'completed' | 'failed'; 
+    response?: string; 
+    durationMs?: number;
+    error?: string;
+  } | undefined {
+    const agentInfo = this.activeAgents.get(agentId);
+    if (!agentInfo) {
+      return undefined;
+    }
+
+    return {
+      agentId: agentInfo.agentId,
+      status: agentInfo.status,
+      response: agentInfo.response,
+      durationMs: agentInfo.durationMs,
+      error: agentInfo.error,
+    };
   }
 
   /**

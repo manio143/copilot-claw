@@ -128,7 +128,7 @@ describe('SubAgentManager', () => {
   /**
    * Task 2.3.2: Basic spawn function tests
    */
-  describe('Task 2.3.2: Basic spawn function', () => {
+  describe('Task 2.3.2: Basic spawn function (non-blocking)', () => {
     beforeEach(() => {
       // Setup default mock behavior
       mockContextManager.createSession.mockResolvedValue(
@@ -143,31 +143,33 @@ describe('SubAgentManager', () => {
       mockContextManager.closeSession.mockResolvedValue(Result.ok(undefined));
     });
 
-    it('should spawn with minimal options (auto-selects model)', async () => {
+    it('should spawn with minimal options (auto-selects model) - non-blocking', async () => {
       const result = await manager.spawn({
         task: 'Write a hello world program',
       });
 
       expect(result).toBeDefined();
       expect(result.agentId).toBeDefined();
-      expect(result.response).toBe('Task completed successfully');
-      expect(result.success).toBe(true);
+      expect(result.sessionId).toBe('session-123');
+      expect(result.status).toBe('running');
+      expect(result.model).toBeDefined();
       expect(mockModelSelector.selectForTask).toHaveBeenCalled();
     });
 
-    it('should spawn with custom model specified', async () => {
+    it('should spawn with custom model specified - non-blocking', async () => {
       const result = await manager.spawn({
         task: 'Write a hello world program',
         model: 'claude-sonnet-4.5',
       });
 
       expect(result).toBeDefined();
-      expect(result.success).toBe(true);
+      expect(result.status).toBe('running');
+      expect(result.model).toBe('claude-sonnet-4.5');
       // Should not auto-select when model is provided
       expect(mockModelSelector.selectForTask).not.toHaveBeenCalled();
     });
 
-    it('should return correct agentId', async () => {
+    it('should return correct agentId - non-blocking', async () => {
       const customAgentId = 'custom-agent-123';
       const result = await manager.spawn({
         task: 'Test task',
@@ -175,6 +177,7 @@ describe('SubAgentManager', () => {
       });
 
       expect(result.agentId).toBe(customAgentId);
+      expect(result.status).toBe('running');
     });
 
     it('should publish SubAgentSpawnedEvent', async () => {
@@ -192,7 +195,7 @@ describe('SubAgentManager', () => {
       expect(spawnedEvent?.payload.task).toBe('Test task');
     });
 
-    it('should publish SubAgentCompletedEvent', async () => {
+    it('should not publish SubAgentCompletedEvent immediately (non-blocking)', async () => {
       await manager.spawn({
         task: 'Test task',
       });
@@ -202,9 +205,8 @@ describe('SubAgentManager', () => {
         (e) => e.eventName === 'sub-agent.completed'
       );
 
-      expect(completedEvent).toBeDefined();
-      expect(completedEvent).toBeInstanceOf(SubAgentCompletedEvent);
-      expect(completedEvent?.payload.success).toBe(true);
+      // Should NOT be completed yet (non-blocking)
+      expect(completedEvent).toBeUndefined();
     });
 
     it('should create tracing span', async () => {
@@ -234,16 +236,15 @@ describe('SubAgentManager', () => {
       );
     });
 
-    it('should send task to session correctly', async () => {
+    it('should build system prompt with parent context', async () => {
+      const parentSessionId = 'parent-session-123';
       await manager.spawn({
         task: 'Test task',
-      });
+      }, parentSessionId);
 
-      expect(mockClient.sendMessage).toHaveBeenCalledWith(
-        'session-123',
+      expect(mockContextManager.createSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          role: 'user',
-          content: 'Test task',
+          systemPrompt: expect.stringContaining(parentSessionId),
         })
       );
     });
@@ -256,6 +257,7 @@ describe('SubAgentManager', () => {
       });
 
       expect(result).toBeDefined();
+      expect(result.status).toBe('running');
       // Timeout handling would be tested in integration tests with actual delays
     });
 
@@ -275,23 +277,33 @@ describe('SubAgentManager', () => {
       expect(failedEvent).toBeDefined();
     });
 
-    it('should handle message send failure', async () => {
-      mockClient.sendMessage.mockResolvedValue(
-        Result.fail(new CopilotError('SDK_ERROR', 'Message send failed'))
-      );
+    it('should store agent in running state immediately', async () => {
+      const result = await manager.spawn({
+        task: 'Test task',
+        keepAlive: true,
+      });
 
-      await expect(
-        manager.spawn({
-          task: 'Test task',
-        })
-      ).rejects.toThrow('Failed to send message');
+      const agentInfo = manager.getAgentInfo(result.agentId);
+      expect(agentInfo).toBeDefined();
+      expect(agentInfo?.status).toBe('running');
+    });
+
+    it('should include parentSessionId in agent info when provided', async () => {
+      const parentSessionId = 'parent-123';
+      const result = await manager.spawn({
+        task: 'Test task',
+        keepAlive: true,
+      }, parentSessionId);
+
+      const agentInfo = manager.getAgentInfo(result.agentId);
+      expect(agentInfo?.parentSessionId).toBe(parentSessionId);
     });
   });
 
   /**
    * Task 2.3.3: Lifecycle management tests
    */
-  describe('Task 2.3.3: Lifecycle management', () => {
+  describe('Task 2.3.3: Lifecycle management (non-blocking)', () => {
     beforeEach(() => {
       mockContextManager.createSession.mockResolvedValue(
         Result.ok('session-123')
@@ -305,7 +317,7 @@ describe('SubAgentManager', () => {
       mockContextManager.closeSession.mockResolvedValue(Result.ok(undefined));
     });
 
-    it('should add agent to active list on spawn', async () => {
+    it('should add agent to active list on spawn with status=running', async () => {
       const result = await manager.spawn({
         task: 'Test task',
         keepAlive: true,
@@ -314,7 +326,7 @@ describe('SubAgentManager', () => {
       const agents = await manager.listAgents();
       expect(agents.length).toBe(1);
       expect(agents[0].agentId).toBe(result.agentId);
-      expect(agents[0].status).toBe('completed');
+      expect(agents[0].status).toBe('running');
     });
 
     it('should return correct info from listAgents()', async () => {
@@ -332,16 +344,19 @@ describe('SubAgentManager', () => {
       expect(agents.length).toBe(2);
       expect(agents[0].task).toBe('Task 1');
       expect(agents[1].task).toBe('Task 2');
+      expect(agents[0].status).toBe('running');
+      expect(agents[1].status).toBe('running');
     });
 
-    it('should remove agent after cleanup (when not keep-alive)', async () => {
+    it('should keep agent in list initially (cleanup is delayed)', async () => {
       await manager.spawn({
         task: 'Test task',
-        keepAlive: false, // Default behavior
+        keepAlive: false, // Will cleanup, but delayed
       });
 
       const agents = await manager.listAgents();
-      expect(agents.length).toBe(0); // Should be cleaned up
+      expect(agents.length).toBe(1); // Still in list immediately after spawn
+      expect(agents[0].status).toBe('running');
     });
 
     it('should preserve agent when keep-alive is true', async () => {
@@ -352,24 +367,17 @@ describe('SubAgentManager', () => {
 
       const agents = await manager.listAgents();
       expect(agents.length).toBe(1);
+      expect(agents[0].status).toBe('running');
     });
 
-    it('should not close session when keep-alive is true', async () => {
+    it('should not close session when keep-alive is true (non-blocking)', async () => {
       await manager.spawn({
         task: 'Test task',
         keepAlive: true,
       });
 
+      // Session close is delayed, so check immediately
       expect(mockContextManager.closeSession).not.toHaveBeenCalled();
-    });
-
-    it('should close session when keep-alive is false', async () => {
-      await manager.spawn({
-        task: 'Test task',
-        keepAlive: false,
-      });
-
-      expect(mockContextManager.closeSession).toHaveBeenCalledWith('session-123');
     });
 
     it('should destroy agent correctly via destroyAgent()', async () => {
@@ -414,7 +422,7 @@ describe('SubAgentManager', () => {
       expect(agentsAfter.length).toBe(0);
     });
 
-    it('should track agent status correctly', async () => {
+    it('should track agent status correctly (initially running)', async () => {
       const result = await manager.spawn({
         task: 'Test task',
         keepAlive: true,
@@ -422,26 +430,26 @@ describe('SubAgentManager', () => {
 
       const agentInfo = manager.getAgentInfo(result.agentId);
       expect(agentInfo).toBeDefined();
-      expect(agentInfo?.status).toBe('completed');
+      expect(agentInfo?.status).toBe('running');
       expect(agentInfo?.model).toBe('gpt-5');
     });
 
-    it('should update status to failed on error', async () => {
-      mockClient.sendMessage.mockResolvedValue(
-        Result.fail(new CopilotError('SDK_ERROR', 'Message failed'))
-      );
+    it('should return agent status via getAgentStatus()', async () => {
+      const result = await manager.spawn({
+        task: 'Test task',
+        keepAlive: true,
+      });
 
-      try {
-        await manager.spawn({
-          task: 'Test task',
-          keepAlive: true,
-        });
-      } catch {
-        // Expected to fail
-      }
+      const status = manager.getAgentStatus(result.agentId);
+      expect(status).toBeDefined();
+      expect(status?.agentId).toBe(result.agentId);
+      expect(status?.status).toBe('running');
+      expect(status?.response).toBeUndefined(); // Not completed yet
+    });
 
-      const agents = await manager.listAgents();
-      expect(agents.length).toBe(0); // Should be cleaned up even on failure
+    it('should return undefined for non-existent agent status', () => {
+      const status = manager.getAgentStatus('non-existent');
+      expect(status).toBeUndefined();
     });
   });
 
@@ -460,13 +468,13 @@ describe('SubAgentManager', () => {
         Result.fail(new CopilotError('SDK_ERROR', 'Close failed'))
       );
 
-      // Should not throw even if cleanup fails
+      // Should not throw (non-blocking, cleanup is delayed and handled gracefully)
       const result = await manager.spawn({
         task: 'Test task',
         keepAlive: false,
       });
 
-      expect(result.success).toBe(true);
+      expect(result.status).toBe('running');
     });
   });
 
@@ -474,9 +482,6 @@ describe('SubAgentManager', () => {
     beforeEach(() => {
       // Ensure closeSession returns a Result for cleanup
       mockContextManager.closeSession.mockResolvedValue(Result.ok(undefined));
-    });
-
-    it('should use ITracer for all operations', async () => {
       mockContextManager.createSession.mockResolvedValue(
         Result.ok('session-123')
       );
@@ -486,7 +491,9 @@ describe('SubAgentManager', () => {
           finishReason: 'stop' as const,
         })
       );
+    });
 
+    it('should use ITracer for all operations', async () => {
       await manager.spawn({
         task: 'Test task',
       });
@@ -495,16 +502,6 @@ describe('SubAgentManager', () => {
     });
 
     it('should use IEventBus for lifecycle events', async () => {
-      mockContextManager.createSession.mockResolvedValue(
-        Result.ok('session-123')
-      );
-      mockClient.sendMessage.mockResolvedValue(
-        Result.ok({
-          content: 'Success',
-          finishReason: 'stop' as const,
-        })
-      );
-
       await manager.spawn({
         task: 'Test task',
       });
@@ -515,16 +512,6 @@ describe('SubAgentManager', () => {
     });
 
     it('should use ModelSelector for model selection', async () => {
-      mockContextManager.createSession.mockResolvedValue(
-        Result.ok('session-123')
-      );
-      mockClient.sendMessage.mockResolvedValue(
-        Result.ok({
-          content: 'Success',
-          finishReason: 'stop' as const,
-        })
-      );
-
       await manager.spawn({
         task: 'Write some code',
       });
@@ -533,16 +520,6 @@ describe('SubAgentManager', () => {
     });
 
     it('should use SmartCompactionSession for context management', async () => {
-      mockContextManager.createSession.mockResolvedValue(
-        Result.ok('session-123')
-      );
-      mockClient.sendMessage.mockResolvedValue(
-        Result.ok({
-          content: 'Success',
-          finishReason: 'stop' as const,
-        })
-      );
-
       await manager.spawn({
         task: 'Test task',
       });

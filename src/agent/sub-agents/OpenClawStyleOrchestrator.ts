@@ -7,23 +7,26 @@
  * Key differences from SubAgentManager:
  * - Simpler API: just spawn({ task: "..." })
  * - Auto-cleanup by default (cleanup='delete')
- * - Returns agentId (result announced back to parent)
- * - Auto-announcement of results to parent session
+ * - Returns agentId immediately (non-blocking)
+ * - Child agents notify parent when complete via sessions_send tool
  * 
  * @example
  * ```typescript
  * const orchestrator = new OpenClawStyleOrchestrator(subAgentManager);
  * 
- * // Simple spawn - auto-cleanup, auto-announce
+ * // Simple spawn - auto-cleanup, non-blocking
  * const agentId = await orchestrator.spawn({
  *   task: 'Analyze this log file for errors'
  * });
  * 
+ * // Check status later
+ * const status = orchestrator.getAgentStatus(agentId);
+ * console.log('Status:', status.status);
+ * 
  * // Keep-alive mode
  * const agentId2 = await orchestrator.spawn({
  *   task: 'Monitor this API endpoint',
- *   cleanup: 'keep',
- *   announceBack: false
+ *   cleanup: 'keep'
  * });
  * ```
  */
@@ -53,12 +56,6 @@ export interface OpenClawSpawnOptions {
   cleanup?: 'delete' | 'keep';
 
   /**
-   * Whether to announce result back to parent session
-   * Default: true
-   */
-  announceBack?: boolean;
-
-  /**
    * Optional model to use (auto-selected if not provided)
    */
   model?: string;
@@ -73,29 +70,34 @@ export interface OpenClawSpawnOptions {
  * OpenClaw-style orchestrator
  * 
  * Wraps SubAgentManager with ergonomic API that matches OpenClaw patterns.
+ * Now supports non-blocking spawn with agent-to-agent communication.
  */
 export class OpenClawStyleOrchestrator {
-  constructor(private readonly subAgentManager: SubAgentManager) {}
+  constructor(
+    private readonly subAgentManager: SubAgentManager,
+    private readonly parentSessionId?: string
+  ) {}
 
   /**
-   * Spawn a sub-agent with OpenClaw-style semantics
+   * Spawn a sub-agent with OpenClaw-style semantics (non-blocking)
    * 
    * Algorithm:
-   * 1. Set defaults (cleanup='delete', announceBack=true)
+   * 1. Set defaults (cleanup='delete')
    * 2. Convert OpenClaw options to SubAgentManager options
-   * 3. Call SubAgentManager.spawn()
-   * 4. If announceBack=true, announce result to parent
-   * 5. Return agentId
+   * 3. Call SubAgentManager.spawn() with parent session ID
+   * 4. Return agentId immediately
+   * 
+   * Note: This is non-blocking. The child agent will notify the parent
+   * when complete via sessions_send tool. Use sessions_status to check progress.
    * 
    * @param options - Spawn options
    * @returns Promise resolving to agentId
    * 
-   * @throws Error if spawn fails
+   * @throws Error if spawn setup fails
    */
   async spawn(options: OpenClawSpawnOptions): Promise<string> {
     // 1. Set defaults
     const cleanup = options.cleanup ?? 'delete';
-    const announceBack = options.announceBack ?? true;
 
     // 2. Convert to SubAgentManager options
     const spawnOptions = {
@@ -106,68 +108,25 @@ export class OpenClawStyleOrchestrator {
       keepAlive: cleanup === 'keep', // Invert: cleanup='delete' → keepAlive=false
     };
 
-    // 3. Call SubAgentManager.spawn()
-    const result: SpawnResult = await this.subAgentManager.spawn(spawnOptions);
+    // 3. Call SubAgentManager.spawn() (non-blocking)
+    const result: SpawnResult = await this.subAgentManager.spawn(
+      spawnOptions,
+      this.parentSessionId
+    );
 
-    // 4. Announce result if enabled
-    if (announceBack) {
-      await this.announceResult(result.agentId, result);
-    }
-
-    // 5. Return agentId
+    // 4. Return agentId immediately
+    console.log(`🚀 Sub-agent ${result.agentId} spawned (non-blocking)`);
     return result.agentId;
   }
 
   /**
-   * Announce sub-agent result back to parent session
+   * Get status of a spawned agent
    * 
-   * For Phase 2, this is a placeholder that logs to console.
-   * In future phases, this will inject the announcement into the
-   * parent session's message history.
-   * 
-   * @param agentId - Agent ID that completed
-   * @param result - Spawn result with response data
-   * 
-   * @private
+   * @param agentId - Agent ID to check
+   * @returns Agent status or undefined if not found
    */
-  private async announceResult(
-    agentId: string,
-    result: SpawnResult
-  ): Promise<void> {
-    // TODO: Integrate with OpenClaw session context
-    // For now, just log the announcement
-    const summary = this.formatResultSummary(result);
-    const status = result.success ? '✅' : '❌';
-    const announcement = `${status} Sub-agent ${agentId} completed: ${summary}`;
-
-    console.log(announcement);
-
-    // TODO: In Phase 3+, inject into parent session:
-    // await parentSession.addMessage({
-    //   role: 'system',
-    //   content: announcement
-    // });
-  }
-
-  /**
-   * Format result summary for announcement
-   * 
-   * Truncates long responses to keep announcements concise.
-   * 
-   * @param result - Spawn result
-   * @returns Formatted summary (max 100 chars)
-   * 
-   * @private
-   */
-  private formatResultSummary(result: SpawnResult): string {
-    const content = result.response || '(no response)';
-
-    // Truncate to 100 chars
-    if (content.length > 100) {
-      return content.substring(0, 100) + '...';
-    }
-
-    return content;
+  getAgentStatus(agentId: string) {
+    return this.subAgentManager.getAgentStatus(agentId);
   }
 
   /**

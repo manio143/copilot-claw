@@ -35,9 +35,20 @@ describe('Parallel Sub-agent Execution', () => {
       
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-1',
+
+        sessionId: 'session-1',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Task completed',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       // Act
@@ -60,9 +71,20 @@ describe('Parallel Sub-agent Execution', () => {
       
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-1',
+
+        sessionId: 'session-1',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Task completed',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       // Act
@@ -269,9 +291,20 @@ describe('Parallel Sub-agent Execution', () => {
         
         return {
           agentId: `test-agent-${spawnCount}`,
+
+          sessionId: `session-${spawnCount}`,
+
+          status: 'running',
+
+          model: 'gpt-4',
+
+          task: 'test task',
+
           response: 'Completed',
+
           success: true,
-          durationMs: 100,
+
+          durationMs: 100
         };
       });
 
@@ -335,9 +368,20 @@ describe('Parallel Sub-agent Execution', () => {
       
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-1',
+
+        sessionId: 'session-1',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Completed',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       // Act - verify tracing doesn't throw
@@ -457,9 +501,20 @@ describe('Parallel Sub-agent Execution', () => {
       
       const spawnSpy = jest.spyOn(subAgentManager, 'spawn').mockResolvedValue({
         agentId: 'test-agent-1',
+
+        sessionId: 'session-1',
+
+        status: 'running',
+
+        model: 'gpt-4',
+
+        task: 'test task',
+
         response: 'Completed',
+
         success: true,
-        durationMs: 100,
+
+        durationMs: 100
       });
 
       // Act
