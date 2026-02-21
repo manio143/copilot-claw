@@ -1,0 +1,19 @@
+{
+  "agent": {
+    "modelSelection": {
+      "enabled": true,
+      "defaultModel": "gpt-5",
+      "taskMappings": {
+        "coding": ["gpt-codex-5.3", "gpt-5"],
+        "research": ["claude-sonnet-4.5", "gpt-5"],
+        "data-processing": ["gpt-5", "gpt-4.1"],
+        "general": ["gpt-5"]
+      },
+      "complexityMultipliers": {
+        "simple": 0.8,
+        "medium": 1.0,
+        "complex": 1.2
+      }
+    }
+  }
+}

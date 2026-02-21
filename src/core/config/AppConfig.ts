@@ -46,6 +46,47 @@ export const ModelConfigSchema = z.object({
 export type ModelConfig = z.infer<typeof ModelConfigSchema>;
 
 /**
+ * Model selection configuration
+ * Used by the model selection system to choose appropriate models for tasks
+ */
+export const ModelSelectionConfigSchema = z.object({
+  /**
+   * Whether model selection is enabled
+   */
+  enabled: z.boolean().default(true),
+
+  /**
+   * Default model to use when no specific match is found
+   */
+  defaultModel: z.string().default('gpt-5'),
+
+  /**
+   * Task-specific model mappings (priority order)
+   */
+  taskMappings: z.record(z.array(z.string())).default({
+    coding: ['gpt-codex-5.3', 'gpt-5'],
+    research: ['claude-sonnet-4.5', 'gpt-5'],
+    'data-processing': ['gpt-5', 'gpt-4.1'],
+    general: ['gpt-5'],
+  }),
+
+  /**
+   * Complexity-based score multipliers
+   */
+  complexityMultipliers: z.object({
+    simple: z.coerce.number().default(0.8),
+    medium: z.coerce.number().default(1.0),
+    complex: z.coerce.number().default(1.2),
+  }).default({
+    simple: 0.8,
+    medium: 1.0,
+    complex: 1.2,
+  }),
+});
+
+export type ModelSelectionConfig = z.infer<typeof ModelSelectionConfigSchema>;
+
+/**
  * Agent configuration
  */
 export const AgentConfigSchema = z.object({
@@ -53,6 +94,11 @@ export const AgentConfigSchema = z.object({
    * Model settings for the agent
    */
   model: ModelConfigSchema.default({}),
+
+  /**
+   * Model selection settings
+   */
+  modelSelection: ModelSelectionConfigSchema.optional(),
 
   /**
    * Optional path to custom system prompt file
