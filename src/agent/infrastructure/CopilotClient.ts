@@ -589,10 +589,35 @@ export class CopilotClient implements ICopilotClient {
               args,
             });
 
+            // Publish tool start event for progress tracking
+            this.eventBus?.publish({
+              type: 'tool.execution_start',
+              payload: {
+                sessionId: invocation.sessionId,
+                toolName: tool.name,
+                toolCallId: invocation.toolCallId,
+                args,
+              },
+              timestamp: new Date(),
+            } as any).catch(() => {});
+
             // Execute via tool's execute method
             const result = await tool.execute(args);
 
             const duration = Date.now() - startTime;
+
+            // Publish tool complete event for progress tracking
+            this.eventBus?.publish({
+              type: 'tool.execution_complete',
+              payload: {
+                sessionId: invocation.sessionId,
+                toolName: tool.name,
+                toolCallId: invocation.toolCallId,
+                duration,
+                success: result.isSuccess(),
+              },
+              timestamp: new Date(),
+            } as any).catch(() => {});
 
             if (result.isFailure()) {
               const error = result.getError();

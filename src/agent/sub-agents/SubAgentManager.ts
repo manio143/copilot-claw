@@ -139,6 +139,22 @@ export class SubAgentManager {
       // Update communication layer
       this.agentStateManager?.setStatus(agentId, 'completed', 'Task completed');
 
+      // Auto-notify parent session (infrastructure-level, not LLM-dependent)
+      if (agentInfo.parentSessionId && this.messageBroker) {
+        const summary = agentInfo.response
+          ? `Sub-agent "${agentId}" completed: ${agentInfo.response}`
+          : `Sub-agent "${agentId}" completed (no response captured)`;
+        await this.messageBroker.send({
+          id: `completion-${agentId}-${Date.now()}`,
+          from: agentId,
+          to: agentInfo.parentSessionId,
+          type: 'completion',
+          content: summary,
+          priority: 'high',
+          timestamp: Date.now(),
+        });
+      }
+
       // Notify any waiters
       const waiters = this.completionWaiters.get(agentId);
       if (waiters) {
@@ -180,6 +196,19 @@ export class SubAgentManager {
       this.agentStateManager?.setStatus(agentId, 'error', error);
       this.agentStateManager?.recordError(agentId, error);
 
+      // Auto-notify parent session of failure
+      if (agentInfo.parentSessionId && this.messageBroker) {
+        await this.messageBroker.send({
+          id: `failure-${agentId}-${Date.now()}`,
+          from: agentId,
+          to: agentInfo.parentSessionId,
+          type: 'completion',
+          content: `Sub-agent "${agentId}" failed: ${error}`,
+          priority: 'high',
+          timestamp: Date.now(),
+        });
+      }
+
       // Notify any waiters
       const waiters = this.completionWaiters.get(agentId);
       if (waiters) {
@@ -188,6 +217,34 @@ export class SubAgentManager {
       }
 
       console.error(`❌ Sub-agent ${agentId} failed: ${error}`);
+    });
+
+    // Listen for tool execution events to track sub-agent progress
+    this.eventBus.subscribe('tool.execution_start', async (event: any) => {
+      const sessionId = event.payload?.sessionId;
+      if (!sessionId) return;
+
+      const agentEntry = Array.from(this.activeAgents.entries()).find(
+        ([_, info]) => info.sessionId === sessionId && info.status === 'running'
+      );
+      if (!agentEntry) return;
+
+      const [agentId] = agentEntry;
+      const toolName = event.payload?.toolName || 'unknown';
+      this.agentStateManager?.setStatus(agentId, 'thinking', `Using tool: ${toolName}`, toolName);
+    });
+
+    this.eventBus.subscribe('tool.execution_complete', async (event: any) => {
+      const sessionId = event.payload?.sessionId;
+      if (!sessionId) return;
+
+      const agentEntry = Array.from(this.activeAgents.entries()).find(
+        ([_, info]) => info.sessionId === sessionId && info.status === 'running'
+      );
+      if (!agentEntry) return;
+
+      const [agentId] = agentEntry;
+      this.agentStateManager?.setStatus(agentId, 'thinking', 'Processing...');
     });
   }
 
@@ -347,39 +404,18 @@ export class SubAgentManager {
     // Get base system prompt with tool definitions from SystemPromptBuilder
     let prompt = await this.systemPromptBuilder.buildSystemPrompt();
     
-    // Append completion protocol if there's a parent session
+    // Append sub-agent context if there's a parent session
     if (parentSessionId) {
       prompt += '\n\n---\n\n';
       prompt += '# Sub-Agent Context\n\n';
-      prompt += `You are a **subagent** spawned by the main agent for a specific task.\n\n`;
-      prompt += `Your parent agent has session ID: ${parentSessionId}.\n\n`;
-      prompt += '## ⚠️ CRITICAL: Task Completion Protocol\n\n';
-      prompt += 'When you have completed this specific task:\n';
-      prompt += '1. **Determine if the task is complete:**\n';
-      prompt += '   - Have you gathered all necessary information?\n';
-      prompt += '   - Have you answered the question or fulfilled the request?\n';
-      prompt += '   - Are you about to repeat a tool call you already made?\n';
-      prompt += '   - If YES to all above → you are DONE\n';
+      prompt += 'You are a **sub-agent** spawned for a specific task.\n\n';
+      prompt += '## Instructions\n\n';
+      prompt += '1. **Focus on your task** — use the tools available to gather information and complete the work.\n';
+      prompt += '2. **Be thorough but efficient** — read what you need, avoid redundant tool calls.\n';
+      prompt += '3. **Summarize your findings clearly** in your final response.\n';
+      prompt += '4. **Stop when done** — your final text response IS your result. The system automatically delivers it to the parent.\n';
       prompt += '\n';
-      prompt += '2. **Prepare your summary:**\n';
-      prompt += '   - Write a clear, complete summary of your findings\n';
-      prompt += '   - Include all relevant details from your tool calls\n';
-      prompt += '\n';
-      prompt += '3. **Notify your parent ONCE:**\n';
-      prompt += `   - Call sessions_send(sessionId="${parentSessionId}", message="Task complete: [your summary]")\n`;
-      prompt += '   - Use this EXACT format: "Task complete: [summary text]"\n';
-      prompt += '\n';
-      prompt += '4. **STOP immediately:**\n';
-      prompt += '   - After sending that ONE notification, do NOT call any more tools\n';
-      prompt += '   - Do NOT call sessions_status, sessions_list, or sessions_send again\n';
-      prompt += '   - Do NOT read more files or gather more information\n';
-      prompt += '   - Your turn is over\n';
-      prompt += '\n';
-      prompt += '⚠️ **Anti-patterns to avoid:**\n';
-      prompt += '- Calling sessions_send multiple times\n';
-      prompt += '- Continuing to call tools after your task is complete\n';
-      prompt += '- Polling for status updates\n';
-      prompt += '- Reading "just one more file" after you have the answer\n';
+      prompt += 'You do NOT need to call sessions_send — completion notification is handled automatically by the infrastructure.\n';
     }
     
     return prompt;

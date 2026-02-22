@@ -247,7 +247,7 @@ describe('SubAgentManager', () => {
       );
     });
 
-    it('should build system prompt with parent context', async () => {
+    it('should build system prompt with sub-agent context when parent provided', async () => {
       const parentSessionId = 'parent-session-123';
       await manager.spawn({
         task: 'Test task',
@@ -255,7 +255,7 @@ describe('SubAgentManager', () => {
 
       expect(mockContextManager.createSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          systemPrompt: expect.stringContaining(parentSessionId),
+          systemPrompt: expect.stringContaining('Sub-Agent Context'),
         })
       );
     });

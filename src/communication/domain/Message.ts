@@ -5,7 +5,7 @@
  */
 
 export type MessagePriority = 'low' | 'normal' | 'high' | 'urgent';
-export type MessageType = 'request' | 'response' | 'notification' | 'progress';
+export type MessageType = 'request' | 'response' | 'notification' | 'progress' | 'completion';
 
 export interface Message {
   /** Unique message ID */
