@@ -57,3 +57,7 @@ export { SearchMemoryTool } from './tools/SearchMemoryTool.js';
 export { ExtractionPrompt, type MemoryItem } from './compaction/ExtractionPrompt.js';
 export { MemoryWriter } from './compaction/MemoryWriter.js';
 export { MemoryExtractor, type IExtractionLLM, type ExtractionConfig } from './compaction/MemoryExtractor.js';
+
+// Configuration (PBI-3.9)
+export type { MemoryConfig } from './config/MemoryConfig.js';
+export { DEFAULT_MEMORY_CONFIG, resolveMemoryConfig, validateMemoryConfig } from './config/MemoryConfig.js';
