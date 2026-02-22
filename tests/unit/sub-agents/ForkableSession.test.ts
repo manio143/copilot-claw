@@ -75,6 +75,10 @@ describe('ForkableSession', () => {
   let mockTracer: MockTracer;
 
   const mockSpawnResult: SpawnResult = {
+    sessionId: 'session-123',
+    status: 'completed',
+    model: 'gpt-4',
+    task: 'test task',
     agentId: 'fork-123',
     response: 'Fork completed successfully',
     success: true,
@@ -126,7 +130,7 @@ describe('ForkableSession', () => {
 
       expect(result).toMatchObject({
         forkId: expect.any(String),
-        response: expect.any(String),
+        response: undefined, // Non-blocking mode
         contextUsed: expect.any(Number),
         success: true,
         durationMs: expect.any(Number),
@@ -418,15 +422,12 @@ describe('ForkableSession', () => {
         autoIntegrate: true,
       };
 
-      await forkable.fork(options);
+      const result = await forkable.fork(options);
 
-      // Check that integration was logged
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining('📥 Integrating fork result into session parent-integrate')
-      );
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining('Result:')
-      );
+      // Non-blocking mode: auto-integrate is deferred (Phase 3+)
+      // Fork should still succeed with response undefined
+      expect(result.success).toBe(true);
+      expect(result.response).toBeUndefined();
     });
 
     it('should NOT integrate when autoIntegrate=false', async () => {
@@ -451,36 +452,21 @@ describe('ForkableSession', () => {
         // autoIntegrate not specified, should default to true
       };
 
-      await forkable.fork(options);
+      const result = await forkable.fork(options);
 
-      // Integration should be logged
-      expect(console.log).toHaveBeenCalledWith(
-        expect.stringContaining('📥 Integrating fork result')
-      );
+      // Non-blocking mode: auto-integrate is deferred (Phase 3+)
+      expect(result.success).toBe(true);
     });
 
     it('should format integration message correctly', async () => {
-      const customResponse = {
-        ...mockSpawnResult,
-        response: 'This is a very long response that should be truncated in the log message. '.repeat(10),
-      };
-      mockSubAgentManager.spawn.mockResolvedValue(customResponse);
-
+      // Non-blocking mode: response is undefined, no truncation needed
       const options: ForkOptions = {
         task: 'Long response',
         parentSessionId: 'parent-long',
       };
 
-      await forkable.fork(options);
-
-      // Check that response is truncated in log
-      const logCalls = (console.log as any).mock.calls;
-      const resultLog = logCalls.find((call: any) => 
-        call[0].includes('Result:')
-      );
-
-      expect(resultLog).toBeDefined();
-      expect(resultLog[0]).toContain('...');
+      const result = await forkable.fork(options);
+      expect(result.response).toBeUndefined();
     });
 
     it('should include autoIntegrate attribute in span', async () => {

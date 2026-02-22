@@ -120,6 +120,21 @@ describe('StartCommand', () => {
         };
       }
       
+      if (tokenString.includes('IAgentSessionManager')) {
+        return {
+          initialize: jest.fn<() => Promise<Result<void, Error>>>().mockResolvedValue(Result.ok(undefined)),
+          start: jest.fn<() => Promise<Result<void, Error>>>().mockResolvedValue(Result.ok(undefined)),
+          stop: jest.fn<() => Promise<Result<void, Error>>>().mockResolvedValue(Result.ok(undefined)),
+          sendMessage: jest.fn<() => Promise<Result<any, Error>>>().mockResolvedValue(
+            Result.ok({
+              content: 'Test response',
+              finishReason: 'stop' as const,
+            })
+          ),
+          getHistory: jest.fn<() => Promise<Result<any[], Error>>>().mockResolvedValue(Result.ok([])),
+        };
+      }
+
       return {};
     });
   });

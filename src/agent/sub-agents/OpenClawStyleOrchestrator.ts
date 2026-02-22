@@ -64,6 +64,16 @@ export interface OpenClawSpawnOptions {
    * Timeout in seconds (default: 600)
    */
   timeout?: number;
+
+  /**
+   * Whether to announce results back to the parent session
+   */
+  announceBack?: boolean;
+
+  /**
+   * Optional label for identifying the session
+   */
+  label?: string;
 }
 
 /**

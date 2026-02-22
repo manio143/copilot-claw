@@ -82,6 +82,7 @@ export class CopilotClient implements ICopilotClient {
   private SDKClientClass: any = null;
   private sessions = new Map<string, SessionMetadata>();
   private isStarted = false;
+  private isBlockedInTests = false;
   private sdkLoadPromise: Promise<void> | null = null;
 
   constructor(
@@ -91,16 +92,11 @@ export class CopilotClient implements ICopilotClient {
     private readonly authService?: ICopilotAuthService, // Optional auth service for checking credentials
     sdkClient?: SDKClient // Allow injection for testing
   ) {
-    // SAFETY: Prevent accidental token usage in automated tests
+    // SAFETY: Mark as blocked in test mode (checked at session creation time)
     // Tests MUST use MockCopilotClient instead of real CopilotClient
-    if (process.env.NODE_ENV === 'test' && !sdkClient && !process.env.ALLOW_REAL_SDK) {
-      throw new Error(
-        '❌ BLOCKED: Real CopilotClient cannot be instantiated in tests without ALLOW_REAL_SDK=true.\n' +
-        '   Use MockCopilotClient from tests/helpers/MockCopilotClient.ts instead.\n' +
-        '   This prevents accidental token usage in automated test runs.\n' +
-        '   For manual validation with real SDK, set: ALLOW_REAL_SDK=true'
-      );
-    }
+    // Deferring the check to createSession allows bootstrap to succeed in E2E tests
+    // that don't need the Copilot SDK (e.g., config system tests, plugin tests).
+    this.isBlockedInTests = process.env.NODE_ENV === 'test' && !sdkClient && !process.env.ALLOW_REAL_SDK;
 
     if (sdkClient) {
       // Test mode: use provided mock
@@ -178,6 +174,14 @@ export class CopilotClient implements ICopilotClient {
    * Create a new Copilot session
    */
   async createSession(config: SessionConfig): Promise<Result<string, CopilotError>> {
+    // SAFETY: Block real SDK usage in tests
+    if (this.isBlockedInTests) {
+      return Result.fail({
+        message: '❌ BLOCKED: Real CopilotClient cannot be used in tests without ALLOW_REAL_SDK=true. Use MockCopilotClient instead.',
+        code: 'SDK_BLOCKED_IN_TESTS',
+      } as CopilotError);
+    }
+
     return this.tracer.span('CopilotClient.createSession', async (span) => {
       span.setAttribute('model', config.model);
       span.setAttribute('temperature', config.temperature ?? 0.7);

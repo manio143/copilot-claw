@@ -133,7 +133,8 @@ describe('Sub-Agent Tool Registration Integration', () => {
       expect(spawnSpy).toHaveBeenCalledWith(
         expect.objectContaining({
           task: 'Test task via tool invocation',
-        })
+        }),
+        undefined
       );
 
       spawnSpy.mockRestore();

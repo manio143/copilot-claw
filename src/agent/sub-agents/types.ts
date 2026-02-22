@@ -22,6 +22,11 @@ export interface SpawnOptions {
   agentId?: string;
 
   /**
+   * Optional label for identifying the session
+   */
+  label?: string;
+
+  /**
    * Keep the agent alive after completion (default: false)
    */
   keepAlive?: boolean;
@@ -102,9 +107,9 @@ export interface SpawnResult {
   sessionId: string;
 
   /**
-   * Current status (will be 'running' initially)
+   * Current status
    */
-  status: 'running';
+  status: 'running' | 'completed' | 'failed';
 
   /**
    * Model selected for this agent
@@ -115,4 +120,19 @@ export interface SpawnResult {
    * Task description
    */
   task: string;
+
+  /**
+   * Response from the sub-agent (populated when completed)
+   */
+  response?: string;
+
+  /**
+   * Whether the spawn/execution succeeded
+   */
+  success?: boolean;
+
+  /**
+   * Duration in milliseconds
+   */
+  durationMs?: number;
 }

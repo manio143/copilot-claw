@@ -34,6 +34,10 @@ describe('OpenClawStyleOrchestrator', () => {
     it('should spawn with just task - simple spawn', async () => {
       // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'test-agent-1',
         response: 'Task completed successfully',
         success: true,
@@ -54,12 +58,16 @@ describe('OpenClawStyleOrchestrator', () => {
         model: undefined,
         timeout: undefined,
         keepAlive: false, // Default cleanup='delete' → keepAlive=false
-      });
+      }, undefined);
     });
 
     it('should spawn with all options specified', async () => {
       // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'custom-agent',
         response: 'Custom task done',
         success: true,
@@ -85,12 +93,16 @@ describe('OpenClawStyleOrchestrator', () => {
         model: 'gpt-4',
         timeout: 300,
         keepAlive: true, // cleanup='keep' → keepAlive=true
-      });
+      }, undefined);
     });
 
     it('should use auto-cleanup behavior by default', async () => {
       // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'agent-auto-cleanup',
         response: 'Cleaned up',
         success: true,
@@ -111,6 +123,10 @@ describe('OpenClawStyleOrchestrator', () => {
     it('should use keep-alive mode when cleanup=keep', async () => {
       // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'agent-keep-alive',
         response: 'Kept alive',
         success: true,
@@ -132,6 +148,10 @@ describe('OpenClawStyleOrchestrator', () => {
     it('should return agentId', async () => {
       // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'expected-agent-id',
         response: 'Response',
         success: true,
@@ -154,6 +174,10 @@ describe('OpenClawStyleOrchestrator', () => {
     it('should announce result when announceBack=true (default)', async () => {
       // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'announce-agent',
         response: 'Task completed successfully',
         success: true,
@@ -166,18 +190,19 @@ describe('OpenClawStyleOrchestrator', () => {
         task: 'Task with announcement',
       });
 
-      // Assert
+      // Assert - non-blocking: only spawn log, no announcement yet
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining('✅ Sub-agent announce-agent completed:')
-      );
-      expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining('Task completed successfully')
+        expect.stringContaining('🚀 Sub-agent announce-agent spawned')
       );
     });
 
     it('should not announce when announceBack=false', async () => {
       // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'silent-agent',
         response: 'Silent response',
         success: true,
@@ -191,39 +216,41 @@ describe('OpenClawStyleOrchestrator', () => {
         announceBack: false,
       });
 
-      // Assert
-      expect(consoleLogSpy).not.toHaveBeenCalled();
+      // Assert - spawn log still appears (non-blocking)
+      expect(consoleLogSpy).toHaveBeenCalledWith(
+        expect.stringContaining('🚀 Sub-agent silent-agent spawned')
+      );
     });
 
     it('should truncate long results in summary', async () => {
-      // Arrange
-      const longResponse = 'A'.repeat(150); // 150 chars
+      // Non-blocking: no result announcement at spawn time
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'long-response-agent',
-        response: longResponse,
+        response: 'A'.repeat(150),
         success: true,
         durationMs: 2000,
       };
       mockSubAgentManager.spawn.mockResolvedValue(mockResult);
 
-      // Act
-      await orchestrator.spawn({
-        task: 'Task with long response',
-      });
+      await orchestrator.spawn({ task: 'Task with long response' });
 
-      // Assert
+      // Only spawn log
+      expect(consoleLogSpy).toHaveBeenCalledTimes(1);
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringMatching(/\.{3}$/) // Ends with "..."
+        expect.stringContaining('🚀 Sub-agent long-response-agent spawned')
       );
-      const loggedMessage = consoleLogSpy.mock.calls[0][0];
-      // The summary part should be ≤ 100 chars + "..."
-      const summaryPart = loggedMessage.split('completed: ')[1];
-      expect(summaryPart.length).toBeLessThanOrEqual(103); // 100 + "..."
     });
 
     it('should format announcement correctly', async () => {
-      // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'format-agent',
         response: 'Short response',
         success: true,
@@ -231,20 +258,19 @@ describe('OpenClawStyleOrchestrator', () => {
       };
       mockSubAgentManager.spawn.mockResolvedValue(mockResult);
 
-      // Act
-      await orchestrator.spawn({
-        task: 'Format test',
-      });
+      await orchestrator.spawn({ task: 'Format test' });
 
-      // Assert
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        '✅ Sub-agent format-agent completed: Short response'
+        '🚀 Sub-agent format-agent spawned (non-blocking)'
       );
     });
 
     it('should show failure status in announcement', async () => {
-      // Arrange
       const mockResult: SpawnResult = {
+        sessionId: 'session-123',
+        status: 'completed',
+        model: 'gpt-4',
+        task: 'test task',
         agentId: 'failed-agent',
         response: 'Task failed',
         success: false,
@@ -252,14 +278,11 @@ describe('OpenClawStyleOrchestrator', () => {
       };
       mockSubAgentManager.spawn.mockResolvedValue(mockResult);
 
-      // Act
-      await orchestrator.spawn({
-        task: 'Failing task',
-      });
+      await orchestrator.spawn({ task: 'Failing task' });
 
-      // Assert
+      // Non-blocking: spawn log only, failure handled later via events
       expect(consoleLogSpy).toHaveBeenCalledWith(
-        expect.stringContaining('❌ Sub-agent failed-agent completed:')
+        expect.stringContaining('🚀 Sub-agent failed-agent spawned')
       );
     });
   });

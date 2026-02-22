@@ -1,8 +1,11 @@
 /**
  * Test: CopilotClient Safety Guard
  * 
- * Verifies that real CopilotClient cannot be instantiated in tests
+ * Verifies that real CopilotClient blocks SDK usage in tests
  * without explicit ALLOW_REAL_SDK=true flag, preventing accidental token usage.
+ * 
+ * The guard is deferred: construction succeeds (so bootstrap works in E2E tests),
+ * but createSession() returns a failure Result when blocked.
  */
 
 import { CopilotClient } from '../../../src/agent/infrastructure/CopilotClient.js';
@@ -47,26 +50,26 @@ describe('CopilotClient Safety Guard', () => {
   });
 
   describe('Safety Guard - Prevent Real SDK in Tests', () => {
-    it('should throw error when instantiated without mock SDK in test environment', () => {
+    it('should allow construction but block createSession in test environment', async () => {
       // Verify we're in test environment
       expect(process.env.NODE_ENV).toBe('test');
       expect(process.env.ALLOW_REAL_SDK).toBeUndefined();
 
-      // Attempt to create real CopilotClient (without mock SDK)
-      expect(() => {
-        new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
-      }).toThrow('Real CopilotClient cannot be instantiated in tests');
+      // Construction should succeed (deferred guard)
+      const client = new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
+      expect(client).toBeDefined();
 
-      expect(() => {
-        new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
-      }).toThrow('Use MockCopilotClient');
-
-      expect(() => {
-        new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
-      }).toThrow('ALLOW_REAL_SDK=true');
+      // But createSession should return a failure
+      const result = await client.createSession({
+        model: 'gpt-5',
+        temperature: 0.7,
+        maxTokens: 4096,
+      });
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().message).toContain('BLOCKED');
     });
 
-    it('should allow instantiation with mock SDK (for dependency injection)', () => {
+    it('should allow instantiation and usage with mock SDK (for dependency injection)', () => {
       // This is the correct pattern: inject mock SDK
       const mockSDK = {
         start: jest.fn(),
@@ -76,16 +79,14 @@ describe('CopilotClient Safety Guard', () => {
 
       // Should NOT throw when mock SDK is injected
       expect(() => {
-        new CopilotClient(mockLogger, mockTracer, mockToolRegistry, mockSDK);
+        new CopilotClient(mockLogger, mockTracer, mockToolRegistry, undefined, mockSDK);
       }).not.toThrow();
     });
 
     it('should allow instantiation with ALLOW_REAL_SDK=true (for manual validation)', () => {
-      // Save original value
       const originalValue = process.env.ALLOW_REAL_SDK;
 
       try {
-        // Set flag
         process.env.ALLOW_REAL_SDK = 'true';
 
         // Should NOT throw when flag is set
@@ -93,7 +94,6 @@ describe('CopilotClient Safety Guard', () => {
           new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
         }).not.toThrow();
       } finally {
-        // Restore original value
         if (originalValue === undefined) {
           delete process.env.ALLOW_REAL_SDK;
         } else {
@@ -101,36 +101,19 @@ describe('CopilotClient Safety Guard', () => {
         }
       }
     });
-
-    it('should provide helpful error message explaining the safety mechanism', () => {
-      try {
-        new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
-        fail('Should have thrown error');
-      } catch (error: any) {
-        // Error message should be helpful
-        expect(error.message).toContain('BLOCKED');
-        expect(error.message).toContain('MockCopilotClient');
-        expect(error.message).toContain('prevents accidental token usage');
-        expect(error.message).toContain('tests/helpers/MockCopilotClient.ts');
-      }
-    });
   });
 
   describe('Production Environment', () => {
     it('should allow real SDK instantiation outside test environment', () => {
-      // Save original NODE_ENV
       const originalEnv = process.env.NODE_ENV;
 
       try {
-        // Simulate production environment
         process.env.NODE_ENV = 'production';
 
-        // Should NOT throw in production
         expect(() => {
           new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
         }).not.toThrow();
       } finally {
-        // Restore test environment
         process.env.NODE_ENV = originalEnv;
       }
     });

@@ -98,7 +98,7 @@ describe('CopilotClient', () => {
     mockTracer = new MockTracer();
     mockToolRegistry = new MockToolRegistry();
     mockSDK = new MockSDKClient();
-    client = new CopilotClient(mockLogger, mockTracer, mockToolRegistry, mockSDK as any);
+    client = new CopilotClient(mockLogger, mockTracer, mockToolRegistry, undefined, mockSDK as any);
   });
 
   afterEach(() => {
@@ -295,9 +295,11 @@ describe('CopilotClient', () => {
       expect(result.isSuccess()).toBe(true);
       expect(result.getValue().content).toBe('Hello!');
       expect(result.getValue().finishReason).toBe('stop');
-      expect(mockSession.sendAndWait).toHaveBeenCalledWith({
-        prompt: 'Say hello',
-      });
+      expect(mockSession.sendAndWait).toHaveBeenCalledWith(
+        expect.objectContaining({
+          prompt: 'Say hello',
+        })
+      );
     });
 
     it('should return tool calls if present', async () => {
@@ -594,7 +596,7 @@ describe('CopilotClient', () => {
       });
 
       // Verify logging
-      expect(mockLogger.debug).toHaveBeenCalledWith(
+      expect(mockLogger.info).toHaveBeenCalledWith(
         'Executing tool',
         expect.objectContaining({
           toolName: 'test_action',

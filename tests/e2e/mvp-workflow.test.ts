@@ -28,11 +28,10 @@ import {
   E2ETestContext,
   TestWeatherTool,
   TestCalculatorTool,
-  MockResponseBuilder,
 } from './setup.js';
 import { Container, Tokens } from '../../src/composition/Container.js';
 import { IToolRegistry } from '../../src/tools/index.js'; // Use public API
-import { IAgentSession, SessionId, ICopilotClient } from '../../src/agent/index.js'; // Use public API
+import { IAgentSessionManager, SessionId, ICopilotClient } from '../../src/agent/index.js'; // Use public API
 import { IEventBus } from '../../src/core/interfaces/IEventBus.js';
 
 describe('MVP Workflow E2E', () => {
@@ -87,7 +86,7 @@ describe('MVP Workflow E2E', () => {
     // 3. Create agent session
     // ========================================
     const sessionId = SessionId.create();
-    const agentSession = Container.resolve<IAgentSession>(Tokens.IAgentSession);
+    const agentSession = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);
     expect(agentSession).toBeDefined();
 
     // ========================================
@@ -351,7 +350,7 @@ describe('MVP Workflow E2E', () => {
     expect(registry).toBeDefined();
 
     // Agent slice
-    const agentSession = Container.resolve<IAgentSession>(Tokens.IAgentSession);
+    const agentSession = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);
     expect(agentSession).toBeDefined();
 
     // Event bus (core)
