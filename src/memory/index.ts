@@ -44,3 +44,8 @@ export { FileWatcher, type FileWatcherOptions } from './indexing/FileWatcher.js'
 export type { ConversationMessage, MessageRole, BufferConfig } from './conversation/ConversationMessage.js';
 export { ConversationBuffer } from './conversation/ConversationBuffer.js';
 export { ConversationIndexer, type ConversationIndexerOptions } from './conversation/ConversationIndexer.js';
+
+// Search (PBI-3.5)
+export type { SearchOptions, SearchResult, SearchResponse, SearchSource } from './search/SearchOptions.js';
+export { RelevanceScorer, type ScoringWeights } from './search/RelevanceScorer.js';
+export { MemorySearch } from './search/MemorySearch.js';
