@@ -1,0 +1,10 @@
+I want to test session forking. Here's some context for you to remember:
+
+- Project name: "Aurora"
+- Language: Rust
+- Current milestone: v0.3.0
+- Key decision: We chose tokio over async-std
+
+Now fork this session with contextMode "summary" and task: "List the project details I just told you about Aurora. Include the language, milestone, and async runtime decision."
+
+After the fork completes, tell me what the sub-agent reported back.

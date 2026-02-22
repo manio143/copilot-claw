@@ -1,0 +1,12 @@
+Before we test forking, let me give you some context to remember:
+
+The database schema has 3 tables:
+- users (id, name, email, created_at)
+- posts (id, user_id, title, body, published_at)
+- comments (id, post_id, user_id, content, created_at)
+
+There's a known bug: the posts table is missing a CASCADE delete on user_id.
+
+Now fork this session with contextMode "exact" and task: "Based on our conversation, what is the known bug in the database schema? Suggest the SQL ALTER statement to fix it."
+
+After the fork completes, share the sub-agent's response.

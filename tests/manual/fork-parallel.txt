@@ -1,0 +1,14 @@
+Context for this session:
+- We're building a REST API for a bookstore
+- Stack: Node.js + Express + PostgreSQL
+- We have endpoints: GET /books, POST /books, GET /books/:id
+- Missing: PUT /books/:id, DELETE /books/:id
+- Auth: JWT tokens, middleware already written
+
+I need two sub-agents working in parallel:
+
+1. Fork with contextMode "exact" and task: "Write the Express route handler for PUT /books/:id that updates a book. Use the same patterns from our existing endpoints."
+
+2. Fork with contextMode "summary" and task: "Write a brief API documentation section for the bookstore API, covering all 5 endpoints (including the missing PUT and DELETE)."
+
+Spawn both, then share their results when they complete.
