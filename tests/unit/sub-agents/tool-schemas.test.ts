@@ -135,10 +135,11 @@ describe('SubAgentToolSchemas', () => {
       expect(schema.description.length).toBeGreaterThan(20);
     });
 
-    it('should require task parameter', () => {
+    it('should require task and contextMode parameters', () => {
       expect(schema.parameters.required).toBeDefined();
       expect(schema.parameters.required).toContain('task');
-      expect(schema.parameters.required).toHaveLength(1);
+      expect(schema.parameters.required).toContain('contextMode');
+      expect(schema.parameters.required).toHaveLength(2);
     });
 
     it('should define task parameter', () => {
@@ -148,29 +149,19 @@ describe('SubAgentToolSchemas', () => {
       expect(taskParam.description).toBeDefined();
     });
 
-    it('should define contextStrategy with enum and default', () => {
-      const strategyParam = schema.parameters.properties.contextStrategy;
-      expect(strategyParam).toBeDefined();
-      expect(strategyParam.type).toBe('string');
-      expect(strategyParam.enum).toEqual(['full', 'recent', 'summary']);
-      expect(strategyParam.default).toBe('recent');
-      expect(strategyParam.description).toBeDefined();
-    });
-
-    it('should define recentMessages with default', () => {
-      const recentParam = schema.parameters.properties.recentMessages;
-      expect(recentParam).toBeDefined();
-      expect(recentParam.type).toBe('number');
-      expect(recentParam.default).toBe(10);
-      expect(recentParam.description).toBeDefined();
+    it('should define contextMode with enum', () => {
+      const modeParam = schema.parameters.properties.contextMode;
+      expect(modeParam).toBeDefined();
+      expect(modeParam.type).toBe('string');
+      expect(modeParam.enum).toEqual(['exact', 'summary']);
+      expect(modeParam.description).toBeDefined();
     });
 
     it('should have all expected properties', () => {
       const properties = Object.keys(schema.parameters.properties);
       expect(properties).toContain('task');
-      expect(properties).toContain('contextStrategy');
-      expect(properties).toContain('recentMessages');
-      expect(properties).toHaveLength(3);
+      expect(properties).toContain('contextMode');
+      expect(properties).toHaveLength(2);
     });
   });
 
@@ -328,12 +319,11 @@ describe('SubAgentToolSchemas', () => {
       expect(cleanupParam.description).toContain('delete');
       expect(cleanupParam.description).toContain('keep');
 
-      // contextStrategy enum
-      const strategyParam =
-        SessionsForkToolSchema.parameters.properties.contextStrategy;
-      expect(strategyParam.description).toContain('full');
-      expect(strategyParam.description).toContain('recent');
-      expect(strategyParam.description).toContain('summary');
+      // contextMode enum
+      const modeParam =
+        SessionsForkToolSchema.parameters.properties.contextMode;
+      expect(modeParam.description).toContain('exact');
+      expect(modeParam.description).toContain('summary');
     });
 
     it('should document default values', () => {
@@ -342,10 +332,6 @@ describe('SubAgentToolSchemas', () => {
 
       const timeoutParam = SessionsSpawnToolSchema.parameters.properties.timeout;
       expect(timeoutParam.description.toLowerCase()).toContain('default');
-
-      const strategyParam =
-        SessionsForkToolSchema.parameters.properties.contextStrategy;
-      expect(strategyParam.description.toLowerCase()).toContain('default');
     });
   });
 });

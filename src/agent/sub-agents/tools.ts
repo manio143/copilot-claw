@@ -93,29 +93,44 @@ class SessionsForkTool implements ITool {
     try {
       const params = parameters as {
         task: string;
-        contextStrategy?: 'full' | 'recent' | 'summary';
-        recentMessages?: number;
+        contextMode?: 'exact' | 'summary';
       };
 
-      // Map tool parameters to ForkOptions
-      // contextStrategy -> contextDepth
-      // recentMessages -> recentCount
-      // Note: parentSessionId defaults to 'main' for now (Phase 3+ will track current session)
+      if (!params.contextMode) {
+        return Result.ok(
+          ToolResult.success({
+            error: 'contextMode parameter is required',
+            message:
+              'You must specify contextMode: "exact" (identical context copy, hits LLM KV cache — fast and cheap) or "summary" (compacted approximation, smaller but no cache hit). Choose based on whether the subtask needs full fidelity or just key points.',
+          })
+        );
+      }
+
+      if (params.contextMode === 'exact') {
+        return Result.ok(
+          ToolResult.success({
+            error: 'not_implemented',
+            message:
+              'contextMode "exact" is not yet implemented. Exact context cloning requires SDK-level session duplication which is not currently supported by the Copilot SDK. Use contextMode "summary" for now, or use sessions_spawn if full context is not needed.',
+          })
+        );
+      }
+
+      // summary mode
       const result = await this.forkable.fork({
         task: params.task,
-        parentSessionId: 'main', // TODO: Track current session in Phase 3+
-        contextDepth: params.contextStrategy || 'recent',
-        recentCount: params.recentMessages || 10,
+        parentSessionId: 'main',
+        contextDepth: 'summary',
       });
 
       return Result.ok(
         ToolResult.success({
           forkId: result.forkId,
           task: params.task,
-          contextDepth: params.contextStrategy || 'recent',
+          contextMode: 'summary',
           contextUsed: result.contextUsed,
           success: result.success,
-          message: `Session forked successfully as '${result.forkId}' with ${result.contextUsed} context messages`,
+          message: `Session forked with summarized context as '${result.forkId}'`,
         })
       );
     } catch (error) {

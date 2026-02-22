@@ -134,7 +134,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
         expect.objectContaining({
           task: 'Test task via tool invocation',
         }),
-        undefined
+        'main'
       );
 
       spawnSpy.mockRestore();
@@ -201,18 +201,8 @@ describe('Sub-Agent Tool Registration Integration', () => {
   });
 
   describe('Tool Invocation - sessions_fork', () => {
-    it('should fork session via sessions_fork tool', async () => {
+    it('should return not_implemented for exact contextMode', async () => {
       const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
-      const forkableSession = Container.resolve(Tokens.ForkableSession) as any;
-
-      // Mock the fork method
-      const forkSpy = jest.spyOn(forkableSession, 'fork').mockResolvedValue({
-        forkId: 'fork-123',
-        response: 'Fork completed',
-        contextUsed: 5,
-        success: true,
-        durationMs: 150,
-      });
 
       const forkResult = await toolRegistry.get('sessions_fork');
       const forkTool = forkResult.getValue();
@@ -220,54 +210,54 @@ describe('Sub-Agent Tool Registration Integration', () => {
 
       const executeResult = await forkTool!.execute({
         task: 'Analyze the context',
-        contextStrategy: 'recent',
-        recentMessages: 5,
+        contextMode: 'exact',
       });
 
       expect(executeResult.isSuccess()).toBe(true);
-
-      const toolResult = executeResult.getValue();
-      expect(toolResult.isSuccess()).toBe(true);
-
-      const data = toolResult.getData() as any;
-      expect(data.forkId).toBe('fork-123');
-      expect(data.contextUsed).toBe(5);
-      expect(data.contextDepth).toBe('recent');
-
-      forkSpy.mockRestore();
+      const data = executeResult.getValue().getData() as any;
+      expect(data.error).toBe('not_implemented');
     });
 
-    it('should support different context strategies', async () => {
+    it('should require contextMode parameter', async () => {
+      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
+
+      const forkResult = await toolRegistry.get('sessions_fork');
+      const forkTool = forkResult.getValue();
+
+      const executeResult = await forkTool!.execute({
+        task: 'Analyze the context',
+      });
+
+      expect(executeResult.isSuccess()).toBe(true);
+      const data = executeResult.getValue().getData() as any;
+      expect(data.error).toBe('contextMode parameter is required');
+    });
+
+    it('should fork with summary contextMode', async () => {
       const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
       const forkableSession = Container.resolve(Tokens.ForkableSession) as any;
 
-      const strategies: ('full' | 'recent' | 'summary')[] = [
-        'full',
-        'recent',
-        'summary',
-      ];
+      const forkSpy = jest.spyOn(forkableSession, 'fork').mockResolvedValue({
+        forkId: 'fork-123',
+        contextUsed: 5,
+        success: true,
+        durationMs: 150,
+      });
 
-      for (const strategy of strategies) {
-        const forkSpy = jest.spyOn(forkableSession, 'fork').mockResolvedValue({
-          forkId: `fork-${strategy}`,
-          response: 'Fork completed',
-          contextUsed: 10,
-          success: true,
-          durationMs: 150,
-        });
+      const forkResult = await toolRegistry.get('sessions_fork');
+      const forkTool = forkResult.getValue();
 
-        const forkResult = await toolRegistry.get('sessions_fork');
-        const forkTool = forkResult.getValue();
+      const executeResult = await forkTool!.execute({
+        task: 'Analyze the context',
+        contextMode: 'summary',
+      });
 
-        const executeResult = await forkTool!.execute({
-          task: `Test ${strategy} context`,
-          contextStrategy: strategy,
-        });
+      expect(executeResult.isSuccess()).toBe(true);
+      const data = executeResult.getValue().getData() as any;
+      expect(data.forkId).toBe('fork-123');
+      expect(data.contextMode).toBe('summary');
 
-        expect(executeResult.isSuccess()).toBe(true);
-
-        forkSpy.mockRestore();
-      }
+      forkSpy.mockRestore();
     });
   });
 

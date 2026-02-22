@@ -64,30 +64,23 @@ export const SessionsSpawnToolSchema = {
 export const SessionsForkToolSchema = {
   name: 'sessions_fork',
   description:
-    'Fork the current session with context to handle a related subtask. The forked session inherits conversation history based on the strategy. Use this when a subtask needs context from the current conversation, such as refactoring code that was just discussed.',
+    'Fork the current session to handle a related subtask. The forked session can either get an exact copy of conversation context (hits LLM KV cache — fast and cheap) or a compacted summary (smaller but misses cache). You MUST specify contextMode.',
   parameters: {
     type: 'object' as const,
     properties: {
       task: {
         type: 'string' as const,
         description:
-          'Task description for the forked session. This should be related to the current conversation context. Example: "Refactor the code we just discussed to use async/await instead of callbacks."',
+          'Task description for the forked session. This should be related to the current conversation context.',
       },
-      contextStrategy: {
+      contextMode: {
         type: 'string' as const,
-        enum: ['full', 'recent', 'summary'],
+        enum: ['exact', 'summary'],
         description:
-          'How much context to include from parent session. "full" = entire conversation history, "recent" = last N messages (configurable), "summary" = AI-generated summary of key points. Default is "recent".',
-        default: 'recent',
-      },
-      recentMessages: {
-        type: 'number' as const,
-        description:
-          'Number of recent messages to include when contextStrategy is "recent". Default is 10. Increase if more context is needed, decrease to save tokens.',
-        default: 10,
+          'Required. "exact" = identical copy of conversation history (hits LLM provider KV cache — fast prefix matching, cheaper). "summary" = compacted approximation of context (smaller token count but no cache hit, requires full computation).',
       },
     },
-    required: ['task'],
+    required: ['task', 'contextMode'],
   },
 };
 
