@@ -39,3 +39,8 @@ export { ImportanceScorer, type ImportanceResult } from './indexing/ImportanceSc
 export { MemoryIndexer, type IndexingResult, type IndexingOptions } from './indexing/MemoryIndexer.js';
 export { IndexManager, type IndexStats } from './indexing/IndexManager.js';
 export { FileWatcher, type FileWatcherOptions } from './indexing/FileWatcher.js';
+
+// Conversation indexing (PBI-3.4)
+export type { ConversationMessage, MessageRole, BufferConfig } from './conversation/ConversationMessage.js';
+export { ConversationBuffer } from './conversation/ConversationBuffer.js';
+export { ConversationIndexer, type ConversationIndexerOptions } from './conversation/ConversationIndexer.js';
