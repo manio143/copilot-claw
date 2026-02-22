@@ -323,15 +323,30 @@ export class SubAgentManager {
         }
         span.setAttribute('model', model);
 
-        // 4. Create session via SmartCompactionSession
+        // 4. Create session via SmartCompactionSession (or clone existing)
         // 5. Build system prompt with parent context
         const systemPrompt = await this.buildSubAgentSystemPrompt(parentSessionId);
         
-        const sessionResult = await this.contextManager.createSession({
-          model,
-          infiniteSessions: true,
-          systemPrompt,
-        });
+        let sessionResult;
+        if (options.cloneFromSessionId) {
+          // Exact fork: clone the source session's state directory and resume
+          // This preserves byte-identical conversation history for KV cache hits
+          span.setAttribute('cloneFromSessionId', options.cloneFromSessionId);
+          sessionResult = await this.contextManager.cloneSession(
+            options.cloneFromSessionId,
+            {
+              model,
+              infiniteSessions: true,
+              systemPrompt,
+            }
+          );
+        } else {
+          sessionResult = await this.contextManager.createSession({
+            model,
+            infiniteSessions: true,
+            systemPrompt,
+          });
+        }
 
         if (sessionResult.isFailure()) {
           const error = sessionResult.getError();

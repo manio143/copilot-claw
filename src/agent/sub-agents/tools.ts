@@ -87,7 +87,10 @@ class SessionsForkTool implements ITool {
   readonly schema = SessionsForkToolSchema.parameters;
   readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
-  constructor(private readonly forkable: ForkableSession) {}
+  constructor(
+    private readonly forkable: ForkableSession,
+    private readonly getParentSessionId?: () => string | null
+  ) {}
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
     try {
@@ -107,11 +110,31 @@ class SessionsForkTool implements ITool {
       }
 
       if (params.contextMode === 'exact') {
+        const sourceSessionId = this.getParentSessionId?.();
+        if (!sourceSessionId) {
+          return Result.ok(
+            ToolResult.success({
+              error: 'no_active_session',
+              message:
+                'Cannot perform exact fork: no active parent session found. The parent session must be running for exact context cloning.',
+            })
+          );
+        }
+
+        const result = await this.forkable.fork({
+          task: params.task,
+          parentSessionId: 'main',
+          contextMode: 'exact',
+          sourceSessionId,
+        });
+
         return Result.ok(
           ToolResult.success({
-            error: 'not_implemented',
-            message:
-              'contextMode "exact" is not yet implemented. Exact context cloning requires SDK-level session duplication which is not currently supported by the Copilot SDK. Use contextMode "summary" for now, or use sessions_spawn if full context is not needed.',
+            forkId: result.forkId,
+            task: params.task,
+            contextMode: 'exact',
+            success: result.success,
+            message: `Session forked with exact context copy as '${result.forkId}' (KV cache eligible)`,
           })
         );
       }
@@ -120,7 +143,7 @@ class SessionsForkTool implements ITool {
       const result = await this.forkable.fork({
         task: params.task,
         parentSessionId: 'main',
-        contextDepth: 'summary',
+        contextMode: 'summary',
       });
 
       return Result.ok(
@@ -324,7 +347,8 @@ export async function registerSubAgentTools(
   orchestrator: OpenClawStyleOrchestrator,
   forkable: ForkableSession,
   messageBroker?: IMessageBroker,
-  agentStateManager?: AgentStateManager
+  agentStateManager?: AgentStateManager,
+  getParentSessionId?: () => string | null
 ): Promise<void> {
   // 1. Register sessions_spawn tool
   const spawnTool = new SessionsSpawnTool(orchestrator);
@@ -334,7 +358,7 @@ export async function registerSubAgentTools(
   }
 
   // 2. Register sessions_fork tool
-  const forkTool = new SessionsForkTool(forkable);
+  const forkTool = new SessionsForkTool(forkable, getParentSessionId);
   const forkResult = await toolRegistry.register(forkTool);
   if (forkResult.isFailure()) {
     throw forkResult.getError();

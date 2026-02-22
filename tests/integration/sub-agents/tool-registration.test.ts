@@ -201,7 +201,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
   });
 
   describe('Tool Invocation - sessions_fork', () => {
-    it('should return not_implemented for exact contextMode', async () => {
+    it('should return no_active_session for exact contextMode without parent session', async () => {
       const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
 
       const forkResult = await toolRegistry.get('sessions_fork');
@@ -215,7 +215,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
 
       expect(executeResult.isSuccess()).toBe(true);
       const data = executeResult.getValue().getData() as any;
-      expect(data.error).toBe('not_implemented');
+      expect(data.error).toBe('no_active_session');
     });
 
     it('should require contextMode parameter', async () => {

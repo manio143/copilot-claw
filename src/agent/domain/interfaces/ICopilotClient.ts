@@ -204,4 +204,20 @@ export interface ICopilotClient {
    * @returns Result indicating success or failure
    */
   closeSession(sessionId: string): Promise<Result<void, CopilotError>>;
+
+  /**
+   * Clone a session's persisted state and resume it as a new session.
+   * 
+   * Copies the session-state directory (checkpoints, events, files) to a new ID,
+   * then resumes the clone. The cloned session has identical conversation history,
+   * which enables LLM provider KV cache hits for the shared prefix.
+   * 
+   * @param sourceSessionId - Session to clone from
+   * @param config - Configuration for the cloned session (model, tools, system prompt)
+   * @returns Result containing the new session ID
+   */
+  cloneSession(
+    sourceSessionId: string,
+    config: SessionConfig
+  ): Promise<Result<string, CopilotError>>;
 }

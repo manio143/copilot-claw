@@ -129,7 +129,14 @@ export async function registerSubAgents(): Promise<void> {
   // 6. Register sub-agent tools with Phase 0 tool system (with communication deps)
   const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
   try {
-    await registerSubAgentTools(toolRegistry, openClawStyleOrchestrator, forkableSession, messageBroker, agentStateManager);
+    await registerSubAgentTools(
+      toolRegistry,
+      openClawStyleOrchestrator,
+      forkableSession,
+      messageBroker,
+      agentStateManager,
+      () => sessionManager.getSessionId()
+    );
     logger.debug('Sub-agent tools registered with tool system');
   } catch (err) {
     logger.error('Failed to register sub-agent tools', err as Error);

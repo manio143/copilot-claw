@@ -108,6 +108,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Analyze the conversation',
         parentSessionId: 'parent-123',
+        contextMode: 'summary',
       };
 
       const result = await forkable.fork(options);
@@ -122,6 +123,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Summarize the discussion',
         parentSessionId: 'parent-456',
+        contextMode: 'summary',
         contextDepth: 'recent',
         recentCount: 5,
       };
@@ -134,6 +136,7 @@ describe('ForkableSession', () => {
         contextUsed: expect.any(Number),
         success: true,
         durationMs: expect.any(Number),
+        contextMode: 'summary',
         contextDepth: 'recent',
       });
     });
@@ -149,6 +152,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Continue the conversation',
         parentSessionId: 'parent-789',
+        contextMode: 'summary',
       };
 
       await forkable.fork(options);
@@ -170,6 +174,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Quick task',
         parentSessionId: 'parent-cleanup',
+        contextMode: 'summary',
         keepAlive: false,
       };
 
@@ -186,6 +191,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Trace test',
         parentSessionId: 'parent-trace',
+        contextMode: 'summary',
       };
 
       await forkable.fork(options);
@@ -212,6 +218,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Error test',
         parentSessionId: 'parent-error',
+        contextMode: 'summary',
       };
 
       await expect(forkable.fork(options)).rejects.toThrow('Spawn failed');
@@ -246,6 +253,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Analyze all messages',
         parentSessionId: 'session-full',
+        contextMode: 'summary',
         contextDepth: 'full',
       };
 
@@ -264,6 +272,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Check recent messages',
         parentSessionId: 'session-full',
+        contextMode: 'summary',
         contextDepth: 'recent',
         recentCount: 4, // Last 4 messages (2 exchanges)
       };
@@ -301,6 +310,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Default recent',
         parentSessionId: 'session-default-recent',
+        contextMode: 'summary',
         contextDepth: 'recent',
         // recentCount not specified, should default to 10
       };
@@ -315,6 +325,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Summarized task',
         parentSessionId: 'session-full',
+        contextMode: 'summary',
         contextDepth: 'summary',
       };
 
@@ -340,6 +351,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'No context task',
         parentSessionId: 'empty-session',
+        contextMode: 'summary',
       };
 
       const result = await forkable.fork(options);
@@ -354,6 +366,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Default strategy',
         parentSessionId: 'session-full',
+        contextMode: 'summary',
         // contextDepth not specified
       };
 
@@ -366,6 +379,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Trace strategy',
         parentSessionId: 'session-full',
+        contextMode: 'summary',
         contextDepth: 'summary',
       };
 
@@ -387,6 +401,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Format test',
         parentSessionId: 'format-test',
+        contextMode: 'summary',
         contextDepth: 'full',
       };
 
@@ -419,6 +434,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Auto integrate task',
         parentSessionId: 'parent-integrate',
+        contextMode: 'summary',
         autoIntegrate: true,
       };
 
@@ -434,6 +450,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'No integrate task',
         parentSessionId: 'parent-no-integrate',
+        contextMode: 'summary',
         autoIntegrate: false,
       };
 
@@ -449,6 +466,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Default integrate',
         parentSessionId: 'parent-default',
+        contextMode: 'summary',
         // autoIntegrate not specified, should default to true
       };
 
@@ -463,23 +481,24 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Long response',
         parentSessionId: 'parent-long',
+        contextMode: 'summary',
       };
 
       const result = await forkable.fork(options);
       expect(result.response).toBeUndefined();
     });
 
-    it('should include autoIntegrate attribute in span', async () => {
+    it('should include contextMode attribute in span', async () => {
       const options: ForkOptions = {
         task: 'Trace integration',
         parentSessionId: 'parent-trace-integration',
-        autoIntegrate: false,
+        contextMode: 'summary',
       };
 
       await forkable.fork(options);
 
       const span = mockTracer.getSpan();
-      expect(span.setAttribute).toHaveBeenCalledWith('autoIntegrate', false);
+      expect(span.setAttribute).toHaveBeenCalledWith('contextMode', 'summary');
     });
   });
 
@@ -491,6 +510,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Custom model task',
         parentSessionId: 'parent-model',
+        contextMode: 'summary',
         model: 'gpt-codex-5.3',
       };
 
@@ -507,6 +527,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Keep alive task',
         parentSessionId: 'parent-keepalive',
+        contextMode: 'summary',
         keepAlive: true,
       };
 
@@ -523,6 +544,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Timeout task',
         parentSessionId: 'parent-timeout',
+        contextMode: 'summary',
         timeout: 300,
       };
 
@@ -546,6 +568,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Count test',
         parentSessionId: 'session-count',
+        contextMode: 'summary',
         contextDepth: 'full',
       };
 
@@ -558,6 +581,7 @@ describe('ForkableSession', () => {
       const options: ForkOptions = {
         task: 'Duration test',
         parentSessionId: 'parent-duration',
+        contextMode: 'summary',
       };
 
       const result = await forkable.fork(options);

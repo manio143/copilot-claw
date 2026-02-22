@@ -247,6 +247,17 @@ export class SmartCompactionSession {
   }
 
   /**
+   * Clone a session's persisted state and resume it as a new session.
+   * Delegates to ICopilotClient.cloneSession().
+   */
+  async cloneSession(
+    sourceSessionId: string,
+    config: SessionConfig
+  ): Promise<Result<string, CopilotError>> {
+    return this.client.cloneSession(sourceSessionId, config);
+  }
+
+  /**
    * Manually trigger compaction for a session
    * 
    * This method:

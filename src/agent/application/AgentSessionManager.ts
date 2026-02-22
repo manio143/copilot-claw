@@ -771,6 +771,10 @@ export class AgentSessionManager implements IAgentSessionManager {
     return this.running;
   }
 
+  getSessionId(): string | null {
+    return this.copilotSessionId;
+  }
+
   /**
    * Send a message to the agent
    */

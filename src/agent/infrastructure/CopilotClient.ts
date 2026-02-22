@@ -414,6 +414,173 @@ export class CopilotClient implements ICopilotClient {
   }
 
   /**
+   * Clone a session's persisted state and resume it as a new session.
+   * 
+   * 1. Copy ~/.copilot/session-state/{sourceId}/ → ~/.copilot/session-state/{newId}/
+   * 2. Update workspace.yaml with new ID
+   * 3. Resume via SDK's resumeSession()
+   * 
+   * The cloned conversation prefix is byte-identical → KV cache hit.
+   */
+  async cloneSession(
+    sourceSessionId: string,
+    config: SessionConfig
+  ): Promise<Result<string, CopilotError>> {
+    if (this.isBlockedInTests) {
+      return Result.fail({
+        message: '❌ BLOCKED: Real CopilotClient cannot be used in tests without ALLOW_REAL_SDK=true.',
+        code: 'SDK_BLOCKED_IN_TESTS',
+      } as CopilotError);
+    }
+
+    return this.tracer.span('CopilotClient.cloneSession', async (span) => {
+      span.setAttribute('sourceSessionId', sourceSessionId);
+
+      try {
+        await this.ensureSDKLoaded();
+
+        if (!this.isStarted) {
+          await this.startWithRetry();
+          this.isStarted = true;
+        }
+
+        const { randomUUID } = await import('crypto');
+        const { promises: fs } = await import('fs');
+        const path = await import('path');
+        const os = await import('os');
+
+        const newSessionId = randomUUID();
+        const stateDir = path.join(os.homedir(), '.copilot', 'session-state');
+        const sourceDir = path.join(stateDir, sourceSessionId);
+        const destDir = path.join(stateDir, newSessionId);
+
+        // Verify source exists
+        try {
+          await fs.access(sourceDir);
+        } catch {
+          return Result.fail({
+            message: `Source session state not found: ${sourceSessionId}`,
+            code: 'SESSION_NOT_FOUND',
+          } as CopilotError);
+        }
+
+        // Deep copy the directory
+        await this.copyDir(sourceDir, destDir);
+
+        // Update workspace.yaml with new session ID
+        const workspaceFile = path.join(destDir, 'workspace.yaml');
+        try {
+          let yaml = await fs.readFile(workspaceFile, 'utf-8');
+          yaml = yaml.replace(
+            /^id:\s*.+$/m,
+            `id: ${newSessionId}`
+          );
+          await fs.writeFile(workspaceFile, yaml, 'utf-8');
+        } catch {
+          this.logger.warn('Could not update workspace.yaml in cloned session', { newSessionId });
+        }
+
+        // Update session.start event in events.jsonl to use new ID
+        const eventsFile = path.join(destDir, 'events.jsonl');
+        try {
+          let events = await fs.readFile(eventsFile, 'utf-8');
+          // Only replace in the first line (session.start event)
+          const lines = events.split('\n');
+          if (lines[0] && lines[0].includes(sourceSessionId)) {
+            lines[0] = lines[0].replace(sourceSessionId, newSessionId);
+          }
+          await fs.writeFile(eventsFile, lines.join('\n'), 'utf-8');
+        } catch {
+          this.logger.warn('Could not update events.jsonl in cloned session', { newSessionId });
+        }
+
+        // Build SDK tools
+        const sdkTools = await this.buildSDKTools();
+
+        // Resume the cloned session
+        const session = await this.retryOperation(async () => {
+          return await this.sdkClient!.resumeSession(newSessionId, {
+            model: config.model,
+            systemMessage: config.systemPrompt
+              ? { mode: 'append', content: config.systemPrompt }
+              : undefined,
+            tools: sdkTools,
+          });
+        });
+
+        // Set up event handlers (same as createSession)
+        const sessionId = session.sessionId;
+        session.on((event: any) => {
+          this.logger.info('SDK Event', {
+            sessionId,
+            eventType: event.type,
+            timestamp: new Date().toISOString(),
+          });
+
+          if (event.type === 'assistant.message' && this.eventBus) {
+            this.eventBus.publish({
+              eventName: 'assistant.message',
+              occurredAt: new Date(),
+              payload: {
+                sessionId,
+                content: event.data?.content || '',
+              },
+            }).catch(() => {});
+          } else if (event.type === 'session.idle' && this.eventBus) {
+            this.eventBus.publish({
+              eventName: 'session.idle',
+              occurredAt: new Date(),
+              payload: { sessionId },
+            }).catch(() => {});
+          }
+        });
+
+        this.sessions.set(sessionId, { session, config });
+
+        this.logger.info('Session cloned and resumed', {
+          sourceSessionId,
+          newSessionId: sessionId,
+          model: config.model,
+        });
+
+        span.setAttribute('newSessionId', sessionId);
+        span.setAttribute('success', true);
+
+        return Result.ok(sessionId);
+      } catch (error) {
+        const copilotError = this.toCopilotError(error);
+        this.logger.error('Failed to clone session', error as Error, {
+          sourceSessionId,
+        });
+        span.setStatus('error', copilotError.message);
+        return Result.fail(copilotError);
+      }
+    });
+  }
+
+  /**
+   * Recursively copy a directory
+   */
+  private async copyDir(src: string, dest: string): Promise<void> {
+    const { promises: fs } = await import('fs');
+    const path = await import('path');
+
+    await fs.mkdir(dest, { recursive: true });
+    const entries = await fs.readdir(src, { withFileTypes: true });
+
+    for (const entry of entries) {
+      const srcPath = path.join(src, entry.name);
+      const destPath = path.join(dest, entry.name);
+
+      if (entry.isDirectory()) {
+        await this.copyDir(srcPath, destPath);
+      } else {
+        await fs.copyFile(srcPath, destPath);
+      }
+    }
+  }
+
+  /**
    * Start the SDK client with retry
    */
   private async startWithRetry(): Promise<void> {

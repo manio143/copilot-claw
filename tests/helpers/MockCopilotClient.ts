@@ -227,6 +227,15 @@ export class MockCopilotClient implements ICopilotClient {
     return Result.ok(undefined);
   }
 
+  async cloneSession(
+    _sourceSessionId: string,
+    config: SessionConfig
+  ): Promise<Result<string, CopilotError>> {
+    const sessionId = `clone-${Date.now()}`;
+    this.sessions.set(sessionId, { config });
+    return Result.ok(sessionId);
+  }
+
   /**
    * Helper methods for assertions
    */

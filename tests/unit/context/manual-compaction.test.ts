@@ -109,6 +109,10 @@ class MockCopilotClient implements ICopilotClient {
     this.sessions.delete(sessionId);
     return Result.ok(undefined);
   }
+
+  async cloneSession(_sourceSessionId: string, _config: any): Promise<Result<string, CopilotError>> {
+    return Result.ok('clone-test');
+  }
 }
 
 class MockModelSelector extends ModelSelector {

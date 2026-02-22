@@ -193,6 +193,23 @@ and can respond to the user with the combined findings.
 Use \`sessions_status\` to check an agent's current state if you need to.
 Use \`sessions_list\` to see all active agents.
 
+### Forking sessions (sessions_fork):
+Use fork when the subtask **needs context from the current conversation**.
+
+**contextMode: "exact"** — Clones the entire session state (byte-identical conversation history).
+- The LLM provider's KV cache can reuse the shared prefix → fast + cheap
+- Use when: the subtask needs to reference what was discussed, analyze code that was shown, etc.
+- The forked agent sees everything you've seen so far
+
+**contextMode: "summary"** — Creates a new session with a summarized version of context.
+- Smaller token count but no KV cache benefit
+- Use when: only key points matter, conversation is very long, or you want to save tokens
+
+### When to use spawn vs fork:
+- **sessions_spawn**: Independent task, no conversation context needed (e.g., "read this file", "search for X")
+- **sessions_fork (exact)**: Task needs full conversation context AND you want speed/cost efficiency
+- **sessions_fork (summary)**: Task needs some context but the full history would be wasteful
+
 ## File Reading Strategy
 
 When asked to analyze files or code:

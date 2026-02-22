@@ -165,6 +165,12 @@ export interface IAgentSessionManager {
   setMessageBroker(broker: IMessageBroker): void;
 
   /**
+   * Get the underlying Copilot SDK session ID.
+   * Returns null if no session has been created yet.
+   */
+  getSessionId(): string | null;
+
+  /**
    * Execute a tool
    * 
    * Routes tool execution to the appropriate handler (plugin or MCP)

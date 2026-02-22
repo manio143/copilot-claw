@@ -94,74 +94,112 @@ export class ForkableSession {
     return this.tracer.span('sub-agent.fork', async (span) => {
       const startTime = Date.now();
 
-      // 1. Validate and apply defaults
-      const contextDepth = options.contextDepth || ForkableSession.DEFAULT_CONTEXT_DEPTH;
-      const recentCount = options.recentCount || ForkableSession.DEFAULT_RECENT_COUNT;
-      const autoIntegrate = options.autoIntegrate !== false; // Default: true
-
       span.setAttribute('parentSessionId', options.parentSessionId);
-      span.setAttribute('contextDepth', contextDepth);
-      span.setAttribute('recentCount', recentCount);
-      span.setAttribute('autoIntegrate', autoIntegrate);
+      span.setAttribute('contextMode', options.contextMode);
 
       try {
-        // 2. Retrieve parent session messages
-        const messages = await this.getSessionMessages(options.parentSessionId);
-        span.setAttribute('totalMessagesAvailable', messages.length);
-
-        // 3. Clone context based on depth strategy
-        const clonedContext = await this.cloneContext(
-          messages,
-          contextDepth,
-          recentCount
-        );
-        const contextUsed = this.countMessagesInContext(clonedContext);
-        span.setAttribute('contextUsed', contextUsed);
-
-        // 4. Format context as system prompt + task
-        const taskWithContext = this.formatTaskWithContext(
-          options.task,
-          clonedContext,
-          contextDepth
-        );
-
-        // 5. Spawn sub-agent with context (non-blocking)
-        const spawnResult = await this.subAgentManager.spawn({
-          task: taskWithContext,
-          model: options.model,
-          keepAlive: options.keepAlive || false,
-          timeout: options.timeout,
-        });
-
-        // Note: Spawn is now non-blocking, so we don't have response yet
-        // Auto-integrate is not meaningful in non-blocking mode
-        // TODO: Phase 3+ - implement async result integration via events
-
-        const durationMs = Date.now() - startTime;
-
-        // 7. Return fork result (with running status)
-        const result: ForkResult = {
-          forkId: spawnResult.agentId,
-          response: undefined, // Not available yet in non-blocking mode
-          contextUsed,
-          success: true, // Spawn succeeded
-          durationMs,
-          contextDepth,
-          model: spawnResult.model,
-        };
-
-        span.setAttribute('success', result.success);
-        span.setAttribute('durationMs', durationMs);
-        span.setStatus('ok');
-
-        return result;
+        if (options.contextMode === 'exact') {
+          return await this.forkExact(options, span, startTime);
+        } else {
+          return await this.forkSummary(options, span, startTime);
+        }
       } catch (error) {
         const errorMsg = (error as Error).message;
         span.setStatus('error', errorMsg);
-
         throw error;
       }
     });
+  }
+
+  /**
+   * Exact fork: clone session state directory for byte-identical context (KV cache hit)
+   */
+  private async forkExact(
+    options: ForkOptions,
+    span: any,
+    startTime: number
+  ): Promise<ForkResult> {
+    if (!options.sourceSessionId) {
+      throw new Error('sourceSessionId is required for exact fork');
+    }
+
+    span.setAttribute('sourceSessionId', options.sourceSessionId);
+
+    const spawnResult = await this.subAgentManager.spawn({
+      task: options.task,
+      model: options.model,
+      keepAlive: options.keepAlive || false,
+      timeout: options.timeout,
+      cloneFromSessionId: options.sourceSessionId,
+    });
+
+    const durationMs = Date.now() - startTime;
+
+    const result: ForkResult = {
+      forkId: spawnResult.agentId,
+      response: undefined,
+      contextUsed: -1, // exact copy, count not meaningful
+      success: true,
+      durationMs,
+      contextDepth: 'full',
+      contextMode: 'exact',
+      model: spawnResult.model,
+    };
+
+    span.setAttribute('success', true);
+    span.setAttribute('durationMs', durationMs);
+    span.setStatus('ok');
+
+    return result;
+  }
+
+  /**
+   * Summary fork: retrieve messages, summarize, and spawn with context in prompt
+   */
+  private async forkSummary(
+    options: ForkOptions,
+    span: any,
+    startTime: number
+  ): Promise<ForkResult> {
+    const contextDepth = options.contextDepth || ForkableSession.DEFAULT_CONTEXT_DEPTH;
+    const recentCount = options.recentCount || ForkableSession.DEFAULT_RECENT_COUNT;
+
+    span.setAttribute('contextDepth', contextDepth);
+
+    const messages = await this.getSessionMessages(options.parentSessionId);
+    span.setAttribute('totalMessagesAvailable', messages.length);
+
+    const clonedContext = await this.cloneContext(messages, contextDepth, recentCount);
+    const contextUsed = this.countMessagesInContext(clonedContext);
+    span.setAttribute('contextUsed', contextUsed);
+
+    const taskWithContext = this.formatTaskWithContext(options.task, clonedContext, contextDepth);
+
+    const spawnResult = await this.subAgentManager.spawn({
+      task: taskWithContext,
+      model: options.model,
+      keepAlive: options.keepAlive || false,
+      timeout: options.timeout,
+    });
+
+    const durationMs = Date.now() - startTime;
+
+    const result: ForkResult = {
+      forkId: spawnResult.agentId,
+      response: undefined,
+      contextUsed,
+      success: true,
+      durationMs,
+      contextDepth,
+      contextMode: 'summary',
+      model: spawnResult.model,
+    };
+
+    span.setAttribute('success', true);
+    span.setAttribute('durationMs', durationMs);
+    span.setStatus('ok');
+
+    return result;
   }
 
   /**

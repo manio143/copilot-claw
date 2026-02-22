@@ -35,6 +35,13 @@ export interface SpawnOptions {
    * Timeout in seconds (default: 600)
    */
   timeout?: number;
+
+  /**
+   * Clone context from an existing SDK session instead of starting fresh.
+   * The cloned session has byte-identical conversation history, enabling
+   * LLM provider KV cache hits for the shared prefix.
+   */
+  cloneFromSessionId?: string;
 }
 
 /**

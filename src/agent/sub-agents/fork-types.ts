@@ -8,6 +8,13 @@
 export type ContextDepth = 'full' | 'recent' | 'summary';
 
 /**
+ * Context mode for forking
+ * - exact: byte-identical copy of conversation history (KV cache hit)
+ * - summary: compacted approximation of context
+ */
+export type ContextMode = 'exact' | 'summary';
+
+/**
  * Options for forking a session
  */
 export interface ForkOptions {
@@ -22,10 +29,17 @@ export interface ForkOptions {
   parentSessionId: string;
 
   /**
-   * Context depth strategy (default: 'recent')
-   * - 'full': Clone all messages from parent session
-   * - 'recent': Clone last N messages (default: 10)
-   * - 'summary': Use AI to summarize conversation history
+   * Context mode: 'exact' or 'summary'
+   */
+  contextMode: ContextMode;
+
+  /**
+   * SDK session ID to clone from (required for exact mode)
+   */
+  sourceSessionId?: string;
+
+  /**
+   * Context depth strategy for summary mode (default: 'summary')
    */
   contextDepth?: ContextDepth;
 
@@ -90,6 +104,11 @@ export interface ForkResult {
    * Context depth strategy used
    */
   contextDepth?: ContextDepth;
+
+  /**
+   * Context mode used (exact or summary)
+   */
+  contextMode?: ContextMode;
 
   /**
    * Model used by the forked agent

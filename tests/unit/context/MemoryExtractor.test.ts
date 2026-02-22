@@ -99,6 +99,10 @@ class MockCopilotClient implements ICopilotClient {
   async closeSession(_sessionId: string): Promise<Result<void, CopilotError>> {
     return Result.ok(undefined);
   }
+
+  async cloneSession(_sourceSessionId: string, _config: any): Promise<Result<string, CopilotError>> {
+    return Result.ok('clone-test');
+  }
 }
 
 /**

@@ -28,6 +28,7 @@ class MockCopilotClient implements ICopilotClient {
   createSession = jest.fn<any>();
   sendMessage = jest.fn<any>();
   closeSession = jest.fn<any>();
+  cloneSession = jest.fn<any>();
 }
 
 class MockSpan implements ISpan {
