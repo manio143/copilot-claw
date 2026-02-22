@@ -22,3 +22,9 @@ export { AgentStateManager, type AgentStateConfig } from './infrastructure/Agent
 
 // Progress Reporting (PBI-3B.4)
 export { ProgressReporter, type ProgressUpdate, type ProgressCallback, type ProgressConfig } from './infrastructure/ProgressReporter.js';
+
+// Shared State & Coordination (PBI-3B.5)
+export type { ISharedState, ChangeCallback } from './domain/ISharedState.js';
+export type { ICoordination, Lock } from './domain/ICoordination.js';
+export { SharedState } from './infrastructure/SharedState.js';
+export { Coordination } from './infrastructure/Coordination.js';
