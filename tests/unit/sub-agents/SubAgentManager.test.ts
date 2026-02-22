@@ -54,12 +54,29 @@ class MockTracer implements ITracer {
 }
 
 class MockEventBus implements IEventBus {
-  publish = jest.fn<any>();
-  subscribe = jest.fn();
+  private handlers: Map<string, Array<(event: any) => Promise<void>>> = new Map();
+  private published: any[] = [];
+
+  publish = jest.fn(async (event: any) => {
+    this.published.push(event);
+    const eventType = event.type || event.eventName;
+    const handlers = this.handlers.get(eventType) || [];
+    for (const handler of handlers) {
+      await handler(event);
+    }
+  });
+
+  subscribe = jest.fn((eventType: string, handler: (event: any) => Promise<void>) => {
+    if (!this.handlers.has(eventType)) {
+      this.handlers.set(eventType, []);
+    }
+    this.handlers.get(eventType)!.push(handler);
+  });
+
   unsubscribe = jest.fn();
 
   getPublishedEvents(): any[] {
-    return (this.publish as any).mock.calls.map((call: any) => call[0]);
+    return this.published;
   }
 }
 
@@ -99,10 +116,16 @@ describe('SubAgentManager', () => {
 
   beforeEach(() => {
     mockClient = new MockCopilotClient();
+    mockClient.sendMessage.mockResolvedValue(
+      Result.ok({ content: 'mock response', role: 'assistant' })
+    );
     mockTracer = new MockTracer();
     mockEventBus = new MockEventBus();
     mockModelSelector = new MockModelSelector();
     mockContextManager = new MockSmartCompactionSession();
+    mockContextManager.createSession.mockResolvedValue(
+      Result.ok('default-test-session')
+    );
     mockSystemPromptBuilder = new MockSystemPromptBuilder();
 
     manager = new SubAgentManager(
@@ -247,7 +270,7 @@ describe('SubAgentManager', () => {
       );
     });
 
-    it('should build system prompt with sub-agent context when parent provided', async () => {
+    it('should build system prompt with parent session ID when parent provided', async () => {
       const parentSessionId = 'parent-session-123';
       await manager.spawn({
         task: 'Test task',
@@ -255,7 +278,7 @@ describe('SubAgentManager', () => {
 
       expect(mockContextManager.createSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          systemPrompt: expect.stringContaining('Sub-Agent Context'),
+          systemPrompt: expect.stringContaining(parentSessionId),
         })
       );
     });
@@ -608,6 +631,286 @@ describe('SubAgentManager', () => {
       });
 
       expect(mockContextManager.createSession).toHaveBeenCalled();
+    });
+  });
+
+  describe('Auto-completion notification', () => {
+    let mockBroker: { send: jest.Mock; registerRelationship: jest.Mock; [k: string]: any };
+    let mockStateManager: { register: jest.Mock; setStatus: jest.Mock; recordError: jest.Mock; [k: string]: any };
+    let managerWithComms: SubAgentManager;
+
+    beforeEach(() => {
+      mockBroker = {
+        send: jest.fn<any>().mockResolvedValue(undefined),
+        sendToParent: jest.fn(),
+        broadcast: jest.fn(),
+        subscribe: jest.fn(),
+        unsubscribe: jest.fn(),
+        getPending: jest.fn().mockReturnValue([]),
+        getQueueSize: jest.fn().mockReturnValue(0),
+        clearQueue: jest.fn(),
+        registerRelationship: jest.fn(),
+        getParent: jest.fn(),
+        getChildren: jest.fn().mockReturnValue([]),
+      };
+      mockStateManager = {
+        register: jest.fn(),
+        setStatus: jest.fn(),
+        recordError: jest.fn(),
+        getHealth: jest.fn(),
+        getMetrics: jest.fn(),
+        getState: jest.fn(),
+        watch: jest.fn(),
+        unwatch: jest.fn(),
+      };
+
+      // Fresh event bus for each test
+      mockEventBus = new MockEventBus();
+
+      // Reset context manager mock for fresh session creation
+      mockContextManager = new MockSmartCompactionSession();
+      mockContextManager.createSession.mockResolvedValue(
+        Result.ok('test-session-' + Date.now())
+      );
+
+      managerWithComms = new SubAgentManager(
+        mockClient,
+        mockTracer as any,
+        mockEventBus,
+        mockModelSelector as any,
+        mockContextManager as any,
+        mockSystemPromptBuilder,
+        mockBroker as any,
+        mockStateManager as any
+      );
+    });
+
+    it('should send completion message to parent via MessageBroker', async () => {
+      const result = await managerWithComms.spawn(
+        { task: 'Analyze code' },
+        'parent-session-abc'
+      );
+
+      // Simulate assistant.message completion event
+      await mockEventBus.publish({
+        type: 'assistant.message',
+        payload: {
+          sessionId: result.sessionId,
+          content: 'Analysis complete: found 3 issues',
+        },
+        timestamp: new Date(),
+      });
+
+      // Verify MessageBroker.send was called with completion message
+      expect(mockBroker.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: result.agentId,
+          to: 'parent-session-abc',
+          type: 'completion',
+          content: expect.stringContaining('Analysis complete: found 3 issues'),
+          priority: 'high',
+        })
+      );
+    });
+
+    it('should send failure notification to parent via MessageBroker', async () => {
+      const result = await managerWithComms.spawn(
+        { task: 'Analyze code' },
+        'parent-session-abc'
+      );
+
+      // Simulate error event
+      await mockEventBus.publish({
+        type: 'session.error',
+        payload: {
+          sessionId: result.sessionId,
+          error: 'Model rate limited',
+        },
+        timestamp: new Date(),
+      });
+
+      expect(mockBroker.send).toHaveBeenCalledWith(
+        expect.objectContaining({
+          from: result.agentId,
+          to: 'parent-session-abc',
+          type: 'completion',
+          content: expect.stringContaining('failed'),
+          priority: 'high',
+        })
+      );
+    });
+
+    it('should NOT send completion message when no parent session', async () => {
+      const result = await managerWithComms.spawn({ task: 'Solo task' });
+
+      await mockEventBus.publish({
+        type: 'assistant.message',
+        payload: {
+          sessionId: result.sessionId,
+          content: 'Done',
+        },
+        timestamp: new Date(),
+      });
+
+      // MessageBroker.send should not be called for completion (may be called for other reasons)
+      const completionCalls = mockBroker.send.mock.calls.filter(
+        (call: any) => call[0]?.type === 'completion'
+      );
+      expect(completionCalls).toHaveLength(0);
+    });
+  });
+
+  describe('Tool progress tracking', () => {
+    let mockStateManager: { register: jest.Mock; setStatus: jest.Mock; [k: string]: any };
+    let managerWithState: SubAgentManager;
+
+    beforeEach(() => {
+      mockStateManager = {
+        register: jest.fn(),
+        setStatus: jest.fn(),
+        recordError: jest.fn(),
+        getHealth: jest.fn(),
+        getMetrics: jest.fn(),
+        getState: jest.fn(),
+        watch: jest.fn(),
+        unwatch: jest.fn(),
+      };
+
+      mockEventBus = new MockEventBus();
+
+      mockContextManager = new MockSmartCompactionSession();
+      mockContextManager.createSession.mockResolvedValue(
+        Result.ok('test-session-' + Date.now())
+      );
+
+      managerWithState = new SubAgentManager(
+        mockClient,
+        mockTracer as any,
+        mockEventBus,
+        mockModelSelector as any,
+        mockContextManager as any,
+        mockSystemPromptBuilder,
+        undefined,
+        mockStateManager as any
+      );
+    });
+
+    it('should update agent state on tool execution start', async () => {
+      const result = await managerWithState.spawn({ task: 'Read files' });
+
+      await mockEventBus.publish({
+        type: 'tool.execution_start',
+        payload: {
+          sessionId: result.sessionId,
+          toolName: 'read_file',
+          toolCallId: 'call-1',
+        },
+        timestamp: new Date(),
+      });
+
+      expect(mockStateManager.setStatus).toHaveBeenCalledWith(
+        result.agentId,
+        'thinking',
+        'Using tool: read_file',
+        'read_file'
+      );
+    });
+
+    it('should update agent state on tool execution complete', async () => {
+      const result = await managerWithState.spawn({ task: 'Read files' });
+
+      await mockEventBus.publish({
+        type: 'tool.execution_complete',
+        payload: {
+          sessionId: result.sessionId,
+          toolName: 'read_file',
+          duration: 150,
+          success: true,
+        },
+        timestamp: new Date(),
+      });
+
+      expect(mockStateManager.setStatus).toHaveBeenCalledWith(
+        result.agentId,
+        'thinking',
+        'Processing...'
+      );
+    });
+
+    it('should ignore tool events for unknown sessions', async () => {
+      mockStateManager.setStatus.mockClear();
+
+      await mockEventBus.publish({
+        type: 'tool.execution_start',
+        payload: {
+          sessionId: 'unknown-session',
+          toolName: 'read_file',
+        },
+        timestamp: new Date(),
+      });
+
+      // Only the register/spawn calls, no tool tracking calls
+      const toolCalls = mockStateManager.setStatus.mock.calls.filter(
+        (call: any) => call[2]?.includes('tool')
+      );
+      expect(toolCalls).toHaveLength(0);
+    });
+  });
+
+  describe('waitForCompletion', () => {
+    it('should resolve immediately for already-completed agents', async () => {
+      const result = await manager.spawn({ task: 'Quick task' });
+
+      // Simulate completion
+      await mockEventBus.publish({
+        type: 'assistant.message',
+        payload: {
+          sessionId: result.sessionId,
+          content: 'Done!',
+        },
+        timestamp: new Date(),
+      });
+
+      const info = await manager.waitForCompletion(result.agentId);
+      expect(info).toBeDefined();
+      expect(info?.status).toBe('completed');
+      expect(info?.response).toBe('Done!');
+    });
+
+    it('should resolve when agent completes during wait', async () => {
+      const result = await manager.spawn({ task: 'Slow task' });
+
+      // Start waiting, then complete after 50ms
+      const waitPromise = manager.waitForCompletion(result.agentId, 5000);
+
+      setTimeout(async () => {
+        await mockEventBus.publish({
+          type: 'assistant.message',
+          payload: {
+            sessionId: result.sessionId,
+            content: 'Finally done',
+          },
+          timestamp: new Date(),
+        });
+      }, 50);
+
+      const info = await waitPromise;
+      expect(info).toBeDefined();
+      expect(info?.status).toBe('completed');
+      expect(info?.response).toBe('Finally done');
+    });
+
+    it('should return current state on timeout', async () => {
+      const result = await manager.spawn({ task: 'Very slow task' });
+
+      const info = await manager.waitForCompletion(result.agentId, 100);
+      expect(info).toBeDefined();
+      expect(info?.status).toBe('running');
+    });
+
+    it('should return undefined for non-existent agent', async () => {
+      const info = await manager.waitForCompletion('nonexistent');
+      expect(info).toBeUndefined();
     });
   });
 });

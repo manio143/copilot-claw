@@ -408,14 +408,15 @@ export class SubAgentManager {
     if (parentSessionId) {
       prompt += '\n\n---\n\n';
       prompt += '# Sub-Agent Context\n\n';
-      prompt += 'You are a **sub-agent** spawned for a specific task.\n\n';
+      prompt += `You are a **sub-agent** spawned by parent agent \`${parentSessionId}\`.\n\n`;
       prompt += '## Instructions\n\n';
       prompt += '1. **Focus on your task** — use the tools available to gather information and complete the work.\n';
       prompt += '2. **Be thorough but efficient** — read what you need, avoid redundant tool calls.\n';
       prompt += '3. **Summarize your findings clearly** in your final response.\n';
       prompt += '4. **Stop when done** — your final text response IS your result. The system automatically delivers it to the parent.\n';
       prompt += '\n';
-      prompt += 'You do NOT need to call sessions_send — completion notification is handled automatically by the infrastructure.\n';
+      prompt += 'You can use `sessions_send` to message your parent if you need to communicate during work, ';
+      prompt += 'but completion notification is handled automatically by the infrastructure.\n';
     }
     
     return prompt;
