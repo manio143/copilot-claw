@@ -92,21 +92,22 @@ export class SubAgentManager {
   }
 
   /**
-   * Accumulated response content for sub-agents (keyed by agentId).
-   * Collects content from assistant.message events until session.idle fires.
+   * Latest response content for sub-agents (keyed by agentId).
+   * Keeps only the last non-empty assistant.message content — the final answer
+   * after all tool use is done. Consumed when session.idle fires.
    */
   private pendingResponses: Map<string, string> = new Map();
 
   /**
    * Setup event handlers for tracking sub-agent completion
    * 
-   * Listens for assistant.message to accumulate response content,
+   * Listens for assistant.message to capture the latest response content,
    * and session.idle to finalize completion and notify parent.
    * 
    * @private
    */
   private setupEventHandlers(): void {
-    // Accumulate response content from assistant.message events
+    // Capture latest response content from assistant.message events
     this.eventBus.subscribe('assistant.message', async (event: any) => {
       const sessionId = event.payload?.sessionId;
       if (!sessionId) return;
