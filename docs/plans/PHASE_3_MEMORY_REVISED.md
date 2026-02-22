@@ -4,13 +4,18 @@
 **Duration:** 3-4 weeks  
 **Goal:** Implement semantic memory and search capabilities  
 **Date Created:** 2026-02-20  
-**Last Revised:** 2026-02-20
+**Last Revised:** 2026-02-22
 
 ---
 
 ## Revision Notes
 
-This revision adds:
+**2026-02-22:** Phase 3 split into two sequential tracks:
+- **Phase 3A (this doc):** Memory & Search (PBI-3.1 through 3.10)
+- **Phase 3B:** Agent Communication (`PHASE_3_AGENT_COMMUNICATION.md`, PBI-3B.1 through 3B.5)
+  - Covers: Message Broker, Mid-Execution Steering, Agent State Introspection, Progress Reporting, Shared State & Coordination
+
+**2026-02-20:** Original revision:
 1. **Phase handoff checklist** for clear completion criteria
 2. **Integration points** clarified with Phase 1 and Phase 2 dependencies
 3. **Cross-phase integration testing** requirements

@@ -4,9 +4,10 @@
 **Duration:** 2-3 weeks  
 **Goal:** Enable rich agent-to-agent communication, mid-execution steering, and comprehensive agent state introspection
 
-**Status:** 📋 **DRAFT SPECIFICATION**  
+**Status:** 📋 **DRAFT SPECIFICATION — Phase 3B**  
 **Created:** 2026-02-21  
-**Dependencies:** Phase 2 (Sub-Agent System) complete
+**Dependencies:** Phase 2 (Sub-Agent System) complete, Phase 3A (Memory & Search) complete  
+**Sequencing:** Follows Phase 3A Memory work. PBIs renumbered as 3B.1–3B.5 to avoid conflicts.
 
 ---
 
