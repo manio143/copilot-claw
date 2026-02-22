@@ -31,3 +31,11 @@ export { FileEmbeddingCache } from './infrastructure/embeddings/FileEmbeddingCac
 
 // Embedding service (PBI-3.2)
 export { EmbeddingService, type EmbeddingStats } from './application/embeddings/EmbeddingService.js';
+
+// Memory indexing (PBI-3.3)
+export { ContentChunker, type ContentChunk, type ChunkerOptions } from './indexing/ContentChunker.js';
+export { TagExtractor, type TagExtractionResult } from './indexing/TagExtractor.js';
+export { ImportanceScorer, type ImportanceResult } from './indexing/ImportanceScorer.js';
+export { MemoryIndexer, type IndexingResult, type IndexingOptions } from './indexing/MemoryIndexer.js';
+export { IndexManager, type IndexStats } from './indexing/IndexManager.js';
+export { FileWatcher, type FileWatcherOptions } from './indexing/FileWatcher.js';
