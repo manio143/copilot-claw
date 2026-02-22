@@ -19,3 +19,6 @@ export { SteeringManager, type SteeringConfig } from './infrastructure/SteeringM
 export type { AgentState, AgentStatus, AgentMetrics, StateChangeCallback } from './domain/AgentState.js';
 export { INITIAL_METRICS } from './domain/AgentState.js';
 export { AgentStateManager, type AgentStateConfig } from './infrastructure/AgentStateManager.js';
+
+// Progress Reporting (PBI-3B.4)
+export { ProgressReporter, type ProgressUpdate, type ProgressCallback, type ProgressConfig } from './infrastructure/ProgressReporter.js';
