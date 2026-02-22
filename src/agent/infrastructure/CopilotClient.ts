@@ -24,6 +24,7 @@ import { Result } from '../../core/types/Result.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
 
 /**
  * SDK types (loaded dynamically)
@@ -90,7 +91,8 @@ export class CopilotClient implements ICopilotClient {
     private readonly tracer: ITracer,
     private readonly toolRegistry: IToolRegistry,
     private readonly authService?: ICopilotAuthService, // Optional auth service for checking credentials
-    sdkClient?: SDKClient // Allow injection for testing
+    sdkClient?: SDKClient, // Allow injection for testing
+    private readonly eventBus?: IEventBus
   ) {
     // SAFETY: Mark as blocked in test mode (checked at session creation time)
     // Tests MUST use MockCopilotClient instead of real CopilotClient
@@ -242,6 +244,17 @@ export class CopilotClient implements ICopilotClient {
               contentLength: event.data?.content?.length ?? 0,
               hasContent: !!event.data?.content,
             });
+            // Publish to domain event bus for sub-agent tracking
+            if (this.eventBus) {
+              this.eventBus.publish({
+                eventName: 'assistant.message',
+                occurredAt: new Date(),
+                payload: {
+                  sessionId,
+                  content: event.data?.content || '',
+                },
+              }).catch(() => {});
+            }
           } else if (event.type === 'session.idle') {
             this.logger.info('SDK session.idle - session is ready for next message', {
               sessionId,

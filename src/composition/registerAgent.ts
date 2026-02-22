@@ -34,7 +34,8 @@ export function registerAgent(config?: AppConfig): void {
   Container.registerInstance<ICopilotAuthService>(Tokens.ICopilotAuthService, authService);
 
   // Create and register CopilotClient with auth service (singleton)
-  const copilotClient = new CopilotClient(logger, tracer, toolRegistry, authService);
+  const copilotEventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
+  const copilotClient = new CopilotClient(logger, tracer, toolRegistry, authService, undefined, copilotEventBus);
   Container.registerInstance<ICopilotClient>(Tokens.ICopilotClient, copilotClient);
 
   // Register AgentSessionManager (singleton)
