@@ -52,3 +52,8 @@ export { MemorySearch } from './search/MemorySearch.js';
 
 // Agent tools (PBI-3.6)
 export { SearchMemoryTool } from './tools/SearchMemoryTool.js';
+
+// Compaction & extraction (PBI-3.7)
+export { ExtractionPrompt, type MemoryItem } from './compaction/ExtractionPrompt.js';
+export { MemoryWriter } from './compaction/MemoryWriter.js';
+export { MemoryExtractor, type IExtractionLLM, type ExtractionConfig } from './compaction/MemoryExtractor.js';
