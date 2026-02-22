@@ -14,3 +14,8 @@ export { MessageBroker, type MessageBrokerConfig } from './infrastructure/Messag
 // Steering (PBI-3B.2)
 export type { ISteeringManager, InjectOptions, PendingInjection } from './domain/ISteeringManager.js';
 export { SteeringManager, type SteeringConfig } from './infrastructure/SteeringManager.js';
+
+// Agent State (PBI-3B.3)
+export type { AgentState, AgentStatus, AgentMetrics, StateChangeCallback } from './domain/AgentState.js';
+export { INITIAL_METRICS } from './domain/AgentState.js';
+export { AgentStateManager, type AgentStateConfig } from './infrastructure/AgentStateManager.js';
