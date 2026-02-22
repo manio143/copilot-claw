@@ -10,3 +10,7 @@ export { MessageQueue, type QueueConfig } from './logic/MessageQueue.js';
 
 // Infrastructure
 export { MessageBroker, type MessageBrokerConfig } from './infrastructure/MessageBroker.js';
+
+// Steering (PBI-3B.2)
+export type { ISteeringManager, InjectOptions, PendingInjection } from './domain/ISteeringManager.js';
+export { SteeringManager, type SteeringConfig } from './infrastructure/SteeringManager.js';
