@@ -12,6 +12,8 @@ import { ToolInvoker } from '../tools/application/ToolExecutor.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
+import { ReadFileTool } from '../tools/builtin/ReadFileTool.js';
+import { ListFilesTool } from '../tools/builtin/ListFilesTool.js';
 
 /**
  * Register tool system components
@@ -45,4 +47,18 @@ export function registerTools(): void {
     Tokens.ToolInvoker,
     new ToolInvoker(registry, logger, tracer)
   );
+
+  // Register built-in tools (read_file, list_files)
+  const workspaceRoot = process.cwd();
+  const readFileTool = new ReadFileTool(workspaceRoot);
+  const listFilesTool = new ListFilesTool(workspaceRoot);
+
+  registry.register(readFileTool).then(r => {
+    if (r.isFailure()) logger.warn('Failed to register read_file tool');
+  });
+  registry.register(listFilesTool).then(r => {
+    if (r.isFailure()) logger.warn('Failed to register list_files tool');
+  });
+
+  logger.debug('Built-in tools registered: read_file, list_files');
 }

@@ -99,8 +99,10 @@ describe('registerTools (DI Container)', () => {
       const registry2 = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
       const listResult = await registry2.list();
 
-      expect(listResult.getValue()).toHaveLength(1);
-      expect(listResult.getValue()[0].name).toBe('add');
+      // Built-in tools (read_file, list_files) + our test tool
+      const tools = listResult.getValue();
+      expect(tools.length).toBeGreaterThanOrEqual(1);
+      expect(tools.find((t: any) => t.name === 'add')).toBeDefined();
     });
 
     it('should allow invoker to access registered tools', async () => {

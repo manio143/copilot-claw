@@ -9,6 +9,7 @@
 
 import { Command as CommanderCommand } from 'commander';
 import * as readline from 'readline';
+import { readFileSync } from 'fs';
 import { BaseCommand } from './BaseCommand.js';
 import { Result } from '../../core/types/Result.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
@@ -26,6 +27,7 @@ export interface StartCommandOptions {
   timeout?: number;
   batch?: boolean;
   nonInteractive?: boolean;
+  file?: string;
 }
 
 /**
@@ -78,6 +80,10 @@ export class StartCommand extends BaseCommand {
       .option(
         '--non-interactive',
         'Alias for --batch'
+      )
+      .option(
+        '-f, --file <path>',
+        'Read a prompt from a file and send as a single message (then exit)'
       );
   }
 
@@ -165,6 +171,25 @@ export class StartCommand extends BaseCommand {
 
       console.log('Session started successfully. Type your messages below.');
       console.log('Commands: "exit" to quit\n');
+
+      // Check for file mode: read prompt from file as single message
+      if (options.file) {
+        this.logger.info('File mode: reading prompt from file', { file: options.file });
+        try {
+          const prompt = readFileSync(options.file, 'utf-8').trim();
+          console.log(`\n> [Prompt from ${options.file}] (${prompt.length} chars)\n`);
+          const result = await sessionManager.sendMessage(prompt);
+          if (result.isSuccess()) {
+            console.log(`🤖 ${result.getValue()}`);
+          } else {
+            console.error(`❌ ${result.getError().message}`);
+          }
+        } catch (err) {
+          console.error(`❌ Failed to read file: ${(err as Error).message}`);
+        }
+        await sessionManager.stop();
+        return Result.ok(undefined);
+      }
 
       // Check for batch/non-interactive mode
       const batchMode = options.batch || options.nonInteractive;
