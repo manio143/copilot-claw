@@ -9,6 +9,7 @@ import { registerPlugins } from './registerPlugins.js';
 import { registerAgent } from './registerAgent.js';
 import { registerTools } from './registerTools.js';
 import { registerMCP } from './registerMCP.js';
+import { registerMemory } from './registerMemory.js';
 import { registerSubAgents } from './registerSubAgents.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { LogLevel } from '../core/infrastructure/ConsoleLogger.js';
@@ -123,6 +124,7 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
   registerTools();
   await registerPlugins();
   registerMCP();
+  await registerMemory();
   registerAgent(appConfig);
   await registerSubAgents();
   logger.info('Service slices registered');
