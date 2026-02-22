@@ -49,3 +49,6 @@ export { ConversationIndexer, type ConversationIndexerOptions } from './conversa
 export type { SearchOptions, SearchResult, SearchResponse, SearchSource } from './search/SearchOptions.js';
 export { RelevanceScorer, type ScoringWeights } from './search/RelevanceScorer.js';
 export { MemorySearch } from './search/MemorySearch.js';
+
+// Agent tools (PBI-3.6)
+export { SearchMemoryTool } from './tools/SearchMemoryTool.js';
