@@ -22,6 +22,8 @@ import {
   SubAgentCompletedEvent,
   SubAgentFailedEvent,
 } from './events.js';
+import type { IMessageBroker } from '../../communication/domain/IMessageBroker.js';
+import type { AgentStateManager } from '../../communication/infrastructure/AgentStateManager.js';
 
 /**
  * SubAgentManager class
@@ -76,7 +78,9 @@ export class SubAgentManager {
     private readonly eventBus: IEventBus,
     private readonly modelSelector: ModelSelector,
     private readonly contextManager: SmartCompactionSession,
-    private readonly systemPromptBuilder: ISystemPromptBuilder
+    private readonly systemPromptBuilder: ISystemPromptBuilder,
+    private readonly messageBroker?: IMessageBroker,
+    private readonly agentStateManager?: AgentStateManager
   ) {
     this.complexityAnalyzer = new ComplexityAnalyzer();
     this.setupEventHandlers();
@@ -127,6 +131,9 @@ export class SubAgentManager {
         new SubAgentCompletedEvent(agentId, true, durationMs)
       );
 
+      // Update communication layer
+      this.agentStateManager?.setStatus(agentId, 'completed', 'Task completed');
+
       console.log(`✅ Sub-agent ${agentId} completed (${durationMs}ms)`);
     });
 
@@ -156,6 +163,10 @@ export class SubAgentManager {
       await this.eventBus.publish(
         new SubAgentFailedEvent(agentId, error, agentInfo.task)
       );
+
+      // Update communication layer
+      this.agentStateManager?.setStatus(agentId, 'error', error);
+      this.agentStateManager?.recordError(agentId, error);
 
       console.error(`❌ Sub-agent ${agentId} failed: ${error}`);
     });
@@ -246,6 +257,13 @@ export class SubAgentManager {
           parentSessionId,
         };
         this.activeAgents.set(agentId, agentInfo);
+
+        // 6b. Register with communication layer
+        this.agentStateManager?.register(agentId, 'spawning');
+        this.agentStateManager?.setStatus(agentId, 'thinking', options.task);
+        if (parentSessionId) {
+          this.messageBroker?.registerRelationship(agentId, parentSessionId);
+        }
 
         // 7. Publish SubAgentSpawnedEvent
         await this.eventBus.publish(

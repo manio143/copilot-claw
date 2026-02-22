@@ -16,6 +16,8 @@ import { Result } from '../../core/types/Result.js';
 import { OpenClawStyleOrchestrator } from './OpenClawStyleOrchestrator.js';
 import { ForkableSession } from './ForkableSession.js';
 import { AgentInfo } from './types.js';
+import type { IMessageBroker } from '../../communication/domain/IMessageBroker.js';
+import type { AgentStateManager } from '../../communication/infrastructure/AgentStateManager.js';
 import {
   SessionsSpawnToolSchema,
   SessionsForkToolSchema,
@@ -159,7 +161,10 @@ class SessionsSendTool implements ITool {
   readonly schema = SessionsSendToolSchema.parameters;
   readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
-  constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
+  constructor(
+    private readonly orchestrator: OpenClawStyleOrchestrator,
+    private readonly messageBroker?: IMessageBroker
+  ) {}
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
     try {
@@ -174,10 +179,31 @@ class SessionsSendTool implements ITool {
         return Result.fail(new Error(`Agent not found: ${params.agentId}`));
       }
 
-      // TODO: Implement actual message sending in Phase 3+
-      // For now, return a placeholder acknowledging the message
+      // Route through MessageBroker if available
+      if (this.messageBroker) {
+        await this.messageBroker.send({
+          id: `send-${Date.now()}`,
+          from: 'main',
+          to: params.agentId,
+          type: 'request',
+          content: params.message,
+          priority: 'normal',
+          timestamp: Date.now(),
+        });
+
+        return Result.ok(
+          ToolResult.success({
+            agentId: params.agentId,
+            message: params.message,
+            status: 'delivered',
+            note: 'Message routed via MessageBroker',
+          })
+        );
+      }
+
+      // Fallback: direct log (no broker available)
       console.log(
-        `TODO: Send message to agent ${params.agentId}: ${params.message}`
+        `[sessions_send] Message to agent ${params.agentId}: ${params.message}`
       );
 
       return Result.ok(
@@ -185,7 +211,7 @@ class SessionsSendTool implements ITool {
           agentId: params.agentId,
           message: params.message,
           status: 'queued',
-          note: 'Message queued for agent (placeholder - full implementation in Phase 3+)',
+          note: 'Message queued (MessageBroker not available)',
         })
       );
     } catch (error) {
@@ -203,7 +229,10 @@ class SessionsStatusTool implements ITool {
   readonly schema = SessionsStatusToolSchema.parameters;
   readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
-  constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
+  constructor(
+    private readonly orchestrator: OpenClawStyleOrchestrator,
+    private readonly agentStateManager?: AgentStateManager
+  ) {}
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
     try {
@@ -214,7 +243,6 @@ class SessionsStatusTool implements ITool {
       const status = this.orchestrator.getAgentStatus(params.agentId);
       
       if (!status) {
-        // Return "not found" status instead of throwing
         return Result.ok(
           ToolResult.success({
             agentId: params.agentId,
@@ -225,6 +253,10 @@ class SessionsStatusTool implements ITool {
         );
       }
 
+      // Enrich with AgentStateManager data if available
+      const commState = this.agentStateManager?.getState(params.agentId);
+      const health = this.agentStateManager?.checkHealth(params.agentId);
+
       return Result.ok(
         ToolResult.success({
           agentId: status.agentId,
@@ -232,6 +264,17 @@ class SessionsStatusTool implements ITool {
           response: status.response,
           durationMs: status.durationMs,
           error: status.error,
+          // Phase 3B enrichments
+          health: health ?? 'unknown',
+          progress: commState?.progress,
+          currentAction: commState?.currentAction,
+          currentTool: commState?.currentTool,
+          metrics: commState?.metrics ? {
+            toolCallCount: commState.metrics.toolCallCount,
+            messageCount: commState.metrics.messageCount,
+            tokensUsed: commState.metrics.tokensUsed,
+          } : undefined,
+          pendingMessages: commState?.pendingInjections ?? 0,
           message: `Agent ${params.agentId} status: ${status.status}`,
         })
       );
@@ -264,7 +307,9 @@ class SessionsStatusTool implements ITool {
 export async function registerSubAgentTools(
   toolRegistry: IToolRegistry,
   orchestrator: OpenClawStyleOrchestrator,
-  forkable: ForkableSession
+  forkable: ForkableSession,
+  messageBroker?: IMessageBroker,
+  agentStateManager?: AgentStateManager
 ): Promise<void> {
   // 1. Register sessions_spawn tool
   const spawnTool = new SessionsSpawnTool(orchestrator);
@@ -287,15 +332,15 @@ export async function registerSubAgentTools(
     throw listResult.getError();
   }
 
-  // 4. Register sessions_send tool
-  const sendTool = new SessionsSendTool(orchestrator);
+  // 4. Register sessions_send tool (with MessageBroker)
+  const sendTool = new SessionsSendTool(orchestrator, messageBroker);
   const sendResult = await toolRegistry.register(sendTool);
   if (sendResult.isFailure()) {
     throw sendResult.getError();
   }
 
-  // 5. Register sessions_status tool
-  const statusTool = new SessionsStatusTool(orchestrator);
+  // 5. Register sessions_status tool (with AgentStateManager)
+  const statusTool = new SessionsStatusTool(orchestrator, agentStateManager);
   const statusResult = await toolRegistry.register(statusTool);
   if (statusResult.isFailure()) {
     throw statusResult.getError();
@@ -305,8 +350,8 @@ export async function registerSubAgentTools(
   console.log('   - sessions_spawn: Spawn new sub-agent (non-blocking)');
   console.log('   - sessions_fork: Fork with context');
   console.log('   - sessions_list: List active agents');
-  console.log('   - sessions_send: Send message to agent');
-  console.log('   - sessions_status: Check agent status');
+  console.log(`   - sessions_send: Send message to agent${messageBroker ? ' (via MessageBroker)' : ' (direct)'}`);
+  console.log(`   - sessions_status: Check agent status${agentStateManager ? ' (enriched)' : ''}`);
 }
 
 // Export legacy handler functions for backward compatibility

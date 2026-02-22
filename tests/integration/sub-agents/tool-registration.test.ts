@@ -356,7 +356,7 @@ describe('Sub-Agent Tool Registration Integration', () => {
       const data = toolResult.getData() as any;
       expect(data.agentId).toBe('agent-789');
       expect(data.message).toBe('Please analyze this further');
-      expect(data.status).toBe('queued');
+      expect(['queued', 'delivered']).toContain(data.status);
 
       getInfoSpy.mockRestore();
     });

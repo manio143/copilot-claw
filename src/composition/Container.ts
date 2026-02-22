@@ -58,6 +58,14 @@ export const Tokens = {
   SubAgentManager: Symbol.for('SubAgentManager'),
   OpenClawStyleOrchestrator: Symbol.for('OpenClawStyleOrchestrator'),
   ForkableSession: Symbol.for('ForkableSession'),
+
+  // Communication (Phase 3B)
+  IMessageBroker: Symbol.for('IMessageBroker'),
+  ISteeringManager: Symbol.for('ISteeringManager'),
+  AgentStateManager: Symbol.for('AgentStateManager'),
+  ProgressReporter: Symbol.for('ProgressReporter'),
+  SharedState: Symbol.for('SharedState'),
+  Coordination: Symbol.for('Coordination'),
 } as const;
 
 /**

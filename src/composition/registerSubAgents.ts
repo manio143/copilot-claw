@@ -22,6 +22,12 @@ import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
 import { ConfigLoader } from '../core/config/ConfigLoader.js';
+import { MessageBroker } from '../communication/infrastructure/MessageBroker.js';
+import { AgentStateManager } from '../communication/infrastructure/AgentStateManager.js';
+import { SteeringManager } from '../communication/infrastructure/SteeringManager.js';
+import { ProgressReporter } from '../communication/infrastructure/ProgressReporter.js';
+import { SharedState } from '../communication/infrastructure/SharedState.js';
+import { Coordination } from '../communication/infrastructure/Coordination.js';
 
 /**
  * Register sub-agent slice dependencies
@@ -60,7 +66,28 @@ export async function registerSubAgents(): Promise<void> {
   Container.registerInstance(Tokens.SmartCompactionSession, smartCompactionSession);
   logger.debug('SmartCompactionSession registered');
 
-  // 3. Register SubAgentManager (singleton)
+  // 3. Register Communication layer (Phase 3B)
+  const messageBroker = new MessageBroker(logger);
+  Container.registerInstance(Tokens.IMessageBroker, messageBroker);
+
+  const agentStateManager = new AgentStateManager(logger);
+  Container.registerInstance(Tokens.AgentStateManager, agentStateManager);
+
+  const steeringManager = new SteeringManager(logger);
+  Container.registerInstance(Tokens.ISteeringManager, steeringManager);
+
+  const progressReporter = new ProgressReporter(messageBroker, agentStateManager, logger);
+  Container.registerInstance(Tokens.ProgressReporter, progressReporter);
+
+  const sharedState = new SharedState();
+  Container.registerInstance(Tokens.SharedState, sharedState);
+
+  const coordination = new Coordination();
+  Container.registerInstance(Tokens.Coordination, coordination);
+
+  logger.debug('Communication layer registered (Phase 3B)');
+
+  // 4. Register SubAgentManager (singleton, with communication layer)
   const systemPromptBuilder = Container.resolve<ISystemPromptBuilder>(Tokens.ISystemPromptBuilder);
   const subAgentManager = new SubAgentManager(
     copilotClient,
@@ -68,10 +95,12 @@ export async function registerSubAgents(): Promise<void> {
     eventBus,
     modelSelector,
     smartCompactionSession,
-    systemPromptBuilder
+    systemPromptBuilder,
+    messageBroker,
+    agentStateManager
   );
   Container.registerInstance(Tokens.SubAgentManager, subAgentManager);
-  logger.debug('SubAgentManager registered');
+  logger.debug('SubAgentManager registered (with communication)');
 
   // 4. Register OpenClawStyleOrchestrator (singleton)
   const openClawStyleOrchestrator = new OpenClawStyleOrchestrator(subAgentManager);
@@ -87,10 +116,10 @@ export async function registerSubAgents(): Promise<void> {
   Container.registerInstance(Tokens.ForkableSession, forkableSession);
   logger.debug('ForkableSession registered');
 
-  // 6. Register sub-agent tools with Phase 0 tool system
+  // 6. Register sub-agent tools with Phase 0 tool system (with communication deps)
   const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
   try {
-    await registerSubAgentTools(toolRegistry, openClawStyleOrchestrator, forkableSession);
+    await registerSubAgentTools(toolRegistry, openClawStyleOrchestrator, forkableSession, messageBroker, agentStateManager);
     logger.debug('Sub-agent tools registered with tool system');
   } catch (err) {
     logger.error('Failed to register sub-agent tools', err as Error);
@@ -101,6 +130,12 @@ export async function registerSubAgents(): Promise<void> {
     components: [
       'ModelSelector',
       'SmartCompactionSession',
+      'MessageBroker',
+      'AgentStateManager',
+      'SteeringManager',
+      'ProgressReporter',
+      'SharedState',
+      'Coordination',
       'SubAgentManager',
       'OpenClawStyleOrchestrator',
       'ForkableSession',
