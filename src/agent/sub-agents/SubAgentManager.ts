@@ -68,6 +68,11 @@ export class SubAgentManager {
   private completedAgents: Map<string, AgentInfo> = new Map();
 
   /**
+   * Completion waiters - resolve when agent finishes
+   */
+  private completionWaiters: Map<string, Array<(info: AgentInfo) => void>> = new Map();
+
+  /**
    * Complexity analyzer for task analysis
    */
   private complexityAnalyzer: ComplexityAnalyzer;
@@ -134,6 +139,13 @@ export class SubAgentManager {
       // Update communication layer
       this.agentStateManager?.setStatus(agentId, 'completed', 'Task completed');
 
+      // Notify any waiters
+      const waiters = this.completionWaiters.get(agentId);
+      if (waiters) {
+        waiters.forEach(resolve => resolve(agentInfo));
+        this.completionWaiters.delete(agentId);
+      }
+
       console.log(`✅ Sub-agent ${agentId} completed (${durationMs}ms)`);
     });
 
@@ -167,6 +179,13 @@ export class SubAgentManager {
       // Update communication layer
       this.agentStateManager?.setStatus(agentId, 'error', error);
       this.agentStateManager?.recordError(agentId, error);
+
+      // Notify any waiters
+      const waiters = this.completionWaiters.get(agentId);
+      if (waiters) {
+        waiters.forEach(resolve => resolve(agentInfo));
+        this.completionWaiters.delete(agentId);
+      }
 
       console.error(`❌ Sub-agent ${agentId} failed: ${error}`);
     });
@@ -465,10 +484,54 @@ export class SubAgentManager {
   }
 
   /**
+   * Wait for an agent to complete (or fail), with timeout.
+   * If agent is already completed/failed, returns immediately.
+   */
+  async waitForCompletion(agentId: string, timeoutMs: number = 30000): Promise<AgentInfo | undefined> {
+    // Check if already done
+    const active = this.activeAgents.get(agentId);
+    if (active && (active.status === 'completed' || active.status === 'failed')) {
+      return active;
+    }
+    const completed = this.completedAgents.get(agentId);
+    if (completed) {
+      return completed;
+    }
+    if (!active) {
+      return undefined; // not found
+    }
+
+    // Wait for completion event
+    return new Promise<AgentInfo | undefined>((resolve) => {
+      const timer = setTimeout(() => {
+        // Remove this waiter on timeout
+        const waiters = this.completionWaiters.get(agentId);
+        if (waiters) {
+          const idx = waiters.indexOf(resolve as any);
+          if (idx >= 0) waiters.splice(idx, 1);
+          if (waiters.length === 0) this.completionWaiters.delete(agentId);
+        }
+        // Return current state (still running)
+        resolve(this.activeAgents.get(agentId) ?? this.completedAgents.get(agentId));
+      }, timeoutMs);
+
+      const waiter = (info: AgentInfo) => {
+        clearTimeout(timer);
+        resolve(info);
+      };
+
+      if (!this.completionWaiters.has(agentId)) {
+        this.completionWaiters.set(agentId, []);
+      }
+      this.completionWaiters.get(agentId)!.push(waiter);
+    });
+  }
+
+  /**
    * Get status of a specific agent
    * 
    * @param agentId - Agent ID to query
-   * @returns Agent status or undefined if not found
+      * @returns Agent status or undefined if not found
    */
   getAgentStatus(agentId: string): { 
     agentId: string; 

@@ -172,32 +172,23 @@ DO NOT call the same tool repeatedly with the same parameters.
 
 **✅ DO:**
 - Spawn the agent with a clear, specific task
-- Wait for the sub-agent to send you a completion message via sessions_send
-- Trust that the sub-agent will notify you when done
-- Respond to the user once you receive the completion message
+- Use \`sessions_status\` with \`wait: true\` to block until the agent completes
+- For multiple agents, you can check each with \`wait: true\` sequentially after spawning all
 
 **❌ DO NOT:**
-- Poll sessions_status repeatedly (the sub-agent will notify you)
-- Call sessions_status more than ONCE per minute per agent
-- Continue working on other tasks while waiting (stay focused on this conversation)
+- Poll sessions_status repeatedly without \`wait: true\`
 - Give up if the agent doesn't respond within 10 seconds (complex tasks take time)
 
-### Recognizing completion:
+### Getting results:
 
-Sub-agents will send a message starting with "Task complete:" when they finish.
-When you receive this message:
-1. Read the summary they provided
-2. Use that information to respond to the user
-3. Do NOT call sessions_status again (you already have the result)
+Call \`sessions_status\` with \`wait: true\` and optionally \`timeoutMs\` (default 30s, max 120s).
+This blocks until the agent completes, then returns the full response.
 
-### If you must check status:
-
-Only call sessions_status if:
-- More than 60 seconds have passed since spawn
-- You haven't received a completion message
-- You need to verify the agent is still running
-
-Minimum 60 seconds between status checks for the same agent.
+Example flow:
+1. Spawn agent A and agent B (non-blocking)
+2. \`sessions_status({ agentId: "A", wait: true, timeoutMs: 60000 })\` → blocks until A completes
+3. \`sessions_status({ agentId: "B", wait: true, timeoutMs: 60000 })\` → blocks until B completes
+4. Use both results to respond to the user
 
 ## File Reading Strategy
 

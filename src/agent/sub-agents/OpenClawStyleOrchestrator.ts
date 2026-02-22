@@ -163,6 +163,13 @@ export class OpenClawStyleOrchestrator {
   }
 
   /**
+   * Wait for an agent to complete, with timeout.
+   */
+  async waitForCompletion(agentId: string, timeoutMs?: number) {
+    return this.subAgentManager.waitForCompletion(agentId, timeoutMs);
+  }
+
+  /**
    * Destroy a specific agent
    * 
    * Delegates to SubAgentManager.

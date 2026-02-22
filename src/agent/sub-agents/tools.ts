@@ -238,7 +238,15 @@ class SessionsStatusTool implements ITool {
     try {
       const params = parameters as {
         agentId: string;
+        wait?: boolean;
+        timeoutMs?: number;
       };
+
+      // If wait=true, block until completion
+      if (params.wait) {
+        const timeout = Math.min(params.timeoutMs ?? 30000, 120000);
+        await this.orchestrator.waitForCompletion(params.agentId, timeout);
+      }
 
       const status = this.orchestrator.getAgentStatus(params.agentId);
       
