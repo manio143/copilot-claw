@@ -86,7 +86,7 @@ export class ScriptTool implements ITool {
         const child = spawn(cmd, cmdArgs, {
           cwd: this.options.cwd,
           env: { ...process.env, ...this.options.env },
-          stdio: this.options.input === 'stdin' ? 'pipe' : 'inherit',
+          stdio: ['pipe', 'pipe', 'pipe'],
         });
 
         let stdout = '';

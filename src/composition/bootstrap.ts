@@ -120,8 +120,8 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
   logger.info('Core services with tracing initialized');
 
   // 3. Register slices
-  await registerPlugins();
   registerTools();
+  await registerPlugins();
   registerMCP();
   registerAgent(appConfig);
   await registerSubAgents();

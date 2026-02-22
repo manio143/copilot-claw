@@ -325,6 +325,7 @@ export class StartCommand extends BaseCommand {
     // Handle readline close
     rl.on('close', () => {
       console.log('\nGoodbye! 👋\n');
+      process.exit(0);
     });
   }
 
