@@ -288,6 +288,15 @@ export class StartCommand extends BaseCommand {
 
     let isProcessing = false;
 
+    // Register async response handler for sub-agent completions
+    sessionManager.onAsyncResponse((response: string, source?: string) => {
+      const label = source ? ` (from sub-agent ${source})` : '';
+      console.log(`\n🔔${label}\n🤖 ${response}`);
+      if (!isProcessing) {
+        rl.prompt();
+      }
+    });
+
     // Display initial prompt
     rl.prompt();
 

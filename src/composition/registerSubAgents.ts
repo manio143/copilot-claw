@@ -21,6 +21,7 @@ import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
+import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager.js';
 import { ConfigLoader } from '../core/config/ConfigLoader.js';
 import { MessageBroker } from '../communication/infrastructure/MessageBroker.js';
 import { AgentStateManager } from '../communication/infrastructure/AgentStateManager.js';
@@ -89,6 +90,18 @@ export async function registerSubAgents(): Promise<void> {
 
   // 4. Register SubAgentManager (singleton, with communication layer)
   const systemPromptBuilder = Container.resolve<ISystemPromptBuilder>(Tokens.ISystemPromptBuilder);
+  const sessionManager = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);
+
+  // Event-driven wake-up: inject sub-agent results into parent session
+  const onChildComplete = (content: string, source: string) => {
+    sessionManager.injectMessage(content, source).catch((err) => {
+      logger.warn('Failed to inject sub-agent result into parent session', {
+        source,
+        error: (err as Error).message,
+      });
+    });
+  };
+
   const subAgentManager = new SubAgentManager(
     copilotClient,
     tracer,
@@ -97,7 +110,8 @@ export async function registerSubAgents(): Promise<void> {
     smartCompactionSession,
     systemPromptBuilder,
     messageBroker,
-    agentStateManager
+    agentStateManager,
+    onChildComplete
   );
   Container.registerInstance(Tokens.SubAgentManager, subAgentManager);
   logger.debug('SubAgentManager registered (with communication)');

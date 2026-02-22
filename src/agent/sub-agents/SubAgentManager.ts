@@ -85,7 +85,8 @@ export class SubAgentManager {
     private readonly contextManager: SmartCompactionSession,
     private readonly systemPromptBuilder: ISystemPromptBuilder,
     private readonly messageBroker?: IMessageBroker,
-    private readonly agentStateManager?: AgentStateManager
+    private readonly agentStateManager?: AgentStateManager,
+    private readonly onChildComplete?: (content: string, source: string) => void
   ) {
     this.complexityAnalyzer = new ComplexityAnalyzer();
     this.setupEventHandlers();
@@ -163,6 +164,15 @@ export class SubAgentManager {
       }
 
       console.log(`✅ Sub-agent ${agentId} completed (${durationMs}ms)`);
+
+      // Wake up parent session with completion result
+      if (agentInfo.parentSessionId && this.onChildComplete) {
+        const summary = agentInfo.response || '(no response)';
+        this.onChildComplete(
+          `Task "${agentInfo.task}" completed (${durationMs}ms):\n${summary}`,
+          agentId
+        );
+      }
     });
 
     // Listen for error events to track failures
@@ -217,6 +227,14 @@ export class SubAgentManager {
       }
 
       console.error(`❌ Sub-agent ${agentId} failed: ${error}`);
+
+      // Wake up parent session with failure notification
+      if (agentInfo.parentSessionId && this.onChildComplete) {
+        this.onChildComplete(
+          `Task "${agentInfo.task}" failed: ${error}`,
+          agentId
+        );
+      }
     });
 
     // Listen for tool execution events to track sub-agent progress

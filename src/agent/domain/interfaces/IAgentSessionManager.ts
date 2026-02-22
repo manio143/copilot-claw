@@ -133,6 +133,28 @@ export interface IAgentSessionManager {
   sendMessage(message: string): Promise<Result<string, Error>>;
 
   /**
+   * Inject a system message and trigger an agent turn.
+   * 
+   * Used for event-driven wake-up: sub-agent completions, scheduled events, etc.
+   * Works like sendMessage but the message is presented as a system notification,
+   * not a user message.
+   * 
+   * @param content - Message content to inject
+   * @param source - Source identifier (e.g., sub-agent ID)
+   * @returns Agent response or error
+   */
+  injectMessage(content: string, source?: string): Promise<Result<string, Error>>;
+
+  /**
+   * Register a callback for async responses (e.g., from injected messages).
+   * Multiple callbacks can be registered.
+   * 
+   * @param callback - Called with the response text whenever the agent responds
+   *                   to an injected message
+   */
+  onAsyncResponse(callback: (response: string, source?: string) => void): void;
+
+  /**
    * Execute a tool
    * 
    * Routes tool execution to the appropriate handler (plugin or MCP)

@@ -522,6 +522,100 @@ describe('AgentSessionManager', () => {
     });
   });
 
+  describe('injectMessage', () => {
+    it('should fail if session not running', async () => {
+      const result = await manager.injectMessage('Sub-agent done');
+      expect(result.isFailure()).toBe(true);
+      expect(result.getError().message).toContain('not running');
+    });
+
+    it('should inject message and return response when running', async () => {
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      const result = await manager.injectMessage('Task completed: found 3 issues', 'analyzer-1');
+
+      expect(result.isSuccess()).toBe(true);
+      expect(result.getValue()).toBe('Test response');
+      expect(mockCopilotClient.sendMessage).toHaveBeenCalledWith(
+        'test-session-id',
+        expect.objectContaining({
+          role: 'user',
+          content: expect.stringContaining('analyzer-1'),
+        })
+      );
+    });
+
+    it('should notify async response callbacks', async () => {
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      const callback = jest.fn();
+      manager.onAsyncResponse(callback);
+
+      await manager.injectMessage('Done', 'worker-1');
+
+      expect(callback).toHaveBeenCalledWith('Test response', 'worker-1');
+    });
+
+    it('should queue injection if session is busy', async () => {
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Make sendMessage slow
+      let resolveFirst: any;
+      mockCopilotClient.sendMessage = jest.fn().mockImplementation(() => {
+        return new Promise((resolve) => {
+          resolveFirst = resolve;
+        });
+      });
+
+      // Start a user message (will block)
+      const userMsgPromise = manager.sendMessage('Hello');
+
+      // Inject while busy — should queue
+      const injectPromise = manager.injectMessage('Sub-agent done', 'worker');
+
+      // Resolve the first message
+      resolveFirst(Result.ok({
+        content: 'User response',
+        finishReason: 'stop',
+      }));
+
+      // Now mock normal response for queued injection
+      mockCopilotClient.sendMessage = jest.fn().mockResolvedValue(Result.ok({
+        content: 'Injection response',
+        finishReason: 'stop',
+      }));
+
+      const [userResult, injectResult] = await Promise.all([userMsgPromise, injectPromise]);
+
+      expect(userResult.isSuccess()).toBe(true);
+      expect(injectResult.isSuccess()).toBe(true);
+    });
+  });
+
   describe('isRunning', () => {
     it('should return false initially', () => {
       expect(manager.isRunning()).toBe(false);

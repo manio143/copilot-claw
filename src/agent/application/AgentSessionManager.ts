@@ -66,6 +66,9 @@ export class AgentSessionManager implements IAgentSessionManager {
   private initialized = false;
   private config?: AgentSessionConfig;
   private eventSubscriptions: Array<() => void> = []; // Track subscriptions for cleanup
+  private asyncResponseCallbacks: Array<(response: string, source?: string) => void> = [];
+  private processingLock = false;
+  private messageQueue: Array<{ content: string; source?: string; resolve: (r: Result<string, Error>) => void }> = [];
   
   // Session state (ported from BasicAgentSession)
   private sessionId: SessionId;
@@ -738,27 +741,119 @@ export class AgentSessionManager implements IAgentSessionManager {
         this.history = this.history.append(userMessage);
 
         // Send with tool call loop handling
-        const finalResponse = await this.sendMessageWithToolLoop(userMessage, span);
+        this.processingLock = true;
+        try {
+          const finalResponse = await this.sendMessageWithToolLoop(userMessage, span);
 
-        if (finalResponse.isFailure()) {
-          return Result.fail(finalResponse.getError());
+          if (finalResponse.isFailure()) {
+            return Result.fail(finalResponse.getError());
+          }
+
+          span.setAttribute('response.length', finalResponse.getValue().content.length);
+          span.setStatus('ok');
+
+          this.logger.debug('Message sent successfully', {
+            messageLength: message.length,
+            responseLength: finalResponse.getValue().content.length,
+          });
+
+          return Result.ok(finalResponse.getValue().content);
+        } finally {
+          this.processingLock = false;
+
+          // Process queued injections
+          if (this.messageQueue.length > 0) {
+            const next = this.messageQueue.shift()!;
+            this.processInjection(next.content, next.source).then(next.resolve);
+          }
         }
-
-        span.setAttribute('response.length', finalResponse.getValue().content.length);
-        span.setStatus('ok');
-
-        this.logger.debug('Message sent successfully', {
-          messageLength: message.length,
-          responseLength: finalResponse.getValue().content.length,
-        });
-
-        return Result.ok(finalResponse.getValue().content);
       } catch (error: any) {
         this.logger.error('Failed to send message', error);
         span.setStatus('error', error.message);
         return Result.fail(error);
       }
     });
+  }
+
+  /**
+   * Inject a system message and trigger an agent turn.
+   * 
+   * If the session is currently processing another message, the injection
+   * is queued and will be processed after the current turn completes.
+   */
+  async injectMessage(content: string, source?: string): Promise<Result<string, Error>> {
+    if (!this.running) {
+      return Result.fail(new Error('Agent session not running'));
+    }
+
+    // If currently processing, queue the injection
+    if (this.processingLock) {
+      return new Promise<Result<string, Error>>((resolve) => {
+        this.messageQueue.push({ content, source, resolve });
+        this.logger.debug('Injection queued (session busy)', { source, queueSize: this.messageQueue.length });
+      });
+    }
+
+    return this.processInjection(content, source);
+  }
+
+  /**
+   * Register a callback for async responses from injected messages.
+   */
+  onAsyncResponse(callback: (response: string, source?: string) => void): void {
+    this.asyncResponseCallbacks.push(callback);
+  }
+
+  /**
+   * Process an injected message (internal)
+   */
+  private async processInjection(content: string, source?: string): Promise<Result<string, Error>> {
+    this.processingLock = true;
+
+    try {
+      const label = source ? `[Sub-agent ${source}]` : '[System]';
+      const injectedContent = `${label} ${content}`;
+
+      this.logger.info('Processing injected message', { source, contentLength: content.length });
+
+      // Create as user message (models respond to user messages, not system)
+      const injectedMessage: Message = {
+        role: 'user',
+        content: injectedContent,
+      };
+
+      this.history = this.history.append(injectedMessage);
+
+      const result = await this.sendMessageWithToolLoop(
+        injectedMessage,
+        { setAttribute: () => {}, setStatus: () => {} } as any // lightweight span
+      );
+
+      if (result.isFailure()) {
+        return Result.fail(result.getError());
+      }
+
+      const responseText = result.getValue().content;
+
+      // Notify async response callbacks
+      for (const cb of this.asyncResponseCallbacks) {
+        try {
+          cb(responseText, source);
+        } catch (err) {
+          this.logger.warn('Async response callback error', { error: (err as Error).message });
+        }
+      }
+
+      return Result.ok(responseText);
+    } finally {
+      this.processingLock = false;
+
+      // Process queued injections
+      if (this.messageQueue.length > 0) {
+        const next = this.messageQueue.shift()!;
+        this.processInjection(next.content, next.source).then(next.resolve);
+      }
+    }
   }
 
   /**
