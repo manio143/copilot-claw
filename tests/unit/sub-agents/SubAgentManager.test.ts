@@ -701,6 +701,15 @@ describe('SubAgentManager', () => {
         timestamp: new Date(),
       });
 
+      // Simulate session.idle to finalize completion
+      await mockEventBus.publish({
+        type: 'session.idle',
+        payload: {
+          sessionId: result.sessionId,
+        },
+        timestamp: new Date(),
+      });
+
       // Verify MessageBroker.send was called with completion message
       expect(mockBroker.send).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -749,6 +758,11 @@ describe('SubAgentManager', () => {
           sessionId: result.sessionId,
           content: 'Done',
         },
+        timestamp: new Date(),
+      });
+      await mockEventBus.publish({
+        type: 'session.idle',
+        payload: { sessionId: result.sessionId },
         timestamp: new Date(),
       });
 
@@ -861,13 +875,18 @@ describe('SubAgentManager', () => {
     it('should resolve immediately for already-completed agents', async () => {
       const result = await manager.spawn({ task: 'Quick task' });
 
-      // Simulate completion
+      // Simulate content accumulation + idle to finalize
       await mockEventBus.publish({
         type: 'assistant.message',
         payload: {
           sessionId: result.sessionId,
           content: 'Done!',
         },
+        timestamp: new Date(),
+      });
+      await mockEventBus.publish({
+        type: 'session.idle',
+        payload: { sessionId: result.sessionId },
         timestamp: new Date(),
       });
 
@@ -890,6 +909,11 @@ describe('SubAgentManager', () => {
             sessionId: result.sessionId,
             content: 'Finally done',
           },
+          timestamp: new Date(),
+        });
+        await mockEventBus.publish({
+          type: 'session.idle',
+          payload: { sessionId: result.sessionId },
           timestamp: new Date(),
         });
       }, 50);

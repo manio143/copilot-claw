@@ -141,7 +141,7 @@ export const SessionsSendToolSchema = {
 export const SessionsStatusToolSchema = {
   name: 'sessions_status',
   description:
-    'Check the status of a spawned sub-agent. Optionally wait for completion with a timeout. Returns the current status (running/completed/failed), response (if completed), duration, and any error messages.',
+    'Check the current status of a spawned sub-agent. Returns status (running/completed/failed), response (if completed), duration, and health info. Note: you do NOT need to poll this — sub-agents automatically send you a message when they complete.',
   parameters: {
     type: 'object' as const,
     properties: {
@@ -149,16 +149,6 @@ export const SessionsStatusToolSchema = {
         type: 'string' as const,
         description:
           'ID of the sub-agent to check. This is the agentId returned from sessions_spawn.',
-      },
-      wait: {
-        type: 'boolean' as const,
-        description:
-          'If true, block until the agent completes or the timeout is reached. Default: false.',
-      },
-      timeoutMs: {
-        type: 'number' as const,
-        description:
-          'Max milliseconds to wait when wait=true. Default: 30000 (30s). Max: 120000 (2min).',
       },
     },
     required: ['agentId'],

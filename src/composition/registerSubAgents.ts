@@ -113,7 +113,7 @@ export async function registerSubAgents(): Promise<void> {
   logger.debug('SubAgentManager registered (with communication)');
 
   // 4. Register OpenClawStyleOrchestrator (singleton)
-  const openClawStyleOrchestrator = new OpenClawStyleOrchestrator(subAgentManager);
+  const openClawStyleOrchestrator = new OpenClawStyleOrchestrator(subAgentManager, 'main');
   Container.registerInstance(Tokens.OpenClawStyleOrchestrator, openClawStyleOrchestrator);
   logger.debug('OpenClawStyleOrchestrator registered');
 

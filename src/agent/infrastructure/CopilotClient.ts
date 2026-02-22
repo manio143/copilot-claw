@@ -259,6 +259,14 @@ export class CopilotClient implements ICopilotClient {
             this.logger.info('SDK session.idle - session is ready for next message', {
               sessionId,
             });
+            // Publish to domain event bus for sub-agent completion tracking
+            if (this.eventBus) {
+              this.eventBus.publish({
+                eventName: 'session.idle',
+                occurredAt: new Date(),
+                payload: { sessionId },
+              }).catch(() => {});
+            }
           } else if (event.type === 'session.error') {
             this.logger.error('SDK session.error', new Error(event.data?.message || 'Unknown error'), {
               sessionId,

@@ -92,22 +92,46 @@ export class SubAgentManager {
   }
 
   /**
+   * Accumulated response content for sub-agents (keyed by agentId).
+   * Collects content from assistant.message events until session.idle fires.
+   */
+  private pendingResponses: Map<string, string> = new Map();
+
+  /**
    * Setup event handlers for tracking sub-agent completion
-   * Listens for assistant.message events to detect when child agents complete
+   * 
+   * Listens for assistant.message to accumulate response content,
+   * and session.idle to finalize completion and notify parent.
    * 
    * @private
    */
   private setupEventHandlers(): void {
-    // Listen for assistant.message events to track completion
+    // Accumulate response content from assistant.message events
     this.eventBus.subscribe('assistant.message', async (event: any) => {
       const sessionId = event.payload?.sessionId;
       if (!sessionId) return;
 
-      // Find agent by session ID
       const agentEntry = Array.from(this.activeAgents.entries()).find(
         ([_, info]) => info.sessionId === sessionId
       );
+      if (!agentEntry) return;
 
+      const [agentId] = agentEntry;
+      const content = event.payload?.content || '';
+      if (content) {
+        // Keep only the latest non-empty content (the final response)
+        this.pendingResponses.set(agentId, content);
+      }
+    });
+
+    // Finalize on session.idle — the sub-agent is done
+    this.eventBus.subscribe('session.idle', async (event: any) => {
+      const sessionId = event.payload?.sessionId;
+      if (!sessionId) return;
+
+      const agentEntry = Array.from(this.activeAgents.entries()).find(
+        ([_, info]) => info.sessionId === sessionId
+      );
       if (!agentEntry) return;
 
       const [agentId, agentInfo] = agentEntry;
@@ -115,13 +139,14 @@ export class SubAgentManager {
       // Only process if agent is still running
       if (agentInfo.status !== 'running') return;
 
-      // Update agent status to completed
+      // Finalize completion
       const endTime = Date.now();
       const durationMs = endTime - agentInfo.spawned.getTime();
 
       agentInfo.status = 'completed';
-      agentInfo.response = event.payload?.content || '';
+      agentInfo.response = this.pendingResponses.get(agentId) || '';
       agentInfo.durationMs = durationMs;
+      this.pendingResponses.delete(agentId);
 
       // Move to completed history
       this.completedAgents.set(agentId, agentInfo);
@@ -142,7 +167,7 @@ export class SubAgentManager {
       // Auto-notify parent session (infrastructure-level, not LLM-dependent)
       if (agentInfo.parentSessionId && this.messageBroker) {
         const summary = agentInfo.response
-          ? `Sub-agent "${agentId}" completed: ${agentInfo.response}`
+          ? `Sub-agent "${agentId}" completed:\n${agentInfo.response}`
           : `Sub-agent "${agentId}" completed (no response captured)`;
         await this.messageBroker.send({
           id: `completion-${agentId}-${Date.now()}`,

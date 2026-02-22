@@ -70,6 +70,7 @@ export class AgentSessionManager implements IAgentSessionManager {
   private asyncResponseCallbacks: Array<(response: string, source?: string) => void> = [];
   private processingLock = false;
   private messageQueue: Array<{ content: string; source?: string; resolve: (r: Result<string, Error>) => void }> = [];
+  private pendingBrokerMessages: Array<import('../../communication/domain/Message.js').Message> = [];
   
   // Session state (ported from BasicAgentSession)
   private sessionId: SessionId;
@@ -105,6 +106,7 @@ export class AgentSessionManager implements IAgentSessionManager {
   setMessageBroker(broker: IMessageBroker): void {
     this.messageBroker = broker;
     this.setupMessageBrokerSubscription();
+    this.logger.info('MessageBroker subscription set up for main agent');
   }
 
   /**
@@ -119,20 +121,46 @@ export class AgentSessionManager implements IAgentSessionManager {
     if (!this.messageBroker) return;
 
     this.messageBroker.subscribe('main', (message) => {
-      const source = message.from || 'unknown';
-      const label = message.type === 'completion' ? '✅' : message.type === 'notification' ? '🔔' : '📨';
-      const content = `${label} ${message.content}`;
-
-      this.injectMessage(content, source).catch((err) => {
-        this.logger.warn('Failed to inject message from MessageBroker', {
-          source,
-          type: message.type,
-          error: (err as Error).message,
-        });
+      this.logger.info('MessageBroker message received', {
+        from: message.from,
+        type: message.type,
+        processingLock: this.processingLock,
       });
+      if (this.processingLock) {
+        // Agent is busy (in tool loop) — queue for delivery after tools return
+        this.pendingBrokerMessages.push(message);
+        this.logger.debug('MessageBroker message queued (agent busy)', {
+          from: message.from,
+          type: message.type,
+          queueSize: this.pendingBrokerMessages.length,
+        });
+      } else {
+        // Agent is idle — wake it up with injected message
+        const source = message.from || 'unknown';
+        const label = message.type === 'completion' ? '✅' : message.type === 'notification' ? '🔔' : '📨';
+        const content = `${label} ${message.content}`;
+
+        this.injectMessage(content, source).catch((err) => {
+          this.logger.warn('Failed to inject message from MessageBroker', {
+            source,
+            type: message.type,
+            error: (err as Error).message,
+          });
+        });
+      }
     });
 
     this.logger.debug('Subscribed to MessageBroker as main agent');
+  }
+
+  /**
+   * Drain pending broker messages (called after tool execution in the tool loop).
+   */
+  private drainPendingMessages(): Array<import('../../communication/domain/Message.js').Message> {
+    if (this.pendingBrokerMessages.length === 0) return [];
+    const messages = [...this.pendingBrokerMessages];
+    this.pendingBrokerMessages = [];
+    return messages;
   }
 
   private setupEventHandlers(): void {
@@ -951,7 +979,31 @@ export class AgentSessionManager implements IAgentSessionManager {
 
       // Check if response contains tool calls
       if (!response.toolCalls || response.toolCalls.length === 0) {
-        // No tool calls - return final response
+        // No tool calls — check for pending messages before returning
+        const finalPending = this.drainPendingMessages();
+        if (finalPending.length > 0) {
+          // Messages arrived during the SDK call — feed them in and continue the loop
+          const pendingContent = finalPending
+            .map(msg => {
+              const label = msg.type === 'completion' ? '✅' : '📨';
+              return `--- Incoming message from ${msg.from} ---\n${label} ${msg.content}`;
+            })
+            .join('\n\n');
+
+          this.logger.info('Pending messages arrived during final response, continuing loop', {
+            count: finalPending.length,
+          });
+
+          const pendingMessage: Message = {
+            role: 'user',
+            content: pendingContent,
+          };
+          this.history = this.history.append(pendingMessage);
+          currentMessage = pendingMessage;
+          continue; // Re-enter the loop so the model can process these
+        }
+
+        // Truly done — no tool calls, no pending messages
         parentSpan.setAttribute('totalIterations', iterationCount);
         parentSpan.setAttribute('finishReason', response.finishReason);
         parentSpan.setAttribute('historyLength', this.history.length);
@@ -967,10 +1019,28 @@ export class AgentSessionManager implements IAgentSessionManager {
 
       const toolResults = toolResultsResult.getValue();
 
-      // Create message with tool results to send back
+      // After tools execute, check for pending messages from MessageBroker
+      // (e.g., sub-agent completions that arrived during tool execution)
+      const pendingMessages = this.drainPendingMessages();
+      let toolResultContent = this.formatToolResultsAsMessage(toolResults);
+      if (pendingMessages.length > 0) {
+        const pendingSection = pendingMessages
+          .map(msg => {
+            const label = msg.type === 'completion' ? '✅' : '📨';
+            return `\n\n--- Incoming message from ${msg.from} ---\n${label} ${msg.content}`;
+          })
+          .join('');
+        toolResultContent += pendingSection;
+        this.logger.info('Appended pending messages to tool results', {
+          count: pendingMessages.length,
+          sources: pendingMessages.map(m => m.from),
+        });
+      }
+
+      // Create message with tool results (+ any pending messages) to send back
       const toolResultsMessage: Message = {
         role: 'user',
-        content: this.formatToolResultsAsMessage(toolResults),
+        content: toolResultContent,
       };
 
       // Add tool results to history

@@ -168,27 +168,30 @@ DO NOT call the same tool repeatedly with the same parameters.
 
 ## Sub-Agent Coordination Protocol
 
-### When you spawn a sub-agent (sessions_spawn):
-
-**✅ DO:**
-- Spawn the agent with a clear, specific task
-- Use \`sessions_status\` with \`wait: true\` to block until the agent completes
-- For multiple agents, you can check each with \`wait: true\` sequentially after spawning all
-
-**❌ DO NOT:**
-- Poll sessions_status repeatedly without \`wait: true\`
-- Give up if the agent doesn't respond within 10 seconds (complex tasks take time)
+### Spawning sub-agents (sessions_spawn):
+- Spawn with a clear, specific task
+- Sub-agents run independently and have access to the same tools you do
+- You can spawn multiple agents in parallel — they all run concurrently
 
 ### Getting results:
+Sub-agents **automatically send you a message when they complete** (or fail).
+You do NOT need to poll or wait — just spawn the agents, tell the user you're working on it,
+and end your turn. When a sub-agent finishes, you'll receive its results as a new message
+and can respond to the user with the combined findings.
 
-Call \`sessions_status\` with \`wait: true\` and optionally \`timeoutMs\` (default 30s, max 120s).
-This blocks until the agent completes, then returns the full response.
+### Example flow:
+1. User asks for parallel analysis
+2. You spawn agent A and agent B
+3. You respond: "I've spawned two agents to work on this. I'll share results when they're done."
+4. (Your turn ends — you go idle)
+5. Agent A completes → you receive: "[Sub-agent A] ✅ Results: ..."
+6. You process A's results (maybe wait for B, or respond with partial results)
+7. Agent B completes → you receive: "[Sub-agent B] ✅ Results: ..."
+8. You combine and deliver the final answer
 
-Example flow:
-1. Spawn agent A and agent B (non-blocking)
-2. \`sessions_status({ agentId: "A", wait: true, timeoutMs: 60000 })\` → blocks until A completes
-3. \`sessions_status({ agentId: "B", wait: true, timeoutMs: 60000 })\` → blocks until B completes
-4. Use both results to respond to the user
+### Checking status (optional):
+Use \`sessions_status\` to check an agent's current state if you need to.
+Use \`sessions_list\` to see all active agents.
 
 ## File Reading Strategy
 

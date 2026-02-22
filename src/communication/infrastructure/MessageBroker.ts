@@ -35,11 +35,10 @@ export class MessageBroker implements IMessageBroker {
   ) {}
 
   async send(message: Message): Promise<void> {
-    this.logger.debug('Routing message', {
+    this.logger.info('MessageBroker routing message', {
       from: message.from,
       to: message.to,
       type: message.type,
-      priority: message.priority,
     });
 
     if (message.to === 'broadcast') {
@@ -148,6 +147,12 @@ export class MessageBroker implements IMessageBroker {
     const handlers = this.subscribers.get(agentId);
 
     if (handlers && handlers.size > 0) {
+      this.logger.debug('Delivering message to subscriber', {
+        agentId,
+        from: message.from,
+        type: message.type,
+        handlerCount: handlers.size,
+      });
       this.notifySubscribers(agentId, message);
     } else {
       // No subscriber — queue for later

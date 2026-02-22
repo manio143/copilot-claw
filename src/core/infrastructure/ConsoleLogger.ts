@@ -73,8 +73,27 @@ export class ConsoleLogger implements ILogger {
     const timestamp = new Date().toISOString();
     const contextStr =
       context && Object.keys(context).length > 0
-        ? ` ${JSON.stringify(context)}`
+        ? ` ${safeStringify(context)}`
         : '';
     return `[${timestamp}] ${level}: ${message}${contextStr}`;
+  }
+}
+
+function safeStringify(obj: unknown): string {
+  try {
+    return JSON.stringify(obj);
+  } catch {
+    try {
+      const seen = new WeakSet();
+      return JSON.stringify(obj, (_key, value) => {
+        if (typeof value === 'object' && value !== null) {
+          if (seen.has(value)) return '[Circular]';
+          seen.add(value);
+        }
+        return value;
+      });
+    } catch {
+      return '[Unserializable]';
+    }
   }
 }
