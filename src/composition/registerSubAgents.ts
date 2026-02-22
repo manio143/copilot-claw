@@ -88,19 +88,15 @@ export async function registerSubAgents(): Promise<void> {
 
   logger.debug('Communication layer registered (Phase 3B)');
 
+  // Wire MessageBroker into parent session for event-driven wake-up.
+  // Any message sent to 'main' (sub-agent completions, scheduled events, etc.)
+  // will be injected into the parent agent session as a new turn.
+  const sessionManager = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);
+  sessionManager.setMessageBroker(messageBroker);
+  logger.debug('MessageBroker wired into parent session manager');
+
   // 4. Register SubAgentManager (singleton, with communication layer)
   const systemPromptBuilder = Container.resolve<ISystemPromptBuilder>(Tokens.ISystemPromptBuilder);
-  const sessionManager = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);
-
-  // Event-driven wake-up: inject sub-agent results into parent session
-  const onChildComplete = (content: string, source: string) => {
-    sessionManager.injectMessage(content, source).catch((err) => {
-      logger.warn('Failed to inject sub-agent result into parent session', {
-        source,
-        error: (err as Error).message,
-      });
-    });
-  };
 
   const subAgentManager = new SubAgentManager(
     copilotClient,
@@ -110,9 +106,9 @@ export async function registerSubAgents(): Promise<void> {
     smartCompactionSession,
     systemPromptBuilder,
     messageBroker,
-    agentStateManager,
-    onChildComplete
+    agentStateManager
   );
+
   Container.registerInstance(Tokens.SubAgentManager, subAgentManager);
   logger.debug('SubAgentManager registered (with communication)');
 

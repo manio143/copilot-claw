@@ -33,6 +33,7 @@
 
 import { Result } from '../../../core/types/Result.js';
 import { DomainError } from '../../../core/errors/DomainError.js';
+import { IMessageBroker } from '../../../communication/domain/IMessageBroker.js';
 
 /**
  * Agent session configuration
@@ -153,6 +154,15 @@ export interface IAgentSessionManager {
    *                   to an injected message
    */
   onAsyncResponse(callback: (response: string, source?: string) => void): void;
+
+  /**
+   * Set the MessageBroker for receiving messages from other agents/systems.
+   * The session manager subscribes as 'main' and injects incoming messages
+   * as new agent turns.
+   * 
+   * @param broker - MessageBroker instance
+   */
+  setMessageBroker(broker: IMessageBroker): void;
 
   /**
    * Execute a tool

@@ -10,7 +10,7 @@ export default {
     '^.+\\.ts$': ['ts-jest', {
       tsconfig: 'tsconfig.test.json',
       useESM: true,
-      isolatedModules: false,
+      isolatedModules: true,
       diagnostics: {
         warnOnly: false,
         ignoreCodes: [6133], // Ignore unused variables warning
@@ -40,4 +40,6 @@ export default {
   // (These tests write to the same traces directory)
   testPathIgnorePatterns: [],
   testSequencer: undefined,
+  // Restart worker when heap exceeds 512MB to prevent OOM
+  workerIdleMemoryLimit: '512MB',
 };

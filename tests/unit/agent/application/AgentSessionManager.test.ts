@@ -616,6 +616,64 @@ describe('AgentSessionManager', () => {
     });
   });
 
+  describe('setMessageBroker', () => {
+    it('should inject messages received via MessageBroker', async () => {
+      jest.mocked(mockPluginOrchestrator.discoverAndLoadAll).mockResolvedValue(
+        Result.ok([] as any)
+      );
+      jest.mocked(mockMCPManager.initialize).mockResolvedValue(Result.ok(undefined));
+      jest.mocked(mockMCPManager.getAllConnections).mockReturnValue([]);
+      jest.mocked(mockMCPManager.discoverTools).mockResolvedValue(Result.ok([]));
+
+      await manager.initialize({ model: 'gpt-4' });
+      await manager.start();
+
+      // Create a mock MessageBroker that captures the handler
+      let capturedHandler: any;
+      const mockBroker = {
+        subscribe: jest.fn((agentId: string, handler: any) => {
+          capturedHandler = handler;
+        }),
+        send: jest.fn(),
+        sendToParent: jest.fn(),
+        broadcast: jest.fn(),
+        unsubscribe: jest.fn(),
+        getPending: jest.fn().mockReturnValue([]),
+        getQueueSize: jest.fn().mockReturnValue(0),
+        clearQueue: jest.fn(),
+        registerRelationship: jest.fn(),
+        getParent: jest.fn(),
+        getChildren: jest.fn().mockReturnValue([]),
+      };
+
+      manager.setMessageBroker(mockBroker as any);
+
+      expect(mockBroker.subscribe).toHaveBeenCalledWith('main', expect.any(Function));
+
+      // Simulate a message from a sub-agent
+      capturedHandler({
+        id: 'msg-1',
+        from: 'worker-1',
+        to: 'main',
+        type: 'completion',
+        content: 'Task done!',
+        priority: 'normal',
+        timestamp: Date.now(),
+      });
+
+      // Wait for async injection
+      await new Promise(resolve => setTimeout(resolve, 50));
+
+      expect(mockCopilotClient.sendMessage).toHaveBeenCalledWith(
+        'test-session-id',
+        expect.objectContaining({
+          role: 'user',
+          content: expect.stringContaining('Task done!'),
+        })
+      );
+    });
+  });
+
   describe('isRunning', () => {
     it('should return false initially', () => {
       expect(manager.isRunning()).toBe(false);

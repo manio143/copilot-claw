@@ -49,6 +49,7 @@ import { Result } from '../../core/types/Result.js';
 import { DomainError } from '../../core/errors/DomainError.js';
 import { SessionError } from '../../core/errors/SessionError.js';
 import { ToolExecutionError } from '../../core/errors/ToolExecutionError.js';
+import { IMessageBroker } from '../../communication/domain/IMessageBroker.js';
 
 /**
  * Maximum number of tool call iterations to prevent infinite loops
@@ -84,18 +85,56 @@ export class AgentSessionManager implements IAgentSessionManager {
     private readonly toolExecutor: IToolExecutor,
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
-    private readonly eventBus: IEventBus
+    private readonly eventBus: IEventBus,
+    private messageBroker?: IMessageBroker
   ) {
     this.sessionId = SessionId.create();
     this.history = ConversationHistory.empty();
     this.logger.debug('AgentSessionManager constructed');
     // Subscribe to plugin reload events
     this.setupEventHandlers();
+    // Self-register with MessageBroker if available at construction time
+    this.setupMessageBrokerSubscription();
+  }
+
+  /**
+   * Set (or replace) the MessageBroker and subscribe for incoming messages.
+   * Called by composition when the communication layer is registered after
+   * the session manager.
+   */
+  setMessageBroker(broker: IMessageBroker): void {
+    this.messageBroker = broker;
+    this.setupMessageBrokerSubscription();
   }
 
   /**
    * Setup event handlers for plugin lifecycle
    */
+  /**
+   * Subscribe to MessageBroker as 'main' agent.
+   * Any message sent to 'main' (sub-agent completions, external events, etc.)
+   * will be injected into this session as a new agent turn.
+   */
+  private setupMessageBrokerSubscription(): void {
+    if (!this.messageBroker) return;
+
+    this.messageBroker.subscribe('main', (message) => {
+      const source = message.from || 'unknown';
+      const label = message.type === 'completion' ? '✅' : message.type === 'notification' ? '🔔' : '📨';
+      const content = `${label} ${message.content}`;
+
+      this.injectMessage(content, source).catch((err) => {
+        this.logger.warn('Failed to inject message from MessageBroker', {
+          source,
+          type: message.type,
+          error: (err as Error).message,
+        });
+      });
+    });
+
+    this.logger.debug('Subscribed to MessageBroker as main agent');
+  }
+
   private setupEventHandlers(): void {
     // Handle plugin reload
     const reloadHandler = (event: DomainEvent<any>) => {
