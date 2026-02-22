@@ -46,6 +46,7 @@
     "ajv": "^8.18.0",
     "chokidar": "^3.6.0",
     "commander": "^14.0.3",
+    "duckdb-async": "^1.4.2",
     "reflect-metadata": "^0.1.13",
     "tsyringe": "^4.8.0",
     "uuid": "^13.0.0",
