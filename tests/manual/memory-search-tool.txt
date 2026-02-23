@@ -1,0 +1,14 @@
+You have a tool called search_memory. Test it with these queries and report the results:
+
+1. Search for "DuckDB" — do you find any memory chunks about our database choice?
+2. Search for "generational memory" — do you find anything about the GC-inspired memory system?
+3. Search for "structured extraction" — do you find anything about how we extract context for forks?
+4. Search for "Marian" — do you find any references to the project lead?
+5. Search for "quantum entanglement teleportation" — this should return nothing relevant.
+
+For each result, report:
+- Number of results
+- Top result's score, source, and a content preview (first 50 chars)
+- Whether the result seems relevant to the query
+
+Finally, tell me: what search method was used (semantic vs keyword)?

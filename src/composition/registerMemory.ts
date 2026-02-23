@@ -14,6 +14,7 @@ import { DatabasePath } from '../memory/database/DatabasePath.js';
 import { SchemaManager } from '../memory/database/SchemaManager.js';
 import { MemorySearch } from '../memory/search/MemorySearch.js';
 import { SearchMemoryTool } from '../memory/tools/SearchMemoryTool.js';
+import { SaveMemoryTool } from '../memory/tools/SaveMemoryTool.js';
 
 export async function registerMemory(): Promise<void> {
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
@@ -42,14 +43,17 @@ export async function registerMemory(): Promise<void> {
   // 3. Search engine (no embedding provider for now — keyword fallback)
   const memorySearch = new MemorySearch(db, null, logger);
 
-  // 4. Register search_memory tool
+  // 4. Register memory tools
   const searchTool = new SearchMemoryTool(memorySearch);
-  const regResult = await toolRegistry.register(searchTool);
-  if (regResult.isFailure()) {
-    logger.warn('Failed to register search_memory tool', {
-      error: regResult.getError().message,
-    });
-  } else {
-    logger.info('Memory system registered: search_memory tool available');
+  const saveTool = new SaveMemoryTool(db, logger);
+
+  for (const tool of [searchTool, saveTool]) {
+    const regResult = await toolRegistry.register(tool);
+    if (regResult.isFailure()) {
+      logger.warn(`Failed to register ${tool.name} tool`, {
+        error: regResult.getError().message,
+      });
+    }
   }
+  logger.info('Memory system registered: search_memory + save_memory tools available');
 }
