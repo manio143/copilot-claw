@@ -34,7 +34,7 @@ export default {
   moduleFileExtensions: ['ts', 'js', 'json'],
   // Allow uuid ESM module to be transformed
   transformIgnorePatterns: [
-    'node_modules/(?!(uuid)/)',
+    'node_modules/(?!(uuid|@xenova/transformers)/)',
   ],
   // Run integration/tracing tests sequentially to avoid trace file conflicts
   // (These tests write to the same traces directory)
