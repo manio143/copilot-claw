@@ -388,28 +388,30 @@ Run `SessionCleaner.clean()` once at startup (fire-and-forget, don't block sessi
 ## Phase 4 Completion Checklist
 
 ### Deliverables
-- [ ] Per-session directories with `session.json`, `spans.jsonl`, `log.jsonl`
-- [ ] Structured JSON file logger (runs alongside console)
-- [ ] Sensitive data redaction on both logs and spans
-- [ ] Session directory cleanup on startup
-- [ ] All existing 1896 tests still passing
-- [ ] New tests for all Phase 4 components
+- [x] Per-session directories with `session.json`, `spans.jsonl`, `log.jsonl`
+- [x] Structured JSON file logger (runs alongside console)
+- [x] Sensitive data redaction on both logs and spans
+- [x] Session directory cleanup on startup
+- [x] All existing tests still passing (1960/1960, 139 suites)
+- [x] New tests for all Phase 4 components
 
 ### Quality Gates
-- [ ] `npm run build` — zero errors
-- [ ] `npm test` — all passing
-- [ ] `npm run type-check` — zero errors
-- [ ] `npm run lint` — no new errors
+- [x] `npm run build` — zero errors
+- [x] `npm test` — all passing
+- [x] `npm run type-check` — zero errors
+- [x] `npm run lint` — no new errors (79 baseline)
 
 ### Verification
-- [ ] Start a session → see session directory created
-- [ ] `session.json` has correct metadata
-- [ ] `log.jsonl` has JSON lines with redacted sensitive data
-- [ ] `spans.jsonl` has redacted span attributes
-- [ ] Old session directories cleaned up on startup
-- [ ] Console output unchanged (plain text)
+- [ ] Start a session → see session directory created (manual)
+- [ ] `session.json` has correct metadata (manual)
+- [ ] `log.jsonl` has JSON lines with redacted sensitive data (manual)
+- [ ] `spans.jsonl` has redacted span attributes (manual)
+- [ ] Old session directories cleaned up on startup (manual)
+- [ ] Console output unchanged (plain text) (manual)
 
 ---
 
-**Status:** ✅ Ready for implementation  
-**Estimated effort:** 3-4 days (down from 2-3 weeks)
+**Status:** ✅ Implementation complete — awaiting manual verification  
+**Estimated effort:** 3-4 days (down from 2-3 weeks)  
+**Actual effort:** ~1 day  
+**Commits:** `01a9af1` (PBI-4.1), `10a20ed` (PBI-4.2/4.3/4.4)
