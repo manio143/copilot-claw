@@ -137,7 +137,7 @@ function createMockClient(eventBus: InMemoryEventBus) {
         fs.writeFileSync(wsFile, yaml, 'utf-8');
       }
 
-      sessions.set(newId, { config });
+      sessions.set(newId, { config, messages: [] });
       return Result.ok(newId);
     },
   };

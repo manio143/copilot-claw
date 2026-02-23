@@ -195,20 +195,30 @@ Use \`sessions_list\` to see all active agents.
 
 ### Forking sessions (sessions_fork):
 Use fork when the subtask **needs context from the current conversation**.
+Fork requires a **contextMode** parameter — either "exact" or "summary".
 
-**contextMode: "exact"** — Clones the entire session state (byte-identical conversation history).
-- The LLM provider's KV cache can reuse the shared prefix → fast + cheap
-- Use when: the subtask needs to reference what was discussed, analyze code that was shown, etc.
-- The forked agent sees everything you've seen so far
+**contextMode: "exact"** — Clones the entire session state directory (byte-identical conversation history).
+- ✅ The LLM provider's KV cache can reuse the shared prefix → **fastest first response**
+- ✅ Zero information loss — the forked agent sees exactly what you've seen
+- ✅ Best for: tasks that reference specific details from the conversation (code, schemas, decisions)
+- ⚠️ Requires an active SDK session with persisted state on disk
+- ⚠️ Context window is as large as the parent's — no token savings
+- ⚠️ Fails if no session state directory exists (e.g., session hasn't been persisted yet)
 
-**contextMode: "summary"** — Creates a new session with a summarized version of context.
-- Smaller token count but no KV cache benefit
-- Use when: only key points matter, conversation is very long, or you want to save tokens
+**contextMode: "summary"** — Extracts structured facts from conversation into a new session.
+- ✅ Dramatically smaller context — only key decisions, constraints, tasks, and technical details
+- ✅ Works even without an active SDK session (uses message history via API)
+- ✅ Lossless for structured information — uses schema-based extraction, not narrative summarization
+- ✅ Keeps last 5 messages verbatim for conversational continuity
+- ✅ Best for: tasks that need high-level context but not every message
+- ⚠️ No KV cache benefit (new session, different token sequence)
+- ⚠️ Very short conversations (≤4 messages) are passed verbatim instead of extracted
+- ⚠️ Extraction adds a small overhead (one LLM call to extract structured data)
 
 ### When to use spawn vs fork:
 - **sessions_spawn**: Independent task, no conversation context needed (e.g., "read this file", "search for X")
-- **sessions_fork (exact)**: Task needs full conversation context AND you want speed/cost efficiency
-- **sessions_fork (summary)**: Task needs some context but the full history would be wasteful
+- **sessions_fork (exact)**: Task needs full conversation context AND you want speed/cost efficiency via KV cache
+- **sessions_fork (summary)**: Task needs key context but full history would waste tokens, OR no active SDK session available
 
 ## File Reading Strategy
 
