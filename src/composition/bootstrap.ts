@@ -12,12 +12,15 @@ import { registerMCP } from './registerMCP.js';
 import { registerMemory } from './registerMemory.js';
 import { registerSubAgents } from './registerSubAgents.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
+import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { LogLevel } from '../core/infrastructure/ConsoleLogger.js';
 import { PlatformPaths } from '../core/infrastructure/PlatformPaths.js';
 import { Platform } from '../core/infrastructure/Platform.js';
 import { ConfigLoader } from '../core/config/ConfigLoader.js';
 
 import { AppConfig } from '../core/config/AppConfig.js';
+import { SessionCleaner } from '../tracing/application/SessionCleaner.js';
+import { SessionDirectory } from '../tracing/domain/SessionDirectory.js';
 
 /**
  * Bootstrap configuration type
@@ -116,6 +119,9 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
   await registerTracing(options?.tracesDir);
   logger.info('Tracing system initialized');
 
+  // 2a. Session cleanup (fire-and-forget, don't block startup)
+  runSessionCleanup().catch(() => { /* logged inside */ });
+
   // 2b. Register core services that depend on tracing (ProcessManager, CopilotCLI)
   registerCoreWithTracing();
   logger.info('Core services with tracing initialized');
@@ -152,4 +158,44 @@ async function initializeEventHandlers(): Promise<void> {
  */
 export function shutdown(): void {
   Container.reset();
+}
+
+/**
+ * Run session directory cleanup (fire-and-forget at startup).
+ */
+async function runSessionCleanup(): Promise<void> {
+  try {
+    const logger = Container.resolve<ILogger>(Tokens.ILogger);
+    const sessionDir = Container.resolve<SessionDirectory>(Tokens.SessionDirectory);
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+
+    let maxAgeDays = 30;
+    try {
+      const appConfig = Container.resolve<AppConfig>(Tokens.AppConfig);
+      maxAgeDays = appConfig.tracing?.sessionMaxAgeDays ?? 30;
+    } catch { /* default */ }
+
+    const cleaner = new SessionCleaner(
+      {
+        maxAgeDays,
+        sessionsDir: platformPaths.getSessionsDir(),
+        currentSessionDir: sessionDir.dirName,
+      },
+      logger,
+    );
+
+    const result = await cleaner.clean();
+    if (result.deleted > 0) {
+      logger.info('Session cleanup complete', {
+        deleted: result.deleted,
+        freedBytes: result.freedBytes,
+      });
+    }
+  } catch (err) {
+    // Cleanup failure should never crash the app
+    try {
+      const logger = Container.resolve<ILogger>(Tokens.ILogger);
+      logger.warn('Session cleanup failed', { error: err instanceof Error ? err.message : String(err) });
+    } catch { /* can't even log — silently ignore */ }
+  }
 }

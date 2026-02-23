@@ -10,10 +10,14 @@
 import { randomUUID } from 'crypto';
 import { Container, Tokens } from './Container.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
+import { ILogger } from '../core/interfaces/ILogger.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { AppConfig } from '../core/config/AppConfig.js';
 import { OpenTelemetryTracer } from '../tracing/infrastructure/OpenTelemetryTracer.js';
 import { FileSpanExporter } from '../tracing/infrastructure/FileSpanExporter.js';
+import { RedactingSpanExporter } from '../tracing/infrastructure/RedactingSpanExporter.js';
+import { FileLogger } from '../tracing/infrastructure/FileLogger.js';
+import { CompositeLogger } from '../tracing/infrastructure/CompositeLogger.js';
 import { SessionDirectory } from '../tracing/domain/SessionDirectory.js';
 import { SessionMetadata } from '../tracing/domain/entities/SessionMetadata.js';
 
@@ -38,8 +42,9 @@ export async function registerTracing(customSessionsDir?: string): Promise<void>
   const sessionId = randomUUID();
   const sessionDir = await SessionDirectory.create(sessionsDir, sessionId, new Date());
 
-  // Create file exporter pointing at session's spans.jsonl
-  const exporter = new FileSpanExporter(sessionDir.spansFile);
+  // Create file exporter with redaction, pointing at session's spans.jsonl
+  const fileExporter = new FileSpanExporter(sessionDir.spansFile);
+  const exporter = new RedactingSpanExporter(fileExporter);
   const tracer = new OpenTelemetryTracer('openclaw-lite', exporter, samplingRate);
 
   // Create session metadata (written to session.json at start and end)
@@ -56,4 +61,10 @@ export async function registerTracing(customSessionsDir?: string): Promise<void>
   Container.registerInstance<ITracer>(Tokens.ITracer, tracer);
   Container.registerInstance<SessionDirectory>(Tokens.SessionDirectory, sessionDir);
   Container.registerInstance<SessionMetadata>(Tokens.SessionMetadata, metadata);
+
+  // Upgrade ILogger to composite (console + file) — console logger was registered in registerCore()
+  const consoleLogger = Container.resolve<ILogger>(Tokens.ILogger);
+  const fileLogger = new FileLogger(sessionDir.logFile);
+  const compositeLogger = new CompositeLogger([consoleLogger, fileLogger]);
+  Container.registerInstance<ILogger>(Tokens.ILogger, compositeLogger);
 }

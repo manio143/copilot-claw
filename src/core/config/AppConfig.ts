@@ -151,6 +151,11 @@ export const TracingConfigSchema = z.object({
    */
   samplingRate: z.coerce.number().min(0).max(1).optional(),
   /**
+   * Maximum age in days for session directories before cleanup
+   * Default: 30
+   */
+  sessionMaxAgeDays: z.coerce.number().min(1).default(30),
+  /**
    * Optional OpenTelemetry export endpoint (e.g., Jaeger, OTLP)
    */
   exportEndpoint: z.string().optional(),
