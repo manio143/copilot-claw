@@ -271,7 +271,9 @@ export class ToolInvoker {
         span.setStatus('ok');
 
         // Check for large output — intercept and save to file
-        if (this.outputFileManager && toolResult.isSuccess()) {
+        // Skip passthrough tools (read_file etc.) that should always return full output
+        if (this.outputFileManager && toolResult.isSuccess()
+            && !this.outputFileManager.isPassthrough(toolName)) {
           const outputStr = typeof data === 'string'
             ? data
             : JSON.stringify(data) ?? '';

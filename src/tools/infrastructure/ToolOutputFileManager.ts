@@ -2,8 +2,11 @@
  * ToolOutputFileManager — Manages temp files for large tool outputs.
  *
  * When tool output exceeds a threshold, the full output is saved to
- * a temp file and a metadata/preview object is returned instead.
- * Files are cleaned up on session end or after a configurable TTL.
+ * a file in the workspace's .tool-outputs/ directory. The agent can
+ * then use read_file or exec (grep, head, etc.) to inspect it.
+ *
+ * Only applies to tools NOT in the passthrough allowlist — built-in
+ * tools like read_file always return full output.
  */
 
 import * as fs from 'fs';
@@ -14,12 +17,24 @@ const DEFAULT_THRESHOLD = 2048; // 2KB
 const DEFAULT_PREVIEW_LENGTH = 500;
 const DEFAULT_TTL_MS = 24 * 60 * 60 * 1000; // 24h
 
+/**
+ * Tools that always return full output regardless of size.
+ * These are tools where truncation would defeat the purpose.
+ */
+const PASSTHROUGH_TOOLS = new Set([
+  'read_file',
+  'list_files',
+  'search_memory',
+  'save_memory',
+]);
+
 export interface LargeOutputMetadata {
   readonly type: 'large_output';
   readonly size: number;
   readonly path: string;
   readonly preview: string;
   readonly truncated: boolean;
+  readonly hint: string;
 }
 
 export class ToolOutputFileManager {
@@ -28,6 +43,7 @@ export class ToolOutputFileManager {
   private readonly previewLength: number;
   private readonly ttlMs: number;
   private readonly trackedFiles: Set<string> = new Set();
+  private readonly logger: ILogger;
 
   constructor(
     outputDir: string,
@@ -42,10 +58,15 @@ export class ToolOutputFileManager {
     this.threshold = options?.threshold ?? DEFAULT_THRESHOLD;
     this.previewLength = options?.previewLength ?? DEFAULT_PREVIEW_LENGTH;
     this.ttlMs = options?.ttlMs ?? DEFAULT_TTL_MS;
-    this._logger = logger;
+    this.logger = logger;
   }
 
-  private readonly _logger: ILogger;
+  /**
+   * Check if a tool is in the passthrough allowlist (never truncated).
+   */
+  isPassthrough(toolName: string): boolean {
+    return PASSTHROUGH_TOOLS.has(toolName);
+  }
 
   /**
    * Check if content exceeds the threshold.
@@ -55,10 +76,10 @@ export class ToolOutputFileManager {
   }
 
   /**
-   * Save large output to a temp file and return metadata with preview.
+   * Save large output to a file and return metadata with preview.
+   * The file is placed in workspace/.tool-outputs/ so read_file can access it.
    */
   save(content: string, toolName: string): LargeOutputMetadata {
-    // Ensure output dir exists
     if (!fs.existsSync(this.outputDir)) {
       fs.mkdirSync(this.outputDir, { recursive: true });
     }
@@ -73,7 +94,7 @@ export class ToolOutputFileManager {
     const size = Buffer.byteLength(content, 'utf-8');
     const preview = content.substring(0, this.previewLength);
 
-    this._logger.debug('Saved large tool output', {
+    this.logger.debug('Saved large tool output', {
       toolName,
       size,
       path: filePath,
@@ -85,31 +106,8 @@ export class ToolOutputFileManager {
       path: filePath,
       preview,
       truncated: content.length > this.previewLength,
+      hint: `Full output saved to ${filePath}. Use read_file or exec (grep, head, tail) to inspect.`,
     };
-  }
-
-  /**
-   * Read content from a saved output file.
-   * Validates path is within the output directory.
-   */
-  read(filePath: string, offset?: number, limit?: number): string | null {
-    // Security: ensure path is within output dir
-    const resolved = path.resolve(filePath);
-    const resolvedDir = path.resolve(this.outputDir);
-    if (!resolved.startsWith(resolvedDir + path.sep) && resolved !== resolvedDir) {
-      this._logger.warn('Path traversal attempt blocked', { filePath, outputDir: this.outputDir });
-      return null;
-    }
-
-    if (!fs.existsSync(resolved)) {
-      return null;
-    }
-
-    const content = fs.readFileSync(resolved, 'utf-8');
-
-    const start = offset ?? 0;
-    const end = limit ? start + limit : undefined;
-    return content.substring(start, end);
   }
 
   /**
@@ -126,7 +124,7 @@ export class ToolOutputFileManager {
       }
     }
     this.trackedFiles.clear();
-    this._logger.debug('Cleaned up session tool output files');
+    this.logger.debug('Cleaned up session tool output files');
   }
 
   /**
@@ -146,7 +144,7 @@ export class ToolOutputFileManager {
         const stat = fs.statSync(filePath);
         if (now - stat.mtimeMs > this.ttlMs) {
           fs.unlinkSync(filePath);
-          this._logger.debug('Removed stale tool output', { path: filePath });
+          this.logger.debug('Removed stale tool output', { path: filePath });
         }
       } catch {
         // Skip files that can't be stat'd

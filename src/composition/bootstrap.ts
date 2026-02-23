@@ -21,6 +21,7 @@ import { ConfigLoader } from '../core/config/ConfigLoader.js';
 import { AppConfig } from '../core/config/AppConfig.js';
 import { SessionCleaner } from '../tracing/application/SessionCleaner.js';
 import { SessionDirectory } from '../tracing/domain/SessionDirectory.js';
+import { installGlobalErrorHandlers } from '../core/infrastructure/ErrorHandlers.js';
 
 /**
  * Bootstrap configuration type
@@ -110,6 +111,10 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
 
   // Get logger for bootstrap logging
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
+
+  // Install global error handlers early
+  installGlobalErrorHandlers(logger);
+
   logger.info('Platform directories initialized');
   logger.info('Configuration loaded', {
     source: config && 'configPath' in config ? config.configPath : 'default',

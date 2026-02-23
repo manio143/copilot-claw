@@ -16,7 +16,6 @@ import { ReadFileTool } from '../tools/builtin/ReadFileTool.js';
 import { ListFilesTool } from '../tools/builtin/ListFilesTool.js';
 import { ExecTool } from '../tools/builtin/ExecTool.js';
 import { CommandSafetyGuard } from '../tools/builtin/CommandSafetyGuard.js';
-import { ReadToolOutputTool } from '../tools/builtin/ReadToolOutputTool.js';
 import { ToolOutputFileManager } from '../tools/infrastructure/ToolOutputFileManager.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import * as path from 'path';
@@ -83,13 +82,5 @@ export function registerTools(): void {
     if (r.isFailure()) logger.warn('Failed to register exec tool');
   });
 
-  if (outputFileManager) {
-    const readToolOutputTool = new ReadToolOutputTool(outputFileManager);
-    registry.register(readToolOutputTool).then(r => {
-      if (r.isFailure()) logger.warn('Failed to register read_tool_output tool');
-    });
-    logger.debug('Built-in tools registered: read_file, list_files, exec, read_tool_output');
-  } else {
-    logger.debug('Built-in tools registered: read_file, list_files, exec');
-  }
+  logger.debug('Built-in tools registered: read_file, list_files, exec');
 }
