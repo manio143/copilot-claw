@@ -996,8 +996,14 @@ export class AgentSessionManager implements IAgentSessionManager {
         timestamp: new Date().toISOString()
       });
 
-      // TODO: Add reasoning to transcript if available in CopilotResponse
-      // Currently AssistantResponse interface doesn't include reasoning field
+      // Capture reasoning/thinking in transcript if present
+      if (response.reasoning) {
+        this.transcript = this.transcript.append({
+          type: 'assistant_reasoning',
+          content: response.reasoning,
+          timestamp: new Date().toISOString()
+        });
+      }
 
       this.logger.debug('Received response', {
         sessionId: this.sessionId.toString(),

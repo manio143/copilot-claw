@@ -357,6 +357,7 @@ export class CopilotClient implements ICopilotClient {
         const assistantResponse: AssistantResponse = {
           content: assistantMessage?.data?.content || '',
           toolCalls: this.extractToolCalls(assistantMessage),
+          reasoning: assistantMessage?.data?.reasoningText || undefined,
           finishReason: this.determineFinishReason(assistantMessage),
         };
 

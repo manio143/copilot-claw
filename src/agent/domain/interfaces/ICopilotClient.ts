@@ -109,6 +109,12 @@ export interface AssistantResponse {
   toolCalls?: ToolCall[];
 
   /**
+   * Reasoning/thinking text from the model (if supported)
+   * Available when the model uses chain-of-thought reasoning.
+   */
+  reasoning?: string;
+
+  /**
    * Reason the model finished generating
    * - 'stop': Natural completion
    * - 'length': Hit token limit
