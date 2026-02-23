@@ -13,6 +13,8 @@ import { SubAgentManager } from './SubAgentManager.js';
 import { ModelSelector } from '../model-selection/ModelSelector.js';
 import { TaskType } from '../model-selection/types.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+import { ICopilotClient } from '../domain/interfaces/ICopilotClient.js';
 import {
   ForkOptions,
   ForkResult,
@@ -61,16 +63,12 @@ export class ForkableSession {
    */
   private static readonly DEFAULT_CONTEXT_DEPTH: ContextDepth = 'recent';
 
-  /**
-   * Mock message store for demo purposes
-   * TODO: Replace with actual session message retrieval from Copilot SDK
-   */
-  private mockMessages: Map<string, SessionMessage[]> = new Map();
-
   constructor(
     private readonly subAgentManager: SubAgentManager,
     private readonly modelSelector: ModelSelector,
-    private readonly tracer: ITracer
+    private readonly tracer: ITracer,
+    private readonly copilotClient: ICopilotClient,
+    private readonly logger: ILogger
   ) {}
 
   /**
@@ -255,7 +253,7 @@ export class ForkableSession {
   }
 
   /**
-   * Summarize context using AI
+   * Summarize context using AI via Copilot SDK
    * Uses ModelSelector to choose optimal model for summarization
    * 
    * @param messages - Messages to summarize
@@ -264,17 +262,58 @@ export class ForkableSession {
   private async summarizeContext(messages: SessionMessage[]): Promise<string> {
     const history = this.formatMessages(messages);
 
+    // For very short conversations, no need to summarize
+    if (messages.length <= 3) {
+      return history;
+    }
+
     // Use ModelSelector for optimal model (RESEARCH task, medium complexity)
     const model = this.modelSelector.selectForTask(TaskType.RESEARCH, 'medium');
     
-    // TODO: Call AI to summarize (mock for now)
-    // In future phases, this would use the Copilot SDK to generate a summary
-    // For now, return a truncated version with metadata
-    const truncated = history.length > 500 
-      ? history.substring(0, 500) + '...' 
-      : history;
+    // Create a temporary session for summarization
+    const sessionResult = await this.copilotClient.createSession({
+      model,
+      temperature: 0.3, // Lower temperature for more focused summary
+      maxTokens: 2000,
+      systemPrompt: 'You are a helpful assistant that creates concise summaries of conversations.',
+    });
 
-    return `[AI Summary of ${messages.length} messages using model: ${model}]\n\n${truncated}`;
+    if (sessionResult.isFailure()) {
+      this.logger.warn('Failed to create summarization session, falling back to truncation', {
+        error: sessionResult.getError().message,
+      });
+      const truncated = history.length > 500 ? history.substring(0, 500) + '...' : history;
+      return `[Conversation with ${messages.length} messages]\n\n${truncated}`;
+    }
+
+    const tempSessionId = sessionResult.getValue();
+
+    try {
+      // Ask the model to summarize
+      const summarizeResult = await this.copilotClient.sendMessage(tempSessionId, {
+        role: 'user',
+        content: `Please create a concise summary of the following conversation, capturing key points, decisions, and context:\n\n${history}\n\nProvide a summary that would help someone continue this conversation without reading the full history.`,
+      });
+
+      if (summarizeResult.isFailure()) {
+        this.logger.warn('Summarization failed, falling back to truncation', {
+          error: summarizeResult.getError().message,
+        });
+        const truncated = history.length > 500 ? history.substring(0, 500) + '...' : history;
+        return `[Conversation with ${messages.length} messages]\n\n${truncated}`;
+      }
+
+      const summary = summarizeResult.getValue().content;
+      
+      // Clean up temp session
+      await this.copilotClient.closeSession(tempSessionId);
+
+      return `[AI Summary of ${messages.length} messages]\n\n${summary}`;
+    } catch (error) {
+      // Clean up on error
+      await this.copilotClient.closeSession(tempSessionId);
+      throw error;
+    }
   }
 
   /**
@@ -339,34 +378,28 @@ ${task}`;
   }
 
   /**
-   * Get messages from a session
-   * 
-   * TODO: Replace with actual Copilot SDK session message retrieval
-   * For now, returns mock messages for testing
+   * Get messages from a session using the Copilot SDK
    * 
    * @param sessionId - Session ID
    * @returns Array of session messages
    */
   private async getSessionMessages(sessionId: string): Promise<SessionMessage[]> {
-    // Mock implementation for testing
-    const messages = this.mockMessages.get(sessionId);
+    const result = await this.copilotClient.getMessages(sessionId);
     
-    if (messages) {
-      return messages;
+    if (result.isFailure()) {
+      this.logger.warn('Failed to retrieve session messages', {
+        sessionId,
+        error: result.getError().message,
+      });
+      return [];
     }
 
-    // Return empty array if no messages found
-    return [];
-  }
-
-  /**
-   * Add mock messages for testing
-   * TODO: Remove this once actual session message retrieval is implemented
-   * 
-   * @param sessionId - Session ID
-   * @param messages - Messages to add
-   */
-  addMockMessages(sessionId: string, messages: SessionMessage[]): void {
-    this.mockMessages.set(sessionId, messages);
+    // Convert Message[] to SessionMessage[]
+    const messages = result.getValue();
+    return messages.map(msg => ({
+      role: msg.role,
+      content: msg.content,
+      timestamp: undefined, // SDK messages don't include timestamps
+    }));
   }
 }

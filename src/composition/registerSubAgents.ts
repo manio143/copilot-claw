@@ -121,7 +121,9 @@ export async function registerSubAgents(): Promise<void> {
   const forkableSession = new ForkableSession(
     subAgentManager,
     modelSelector,
-    tracer
+    tracer,
+    copilotClient,
+    logger
   );
   Container.registerInstance(Tokens.ForkableSession, forkableSession);
   logger.debug('ForkableSession registered');

@@ -11,6 +11,9 @@ import { ForkableSession } from '../../../src/agent/sub-agents/ForkableSession.j
 import { SubAgentManager } from '../../../src/agent/sub-agents/SubAgentManager.js';
 import { ModelSelector } from '../../../src/agent/model-selection/ModelSelector.js';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
+import { ILogger } from '../../../src/core/interfaces/ILogger.js';
+import { ICopilotClient, Message } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
+import { Result } from '../../../src/core/types/Result.js';
 import { ForkOptions, SessionMessage } from '../../../src/agent/sub-agents/fork-types.js';
 import { SpawnResult } from '../../../src/agent/sub-agents/types.js';
 
@@ -68,11 +71,40 @@ class MockModelSelector {
   getConfig = jest.fn<any>().mockReturnValue({});
 }
 
+class MockCopilotClient implements Partial<ICopilotClient> {
+  private mockMessages: Map<string, Message[]> = new Map();
+
+  createSession = jest.fn<any>();
+  sendMessage = jest.fn<any>();
+  closeSession = jest.fn<any>();
+  cloneSession = jest.fn<any>();
+
+  getMessages = jest.fn<any>((sessionId: string) => {
+    const messages = this.mockMessages.get(sessionId) || [];
+    return Promise.resolve(Result.ok(messages));
+  });
+
+  // Test helper to set mock messages for a session
+  setMockMessages(sessionId: string, messages: Message[]): void {
+    this.mockMessages.set(sessionId, messages);
+  }
+}
+
+class MockLogger implements ILogger {
+  debug = jest.fn();
+  info = jest.fn();
+  warn = jest.fn();
+  error = jest.fn();
+  child = jest.fn().mockReturnThis();
+}
+
 describe('ForkableSession', () => {
   let forkable: ForkableSession;
   let mockSubAgentManager: MockSubAgentManager;
   let mockModelSelector: MockModelSelector;
   let mockTracer: MockTracer;
+  let mockCopilotClient: MockCopilotClient;
+  let mockLogger: MockLogger;
 
   const mockSpawnResult: SpawnResult = {
     sessionId: 'session-123',
@@ -89,11 +121,15 @@ describe('ForkableSession', () => {
     mockSubAgentManager = new MockSubAgentManager();
     mockModelSelector = new MockModelSelector();
     mockTracer = new MockTracer();
+    mockCopilotClient = new MockCopilotClient();
+    mockLogger = new MockLogger();
 
     forkable = new ForkableSession(
       mockSubAgentManager as any,
       mockModelSelector as any,
-      mockTracer as any
+      mockTracer as any,
+      mockCopilotClient as any,
+      mockLogger as any
     );
 
     // Setup default spawn behavior
@@ -147,7 +183,7 @@ describe('ForkableSession', () => {
         { role: 'user', content: 'Hello', timestamp: new Date() },
         { role: 'assistant', content: 'Hi there!', timestamp: new Date() },
       ];
-      forkable.addMockMessages('parent-789', messages);
+      mockCopilotClient.setMockMessages('parent-789', messages);
 
       const options: ForkOptions = {
         task: 'Continue the conversation',
@@ -246,7 +282,7 @@ describe('ForkableSession', () => {
     ];
 
     beforeEach(() => {
-      forkable.addMockMessages('session-full', testMessages);
+      mockCopilotClient.setMockMessages('session-full', testMessages);
     });
 
     it('should clone full context with full strategy', async () => {
@@ -305,7 +341,7 @@ describe('ForkableSession', () => {
         { role: 'user', content: 'Message 5' },
         { role: 'assistant', content: 'Response 5' },
       ];
-      forkable.addMockMessages('session-default-recent', messages);
+      mockCopilotClient.setMockMessages('session-default-recent', messages);
 
       const options: ForkOptions = {
         task: 'Default recent',
@@ -346,7 +382,7 @@ describe('ForkableSession', () => {
     });
 
     it('should handle empty message history', async () => {
-      forkable.addMockMessages('empty-session', []);
+      mockCopilotClient.setMockMessages('empty-session', []);
 
       const options: ForkOptions = {
         task: 'No context task',
@@ -396,7 +432,7 @@ describe('ForkableSession', () => {
       const messages: SessionMessage[] = [
         { role: 'user', content: 'Test message', timestamp: new Date('2024-01-01T12:00:00Z') },
       ];
-      forkable.addMockMessages('format-test', messages);
+      mockCopilotClient.setMockMessages('format-test', messages);
 
       const options: ForkOptions = {
         task: 'Format test',
@@ -563,7 +599,7 @@ describe('ForkableSession', () => {
         { role: 'assistant', content: 'Resp 1' },
         { role: 'user', content: 'Msg 2' },
       ];
-      forkable.addMockMessages('session-count', messages);
+      mockCopilotClient.setMockMessages('session-count', messages);
 
       const options: ForkOptions = {
         task: 'Count test',

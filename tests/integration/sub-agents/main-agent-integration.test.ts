@@ -132,7 +132,6 @@ describe('Sub-agent Main Agent Integration', () => {
 
       // Check that methods exist
       expect(typeof forkableSession.fork).toBe('function');
-      expect(typeof forkableSession.addMockMessages).toBe('function');
     });
   });
 
@@ -286,12 +285,6 @@ describe('Sub-agent Main Agent Integration', () => {
       await bootstrap();
       const forkableSession = Container.resolve<ForkableSession>(Tokens.ForkableSession);
 
-      // Add mock messages
-      forkableSession.addMockMessages('parent-session-1', [
-        { role: 'user', content: 'Hello', timestamp: new Date() },
-        { role: 'assistant', content: 'Hi there!', timestamp: new Date() },
-      ]);
-
       // Mock the fork to avoid actual API calls
       const forkSpy = jest.spyOn(forkableSession, 'fork').mockResolvedValue({
         forkId: 'fork-agent-1',
@@ -300,12 +293,14 @@ describe('Sub-agent Main Agent Integration', () => {
         success: true,
         durationMs: 150,
         contextDepth: 'recent',
+        contextMode: 'summary',
       });
 
       // Act
       const result = await forkableSession.fork({
         task: 'Summarize the conversation',
         parentSessionId: 'parent-session-1',
+        contextMode: 'summary',
         contextDepth: 'recent',
         recentCount: 10,
       });

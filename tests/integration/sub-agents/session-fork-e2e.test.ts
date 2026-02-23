@@ -34,22 +34,29 @@ const logger = new ConsoleLogger(LogLevel.WARN);
  * Mock CopilotClient that simulates session lifecycle + auto-completion.
  */
 function createMockClient(eventBus: InMemoryEventBus) {
-  const sessions = new Map<string, { config: SessionConfig }>();
+  const sessions = new Map<string, { config: SessionConfig; messages: Array<{role: string; content: string}> }>();
   let nextId = 1;
 
   const client: ICopilotClient = {
     async createSession(config: SessionConfig): Promise<Result<string, CopilotError>> {
       const id = `session-${nextId++}`;
-      sessions.set(id, { config });
+      sessions.set(id, { config, messages: [] });
       return Result.ok(id);
     },
 
     async sendMessage(sessionId: string, message: any): Promise<Result<string, CopilotError>> {
-      if (!sessions.has(sessionId)) {
+      const session = sessions.get(sessionId);
+      if (!session) {
         return Result.fail(new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`));
       }
 
+      // Store the user message
+      session.messages.push({ role: 'user', content: message.content || '' });
+
       const response = `Result for ${sessionId}: Done with "${message.content?.substring(0, 60)}"`;
+
+      // Store the assistant response
+      session.messages.push({ role: 'assistant', content: response });
 
       // Simulate async SDK events
       setTimeout(async () => {
@@ -73,6 +80,14 @@ function createMockClient(eventBus: InMemoryEventBus) {
     async closeSession(sessionId: string): Promise<Result<void, CopilotError>> {
       sessions.delete(sessionId);
       return Result.ok(undefined);
+    },
+
+    async getMessages(sessionId: string): Promise<Result<any[], CopilotError>> {
+      const session = sessions.get(sessionId);
+      if (!session) {
+        return Result.fail(new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`));
+      }
+      return Result.ok(session.messages);
     },
 
     async cloneSession(
@@ -344,6 +359,8 @@ describe('Session Fork End-to-End', () => {
         subAgentManager,
         new ModelSelector(),
         noopTracer as any,
+        client,
+        logger
       );
 
       // Set up parent session state
@@ -373,6 +390,8 @@ describe('Session Fork End-to-End', () => {
         subAgentManager,
         new ModelSelector(),
         noopTracer as any,
+        client,
+        logger
       );
 
       const result = await forkable.fork({
@@ -391,6 +410,8 @@ describe('Session Fork End-to-End', () => {
         subAgentManager,
         new ModelSelector(),
         noopTracer as any,
+        client,
+        logger
       );
 
       await expect(

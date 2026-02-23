@@ -559,6 +559,63 @@ export class CopilotClient implements ICopilotClient {
   }
 
   /**
+   * Get the full message history from a session.
+   * 
+   * Retrieves all messages (user, assistant, system) from the SDK's session.
+   * Used by fork/summary mode to get parent context for summarization.
+   * 
+   * @param sessionId - Session ID to retrieve messages from
+   * @returns Result containing array of messages on success
+   */
+  async getMessages(sessionId: string): Promise<Result<Message[], CopilotError>> {
+    const sessionMetadata = this.sessions.get(sessionId);
+    if (!sessionMetadata) {
+      const error = new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`);
+      return Result.fail(error);
+    }
+
+    return this.tracer.span('CopilotClient.getMessages', async (span) => {
+      span.setAttribute('sessionId', sessionId);
+
+      try {
+        const session = sessionMetadata.session;
+        
+        // Call SDK's getMessages() method
+        const sdkMessages = await this.retryOperation(async () => {
+          return await session.getMessages();
+        });
+
+        // Convert SDK messages to our Message interface
+        const messages: Message[] = sdkMessages.map((msg: any) => ({
+          role: msg.role as 'user' | 'assistant' | 'system',
+          content: msg.content || '',
+        }));
+
+        this.logger.info('Retrieved session messages', {
+          sessionId,
+          messageCount: messages.length,
+        });
+
+        span.setAttribute('messageCount', messages.length);
+        span.setAttribute('success', true);
+        span.setStatus('ok');
+
+        return Result.ok(messages);
+      } catch (error) {
+        const copilotError = this.toCopilotError(error);
+        this.logger.error('Failed to get messages', error as Error, {
+          sessionId,
+          errorCode: copilotError.code,
+        });
+        span.setAttribute('success', false);
+        span.setAttribute('error', copilotError.message);
+        span.setStatus('error', copilotError.message);
+        return Result.fail(copilotError);
+      }
+    });
+  }
+
+  /**
    * Recursively copy a directory
    */
   private async copyDir(src: string, dest: string): Promise<void> {

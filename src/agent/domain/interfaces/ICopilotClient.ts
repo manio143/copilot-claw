@@ -220,4 +220,15 @@ export interface ICopilotClient {
     sourceSessionId: string,
     config: SessionConfig
   ): Promise<Result<string, CopilotError>>;
+
+  /**
+   * Get the full message history from a session.
+   * 
+   * Retrieves all messages (user, assistant, system) from the SDK's session history.
+   * Used by fork/summary mode to get parent context for summarization.
+   * 
+   * @param sessionId - Session ID to retrieve messages from
+   * @returns Result containing array of messages on success
+   */
+  getMessages(sessionId: string): Promise<Result<Message[], CopilotError>>;
 }
