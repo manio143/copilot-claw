@@ -70,6 +70,7 @@ export class AgentSessionManager implements IAgentSessionManager {
   private eventSubscriptions: Array<() => void> = []; // Track subscriptions for cleanup
   private asyncResponseCallbacks: Array<(response: string, source?: string) => void> = [];
   private processingLock = false;
+  private hasRealtimeTranscript = false; // True when SDK callback handles transcript
   private messageQueue: Array<{ content: string; source?: string; resolve: (r: Result<string, Error>) => void }> = [];
   private pendingBrokerMessages: Array<import('../../communication/domain/Message.js').Message> = [];
   
@@ -544,6 +545,27 @@ export class AgentSessionManager implements IAgentSessionManager {
         this.copilotSessionId = result.getValue();
         this.running = true;
 
+        // Register real-time transcript callback with CopilotClient.
+        // The SDK handles the tool loop internally via sendAndWait(), so
+        // our sendMessageWithToolLoop never sees intermediate events.
+        // This callback captures them as they happen.
+        if (typeof (this.copilotClient as any).registerTranscriptCallback === 'function') {
+          (this.copilotClient as any).registerTranscriptCallback(
+            this.copilotSessionId,
+            (event: import('../domain/value-objects/SessionTranscript.js').TranscriptEntry) => {
+              this.transcript = this.transcript.append(event);
+              this.logger.debug('Transcript event captured via SDK callback', {
+                type: event.type,
+                transcriptLength: this.transcript.length,
+              });
+            }
+          );
+          this.logger.info('Real-time transcript callback registered', {
+            copilotSessionId: this.copilotSessionId,
+          });
+          this.hasRealtimeTranscript = true;
+        }
+
         // Publish started event
         await this.eventBus.publish<{ model: string }>({
           eventName: 'agent.started',
@@ -983,26 +1005,28 @@ export class AgentSessionManager implements IAgentSessionManager {
       };
       this.history = this.history.append(assistantMessage);
 
-      // Add to transcript
-      const toolCalls = response.toolCalls?.map(tc => ({
-        toolCallId: tc.id,
-        name: tc.name,
-        arguments: tc.parameters
-      }));
-      this.transcript = this.transcript.append({
-        type: 'assistant_message',
-        content: response.content,
-        toolCalls,
-        timestamp: new Date().toISOString()
-      });
-
-      // Capture reasoning/thinking in transcript if present
-      if (response.reasoning) {
+      // Add to transcript (skip if real-time callback handles it)
+      if (!this.hasRealtimeTranscript) {
+        const toolCalls = response.toolCalls?.map(tc => ({
+          toolCallId: tc.id,
+          name: tc.name,
+          arguments: tc.parameters
+        }));
         this.transcript = this.transcript.append({
-          type: 'assistant_reasoning',
-          content: response.reasoning,
+          type: 'assistant_message',
+          content: response.content,
+          toolCalls,
           timestamp: new Date().toISOString()
         });
+
+        // Capture reasoning/thinking in transcript if present
+        if (response.reasoning) {
+          this.transcript = this.transcript.append({
+            type: 'assistant_reasoning',
+            content: response.reasoning,
+            timestamp: new Date().toISOString()
+          });
+        }
       }
 
       this.logger.debug('Received response', {
@@ -1129,14 +1153,16 @@ export class AgentSessionManager implements IAgentSessionManager {
         sessionId: this.sessionId.toString(),
       });
 
-      // Add tool_start to transcript
-      this.transcript = this.transcript.append({
-        type: 'tool_start',
-        toolCallId: toolCall.id,
-        toolName: toolCall.name,
-        arguments: toolCall.parameters,
-        timestamp: new Date().toISOString()
-      });
+      // Add tool_start to transcript (skip if real-time callback handles it)
+      if (!this.hasRealtimeTranscript) {
+        this.transcript = this.transcript.append({
+          type: 'tool_start',
+          toolCallId: toolCall.id,
+          toolName: toolCall.name,
+          arguments: toolCall.parameters,
+          timestamp: new Date().toISOString()
+        });
+      }
 
       const invokeResult = await this.toolExecutor.execute(
         toolCall.name,
@@ -1151,14 +1177,16 @@ export class AgentSessionManager implements IAgentSessionManager {
           error: invokeResult.getError().message,
         });
 
-        // Add failed tool_complete to transcript
-        this.transcript = this.transcript.append({
-          type: 'tool_complete',
-          toolCallId: toolCall.id,
-          success: false,
-          result: errorMessage,
-          timestamp: new Date().toISOString()
-        });
+        // Add failed tool_complete to transcript (skip if real-time callback handles it)
+        if (!this.hasRealtimeTranscript) {
+          this.transcript = this.transcript.append({
+            type: 'tool_complete',
+            toolCallId: toolCall.id,
+            success: false,
+            result: errorMessage,
+            timestamp: new Date().toISOString()
+          });
+        }
 
         results.push({
           toolCall,
@@ -1174,14 +1202,16 @@ export class AgentSessionManager implements IAgentSessionManager {
         ? toolResult 
         : JSON.stringify(toolResult);
       
-      // Add successful tool_complete to transcript
-      this.transcript = this.transcript.append({
-        type: 'tool_complete',
-        toolCallId: toolCall.id,
-        success: true,
-        result: successMessage,
-        timestamp: new Date().toISOString()
-      });
+      // Add successful tool_complete to transcript (skip if real-time callback handles it)
+      if (!this.hasRealtimeTranscript) {
+        this.transcript = this.transcript.append({
+          type: 'tool_complete',
+          toolCallId: toolCall.id,
+          success: true,
+          result: successMessage,
+          timestamp: new Date().toISOString()
+        });
+      }
 
       results.push({
         toolCall,

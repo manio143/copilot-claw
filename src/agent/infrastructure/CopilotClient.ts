@@ -19,7 +19,14 @@ import {
   CopilotError,
   ToolCall,
 } from '../domain/interfaces/ICopilotClient.js';
+import { TranscriptEntry } from '../domain/value-objects/SessionTranscript.js';
 import { ICopilotAuthService } from '../domain/interfaces/ICopilotAuthService.js';
+
+/**
+ * Transcript event emitted by CopilotClient during SDK operations.
+ * Maps directly to TranscriptEntry for real-time transcript population.
+ */
+export type TranscriptEvent = TranscriptEntry;
 import { Result } from '../../core/types/Result.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
@@ -86,6 +93,14 @@ export class CopilotClient implements ICopilotClient {
   private isBlockedInTests = false;
   private sdkLoadPromise: Promise<void> | null = null;
 
+  /**
+   * Per-session transcript callbacks.
+   * Called from SDK event handlers and tool handlers to capture events in real-time.
+   * This is needed because sendAndWait() handles the tool loop internally —
+   * the caller only sees the final response, missing all intermediate events.
+   */
+  private transcriptCallbacks = new Map<string, (event: TranscriptEvent) => void>();
+
   constructor(
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
@@ -106,6 +121,38 @@ export class CopilotClient implements ICopilotClient {
       this.SDKClientClass = sdkClient.constructor;
     }
     // Otherwise, SDK will be loaded dynamically on first use
+  }
+
+  /**
+   * Register a callback to receive transcript events for a specific session.
+   * Events are emitted in real-time as the SDK processes tool calls and responses.
+   * 
+   * This solves the timing issue where sendAndWait() handles the entire tool loop
+   * internally, so the caller can't capture intermediate events.
+   * 
+   * @param sessionId - Copilot session ID
+   * @param callback - Called with each TranscriptEntry as it occurs
+   */
+  registerTranscriptCallback(sessionId: string, callback: (event: TranscriptEvent) => void): void {
+    this.transcriptCallbacks.set(sessionId, callback);
+  }
+
+  /**
+   * Emit a transcript event for a session (if a callback is registered)
+   */
+  private emitTranscriptEvent(sessionId: string, event: TranscriptEvent): void {
+    const cb = this.transcriptCallbacks.get(sessionId);
+    if (cb) {
+      try {
+        cb(event);
+      } catch (err) {
+        this.logger.warn('Transcript callback error', { 
+          sessionId, 
+          eventType: event.type,
+          error: (err as Error).message 
+        });
+      }
+    }
   }
 
   /**
@@ -244,6 +291,20 @@ export class CopilotClient implements ICopilotClient {
               contentLength: event.data?.content?.length ?? 0,
               hasContent: !!event.data?.content,
             });
+
+            // Emit transcript event for real-time capture
+            const toolCalls = event.data?.toolCalls?.map((tc: any) => ({
+              toolCallId: tc.id || tc.toolCallId || '',
+              name: tc.name || tc.toolName || '',
+              arguments: tc.arguments || tc.parameters || {},
+            }));
+            this.emitTranscriptEvent(sessionId, {
+              type: 'assistant_message',
+              content: event.data?.content || '',
+              toolCalls: toolCalls?.length > 0 ? toolCalls : undefined,
+              timestamp: new Date().toISOString(),
+            });
+
             // Publish to domain event bus for sub-agent tracking
             if (this.eventBus) {
               this.eventBus.publish({
@@ -254,6 +315,15 @@ export class CopilotClient implements ICopilotClient {
                   content: event.data?.content || '',
                 },
               }).catch(() => {});
+            }
+          } else if (event.type === 'assistant.reasoning') {
+            // Emit reasoning transcript event
+            if (event.data?.content) {
+              this.emitTranscriptEvent(sessionId, {
+                type: 'assistant_reasoning',
+                content: event.data.content,
+                timestamp: new Date().toISOString(),
+              });
             }
           } else if (event.type === 'session.idle') {
             this.logger.info('SDK session.idle - session is ready for next message', {
@@ -826,6 +896,15 @@ export class CopilotClient implements ICopilotClient {
               args,
             });
 
+            // Emit tool_start transcript event
+            this.emitTranscriptEvent(invocation.sessionId, {
+              type: 'tool_start',
+              toolCallId: invocation.toolCallId,
+              toolName: tool.name,
+              arguments: args,
+              timestamp: new Date().toISOString(),
+            });
+
             // Publish tool start event for progress tracking
             this.eventBus?.publish({
               type: 'tool.execution_start',
@@ -863,6 +942,15 @@ export class CopilotClient implements ICopilotClient {
                 toolCallId: invocation.toolCallId,
                 duration,
               });
+
+              // Emit tool_complete transcript event (failure)
+              this.emitTranscriptEvent(invocation.sessionId, {
+                type: 'tool_complete',
+                toolCallId: invocation.toolCallId,
+                success: false,
+                result: `Error: ${error.message}`,
+                timestamp: new Date().toISOString(),
+              });
               span.setAttribute('tool.success', false);
               span.setAttribute('tool.error', error.message);
               span.setAttribute('tool.duration', duration);
@@ -884,6 +972,18 @@ export class CopilotClient implements ICopilotClient {
               toolCallId: invocation.toolCallId,
               duration,
               success: toolResult.isSuccess(),
+            });
+
+            // Emit tool_complete transcript event (success)
+            const resultText = toolResult.isSuccess()
+              ? (typeof toolResult.getData() === 'string' ? toolResult.getData() as string : JSON.stringify(toolResult.getData()))
+              : `Tool error: ${toolResult.getError().message}`;
+            this.emitTranscriptEvent(invocation.sessionId, {
+              type: 'tool_complete',
+              toolCallId: invocation.toolCallId,
+              success: toolResult.isSuccess(),
+              result: resultText,
+              timestamp: new Date().toISOString(),
             });
 
             // Return success result to agent
