@@ -3,11 +3,6 @@
  */
 
 /**
- * Context depth strategy for forking
- */
-export type ContextDepth = 'full' | 'recent' | 'summary';
-
-/**
  * Context mode for forking
  * - exact: byte-identical copy of conversation history (KV cache hit)
  * - summary: compacted approximation of context
@@ -37,11 +32,6 @@ export interface ForkOptions {
    * SDK session ID to clone from (required for exact mode)
    */
   sourceSessionId?: string;
-
-  /**
-   * Context depth strategy for summary mode (default: 'summary')
-   */
-  contextDepth?: ContextDepth;
 
   /**
    * Number of recent messages to clone when using 'recent' strategy
@@ -101,11 +91,6 @@ export interface ForkResult {
   durationMs?: number;
 
   /**
-   * Context depth strategy used
-   */
-  contextDepth?: ContextDepth;
-
-  /**
    * Context mode used (exact or summary)
    */
   contextMode?: ContextMode;
@@ -117,7 +102,8 @@ export interface ForkResult {
 }
 
 /**
- * Represents a message in a session
+ * Represents a transcript entry in a session
+ * This now uses TranscriptEntry from SessionTranscript instead of SessionMessage
  */
 export interface SessionMessage {
   /**

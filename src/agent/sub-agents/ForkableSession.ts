@@ -20,8 +20,8 @@ import {
   ForkOptions,
   ForkResult,
   SessionMessage,
-  ContextDepth,
 } from './fork-types.js';
+import { TranscriptEntry } from '../domain/value-objects/SessionTranscript.js';
 
 /**
  * ForkableSession class
@@ -55,20 +55,10 @@ import {
  */
 export class ForkableSession {
   /**
-   * Default number of recent messages to clone
-   */
-  private static readonly DEFAULT_RECENT_COUNT = 10;
-
-  /**
-   * Default context depth strategy
-   */
-  private static readonly DEFAULT_CONTEXT_DEPTH: ContextDepth = 'recent';
-
-  /**
-   * Optional callback to get parent session messages from in-memory history.
+   * Optional callback to get parent session transcript entries from in-memory history.
    * Used instead of SDK getMessages() which returns raw events, not conversation messages.
    */
-  private getParentMessagesCallback?: () => SessionMessage[];
+  private getParentMessagesCallback?: () => TranscriptEntry[];
 
   constructor(
     private readonly subAgentManager: SubAgentManager,
@@ -79,11 +69,11 @@ export class ForkableSession {
   ) {}
 
   /**
-   * Set the callback for retrieving parent session messages from in-memory history.
+   * Set the callback for retrieving parent session transcript entries from in-memory history.
    * This is needed because the SDK's getMessages() returns raw session events,
    * not conversation messages, and messages aren't available mid-turn.
    */
-  setParentMessagesProvider(provider: () => SessionMessage[]): void {
+  setParentMessagesProvider(provider: () => TranscriptEntry[]): void {
     this.getParentMessagesCallback = provider;
   }
 
@@ -155,7 +145,6 @@ export class ForkableSession {
       contextUsed: -1, // exact copy, count not meaningful
       success: true,
       durationMs,
-      contextDepth: 'full',
       contextMode: 'exact',
       model: spawnResult.model,
     };
@@ -168,26 +157,37 @@ export class ForkableSession {
   }
 
   /**
-   * Summary fork: retrieve messages, summarize, and spawn with context in prompt
+   * Summary fork: retrieve transcript entries, summarize, and spawn with context in prompt
    */
   private async forkSummary(
     options: ForkOptions,
     span: any,
     startTime: number
   ): Promise<ForkResult> {
-    const contextDepth = options.contextDepth || ForkableSession.DEFAULT_CONTEXT_DEPTH;
-    const recentCount = options.recentCount || ForkableSession.DEFAULT_RECENT_COUNT;
+    const transcriptEntries = await this.getSessionTranscriptEntries(options.parentSessionId);
+    span.setAttribute('totalTranscriptEntriesAvailable', transcriptEntries.length);
 
-    span.setAttribute('contextDepth', contextDepth);
+    // Simplified logic: if < 5 messages → pass verbatim, else → ContextExtractor + last 5 verbatim
+    let clonedContext: string;
+    let contextUsed: number;
+    
+    if (transcriptEntries.length < 5) {
+      clonedContext = this.formatTranscriptEntries(transcriptEntries);
+      contextUsed = transcriptEntries.length;
+    } else {
+      // Convert transcript entries to SessionMessage format for ContextExtractor
+      const messages = this.convertToSessionMessages(transcriptEntries);
+      const extractedContext = await this.summarizeContext(messages);
+      const lastFiveEntries = transcriptEntries.slice(-5);
+      const verbatimContext = this.formatTranscriptEntries(lastFiveEntries);
+      
+      clonedContext = `${extractedContext}\n\n--- Recent conversation (last 5 entries) ---\n${verbatimContext}`;
+      contextUsed = transcriptEntries.length;
+    }
 
-    const messages = await this.getSessionMessages(options.parentSessionId);
-    span.setAttribute('totalMessagesAvailable', messages.length);
-
-    const clonedContext = await this.cloneContext(messages, contextDepth, recentCount);
-    const contextUsed = this.countMessagesInContext(clonedContext);
     span.setAttribute('contextUsed', contextUsed);
 
-    const taskWithContext = this.formatTaskWithContext(options.task, clonedContext, contextDepth);
+    const taskWithContext = this.formatTaskWithContext(options.task, clonedContext);
 
     const spawnResult = await this.subAgentManager.spawn({
       task: taskWithContext,
@@ -204,7 +204,6 @@ export class ForkableSession {
       contextUsed,
       success: true,
       durationMs,
-      contextDepth,
       contextMode: 'summary',
       model: spawnResult.model,
     };
@@ -216,35 +215,7 @@ export class ForkableSession {
     return result;
   }
 
-  /**
-   * Clone context based on depth strategy
-   * 
-   * @param messages - All messages from parent session
-   * @param depth - Context depth strategy
-   * @param recentCount - Number of recent messages for 'recent' strategy
-   * @returns Cloned context as formatted string
-   */
-  private async cloneContext(
-    messages: SessionMessage[],
-    depth: ContextDepth,
-    recentCount: number
-  ): Promise<string> {
-    switch (depth) {
-      case 'full':
-        return this.formatMessages(messages);
-
-      case 'recent':
-        const recent = messages.slice(-recentCount);
-        return this.formatMessages(recent);
-
-      case 'summary':
-        return await this.summarizeContext(messages);
-
-      default:
-        // Fallback to recent with default count
-        return this.formatMessages(messages.slice(-ForkableSession.DEFAULT_RECENT_COUNT));
-    }
-  }
+  // cloneContext method removed - simplified logic in forkSummary
 
   /**
    * Format messages as conversation history
@@ -347,17 +318,13 @@ export class ForkableSession {
    * 
    * @param task - Original task
    * @param context - Cloned context
-   * @param depth - Context depth strategy used
    * @returns Task with context prepended
    */
   private formatTaskWithContext(
     task: string,
-    context: string,
-    depth: ContextDepth
+    context: string
   ): string {
-    const contextLabel = this.getContextLabel(depth);
-    
-    return `You are continuing a conversation. ${contextLabel}
+    return `You are continuing a conversation. Previous context is provided below.
 
 --- PREVIOUS CONTEXT ---
 ${context}
@@ -367,76 +334,120 @@ Your task:
 ${task}`;
   }
 
-  /**
-   * Get context label for system prompt
-   * 
-   * @param depth - Context depth strategy
-   * @returns Human-readable label
-   */
-  private getContextLabel(depth: ContextDepth): string {
-    switch (depth) {
-      case 'full':
-        return 'The full conversation history is provided below.';
-      case 'recent':
-        return 'Recent conversation history is provided below.';
-      case 'summary':
-        return 'A summary of the conversation is provided below.';
-      default:
-        return 'Previous context is provided below.';
-    }
-  }
+  // getContextLabel method removed - simplified formatting
+
+  // countMessagesInContext method removed - no longer needed
 
   /**
-   * Count messages in context string
-   * Rough estimate based on message separators
-   * 
-   * @param context - Context string
-   * @returns Estimated message count
-   */
-  private countMessagesInContext(context: string): number {
-    if (!context || context === 'No previous context available.') {
-      return 0;
-    }
-
-    // Count [USER] and [ASSISTANT] markers
-    const matches = context.match(/\[(USER|ASSISTANT|SYSTEM)\]/g);
-    return matches ? matches.length : 0;
-  }
-
-  /**
-   * Get messages from a session using the Copilot SDK
+   * Get transcript entries from a session using the in-memory provider
    * 
    * @param sessionId - Session ID
+   * @returns Array of transcript entries
+   */
+  private async getSessionTranscriptEntries(sessionId: string): Promise<TranscriptEntry[]> {
+    // Use in-memory transcript provider 
+    if (this.getParentMessagesCallback) {
+      const entries = this.getParentMessagesCallback();
+      this.logger.info('Retrieved transcript entries from in-memory provider', {
+        sessionId,
+        entryCount: entries.length,
+      });
+      return entries;
+    }
+
+    // No transcript provider available
+    this.logger.warn('No transcript provider available', { sessionId });
+    return [];
+  }
+
+  /**
+   * Format transcript entries as conversation history
+   * 
+   * @param entries - Transcript entries to format
+   * @returns Formatted conversation history
+   */
+  private formatTranscriptEntries(entries: TranscriptEntry[]): string {
+    if (entries.length === 0) {
+      return 'No previous context available.';
+    }
+
+    const formatted = entries.map((entry) => {
+      const timestamp = ` [${entry.timestamp}]`;
+      
+      switch (entry.type) {
+        case 'user_message':
+          return `[USER${timestamp}]\n${entry.content}`;
+        
+        case 'assistant_message':
+          let content = `[ASSISTANT${timestamp}]\n${entry.content}`;
+          if (entry.toolCalls && entry.toolCalls.length > 0) {
+            const toolCallsStr = entry.toolCalls.map(tc => 
+              `Tool call: ${tc.name}(${JSON.stringify(tc.arguments)})`
+            ).join(', ');
+            content += `\n${toolCallsStr}`;
+          }
+          return content;
+        
+        case 'assistant_reasoning':
+          return `[THINKING${timestamp}]\n${entry.content}`;
+        
+        case 'tool_start':
+          return `[TOOL_CALL${timestamp}]\n${entry.toolName}(${JSON.stringify(entry.arguments)})`;
+        
+        case 'system_message':
+          return `[SYSTEM${timestamp}]\n${entry.content}`;
+        
+        default:
+          return `[UNKNOWN${timestamp}]\n${JSON.stringify(entry)}`;
+      }
+    });
+
+    return formatted.join('\n\n');
+  }
+
+  /**
+   * Convert transcript entries to SessionMessage format for ContextExtractor
+   * 
+   * @param entries - Transcript entries
    * @returns Array of session messages
    */
-  private async getSessionMessages(sessionId: string): Promise<SessionMessage[]> {
-    // Prefer in-memory message provider (avoids SDK getMessages() which returns raw events)
-    if (this.getParentMessagesCallback) {
-      const messages = this.getParentMessagesCallback();
-      this.logger.info('Retrieved messages from in-memory provider', {
-        sessionId,
-        messageCount: messages.length,
-      });
-      return messages;
-    }
-
-    // Fallback to SDK getMessages() (may not work mid-turn)
-    const result = await this.copilotClient.getMessages(sessionId);
+  private convertToSessionMessages(entries: TranscriptEntry[]): SessionMessage[] {
+    const messages: SessionMessage[] = [];
     
-    if (result.isFailure()) {
-      this.logger.warn('Failed to retrieve session messages', {
-        sessionId,
-        error: result.getError().message,
-      });
-      return [];
+    for (const entry of entries) {
+      const timestamp = entry.timestamp ? new Date(entry.timestamp) : undefined;
+      
+      switch (entry.type) {
+        case 'user_message':
+          messages.push({
+            role: 'user',
+            content: entry.content,
+            timestamp
+          });
+          break;
+        
+        case 'assistant_message':
+          messages.push({
+            role: 'assistant',
+            content: entry.content,
+            timestamp
+          });
+          break;
+        
+        case 'system_message':
+          messages.push({
+            role: 'system',
+            content: entry.content,
+            timestamp
+          });
+          break;
+        
+        // Skip other entry types for SessionMessage conversion
+        default:
+          break;
+      }
     }
-
-    // Convert Message[] to SessionMessage[]
-    const messages = result.getValue();
-    return messages.map(msg => ({
-      role: msg.role,
-      content: msg.content,
-      timestamp: undefined, // SDK messages don't include timestamps
-    }));
+    
+    return messages;
   }
 }

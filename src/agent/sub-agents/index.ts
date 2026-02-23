@@ -15,7 +15,6 @@ export {
   ForkOptions,
   ForkResult,
   SessionMessage,
-  ContextDepth,
 } from './fork-types.js';
 export {
   SubAgentSpawnedEvent,

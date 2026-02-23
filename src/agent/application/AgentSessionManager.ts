@@ -42,6 +42,7 @@ import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { ICopilotClient, SessionConfig, Message, AssistantResponse, ToolCall } from '../domain/interfaces/ICopilotClient.js';
 import { SessionId } from '../domain/value-objects/SessionId.js';
 import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
+import { SessionTranscript } from '../domain/value-objects/SessionTranscript.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IEventBus, DomainEvent } from '../../core/interfaces/IEventBus.js';
@@ -76,6 +77,7 @@ export class AgentSessionManager implements IAgentSessionManager {
   private sessionId: SessionId;
   private copilotSessionId: string | null = null;
   private history: ConversationHistory;
+  private transcript: SessionTranscript;
 
   constructor(
     private readonly copilotClient: ICopilotClient,
@@ -91,6 +93,7 @@ export class AgentSessionManager implements IAgentSessionManager {
   ) {
     this.sessionId = SessionId.create();
     this.history = ConversationHistory.empty();
+    this.transcript = SessionTranscript.empty();
     this.logger.debug('AgentSessionManager constructed');
     // Subscribe to plugin reload events
     this.setupEventHandlers();
@@ -811,6 +814,13 @@ export class AgentSessionManager implements IAgentSessionManager {
         // Add to history
         this.history = this.history.append(userMessage);
 
+        // Add to transcript
+        this.transcript = this.transcript.append({
+          type: 'user_message',
+          content: message,
+          timestamp: new Date().toISOString()
+        });
+
         // Send with tool call loop handling
         this.processingLock = true;
         try {
@@ -973,6 +983,22 @@ export class AgentSessionManager implements IAgentSessionManager {
       };
       this.history = this.history.append(assistantMessage);
 
+      // Add to transcript
+      const toolCalls = response.toolCalls?.map(tc => ({
+        toolCallId: tc.id,
+        name: tc.name,
+        arguments: tc.parameters
+      }));
+      this.transcript = this.transcript.append({
+        type: 'assistant_message',
+        content: response.content,
+        toolCalls,
+        timestamp: new Date().toISOString()
+      });
+
+      // TODO: Add reasoning to transcript if available in CopilotResponse
+      // Currently AssistantResponse interface doesn't include reasoning field
+
       this.logger.debug('Received response', {
         sessionId: this.sessionId.toString(),
         finishReason: response.finishReason,
@@ -999,10 +1025,18 @@ export class AgentSessionManager implements IAgentSessionManager {
           });
 
           const pendingMessage: Message = {
-            role: 'user',
+            role: 'system',
             content: pendingContent,
           };
           this.history = this.history.append(pendingMessage);
+
+          // Add to transcript
+          this.transcript = this.transcript.append({
+            type: 'system_message',
+            content: pendingContent,
+            timestamp: new Date().toISOString()
+          });
+
           currentMessage = pendingMessage;
           continue; // Re-enter the loop so the model can process these
         }
@@ -1043,12 +1077,19 @@ export class AgentSessionManager implements IAgentSessionManager {
 
       // Create message with tool results (+ any pending messages) to send back
       const toolResultsMessage: Message = {
-        role: 'user',
+        role: 'system',
         content: toolResultContent,
       };
 
       // Add tool results to history
       this.history = this.history.append(toolResultsMessage);
+
+      // Add to transcript
+      this.transcript = this.transcript.append({
+        type: 'system_message',
+        content: toolResultContent,
+        timestamp: new Date().toISOString()
+      });
 
       // Continue loop with tool results as the next message
       currentMessage = toolResultsMessage;
@@ -1082,6 +1123,15 @@ export class AgentSessionManager implements IAgentSessionManager {
         sessionId: this.sessionId.toString(),
       });
 
+      // Add tool_start to transcript
+      this.transcript = this.transcript.append({
+        type: 'tool_start',
+        toolCallId: toolCall.id,
+        toolName: toolCall.name,
+        arguments: toolCall.parameters,
+        timestamp: new Date().toISOString()
+      });
+
       const invokeResult = await this.toolExecutor.execute(
         toolCall.name,
         toolCall.parameters
@@ -1094,6 +1144,16 @@ export class AgentSessionManager implements IAgentSessionManager {
           toolName: toolCall.name,
           error: invokeResult.getError().message,
         });
+
+        // Add failed tool_complete to transcript
+        this.transcript = this.transcript.append({
+          type: 'tool_complete',
+          toolCallId: toolCall.id,
+          success: false,
+          result: errorMessage,
+          timestamp: new Date().toISOString()
+        });
+
         results.push({
           toolCall,
           result: errorMessage,
@@ -1108,6 +1168,15 @@ export class AgentSessionManager implements IAgentSessionManager {
         ? toolResult 
         : JSON.stringify(toolResult);
       
+      // Add successful tool_complete to transcript
+      this.transcript = this.transcript.append({
+        type: 'tool_complete',
+        toolCallId: toolCall.id,
+        success: true,
+        result: successMessage,
+        timestamp: new Date().toISOString()
+      });
+
       results.push({
         toolCall,
         result: successMessage,
@@ -1156,5 +1225,12 @@ export class AgentSessionManager implements IAgentSessionManager {
       span.setStatus('ok');
       return Result.ok(messages);
     });
+  }
+
+  /**
+   * Get session transcript (rich session events)
+   */
+  getTranscript(): SessionTranscript {
+    return this.transcript;
   }
 }

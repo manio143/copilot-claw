@@ -128,16 +128,11 @@ export async function registerSubAgents(): Promise<void> {
   Container.registerInstance(Tokens.ForkableSession, forkableSession);
   logger.debug('ForkableSession registered');
 
-  // 5b. Wire parent messages provider (in-memory history, not SDK events)
+  // 5b. Wire parent messages provider (in-memory transcript, not SDK events)
   forkableSession.setParentMessagesProvider(() => {
-    const history = (sessionManager as any).history;
-    if (!history) return [];
-    const messages = history.toMessages();
-    return messages.map((msg: any) => ({
-      role: msg.role,
-      content: msg.content,
-      timestamp: undefined,
-    }));
+    const transcript = (sessionManager as any).getTranscript();
+    if (!transcript) return [];
+    return transcript.forContext();
   });
 
   // 6. Register sub-agent tools with Phase 0 tool system (with communication deps)
