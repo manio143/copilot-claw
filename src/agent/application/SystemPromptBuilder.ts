@@ -17,7 +17,9 @@ export class SystemPromptBuilder implements ISystemPromptBuilder {
     private readonly mcpManager: IMCPManager,
     private readonly toolRegistry: IToolRegistry,
     private readonly logger: ILogger,
-    private readonly tracer: ITracer
+    private readonly tracer: ITracer,
+    private readonly workspacePath?: string,
+    private readonly instructionFiles?: string[]
   ) {}
 
   async buildSystemPrompt(): Promise<string> {
@@ -28,7 +30,13 @@ export class SystemPromptBuilder implements ISystemPromptBuilder {
         // 1. Base system prompt
         sections.push(this.getBasePrompt());
 
-        // 2. Plugin instructions
+        // 2. Instruction files (workspace context)
+        const instructionContent = await this.loadInstructionFiles(span);
+        if (instructionContent) {
+          sections.push(instructionContent);
+        }
+
+        // 3. Plugin instructions
         const pluginsResult = await this.pluginOrchestrator.listPlugins();
         if (pluginsResult.isSuccess()) {
           const plugins = pluginsResult.getValue();
@@ -43,14 +51,14 @@ export class SystemPromptBuilder implements ISystemPromptBuilder {
           span.setAttribute('plugins.count', plugins.length);
         }
 
-        // 3. MCP server capabilities
+        // 4. MCP server capabilities
         const mcpConnections = this.mcpManager.getAllConnections();
         if (mcpConnections.length > 0) {
           sections.push(this.buildMCPSection(mcpConnections));
           span.setAttribute('mcp.servers.count', mcpConnections.length);
         }
 
-        // 4. Tool definitions
+        // 5. Tool definitions
         const toolsResult = await this.toolRegistry.list();
         if (toolsResult.isSuccess()) {
           const tools = toolsResult.getValue();
@@ -131,6 +139,55 @@ export class SystemPromptBuilder implements ISystemPromptBuilder {
         return null;
       }
     });
+  }
+
+  /**
+   * Load instruction files from workspace
+   * Silently skips missing files
+   */
+  private async loadInstructionFiles(span: any): Promise<string | null> {
+    if (!this.workspacePath || !this.instructionFiles || this.instructionFiles.length === 0) {
+      return null;
+    }
+
+    const sections: string[] = [];
+    let loadedCount = 0;
+
+    for (const filename of this.instructionFiles) {
+      const filePath = path.join(this.workspacePath, filename);
+
+      try {
+        await fs.access(filePath);
+        const content = await fs.readFile(filePath, 'utf-8');
+
+        // Skip empty files gracefully
+        if (content.trim().length === 0) {
+          this.logger.debug('Skipping empty instruction file', { filename });
+          continue;
+        }
+
+        sections.push(`## ${filename}\n\n${content}`);
+        span.setAttribute(`instruction_file.${filename}.size`, content.length);
+        loadedCount++;
+
+        this.logger.debug('Loaded instruction file', { filename, size: content.length });
+      } catch (error: any) {
+        // Silently skip missing files (debug log only)
+        if (error.code === 'ENOENT') {
+          this.logger.debug('Instruction file not found, skipping', { filename });
+        } else {
+          this.logger.debug('Failed to read instruction file', { filename, error: error.message });
+        }
+      }
+    }
+
+    span.setAttribute('instruction_files.loaded', loadedCount);
+
+    if (sections.length === 0) {
+      return null;
+    }
+
+    return `# Workspace Context\n\n${sections.join('\n\n---\n\n')}`;
   }
 
   private getBasePrompt(): string {

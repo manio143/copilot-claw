@@ -47,12 +47,17 @@ export function registerAgent(config?: AppConfig): void {
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
 
   // Create SystemPromptBuilder
+  const workspacePath = config?.agent?.workspacePath ?? process.cwd();
+  const instructionFiles = config?.agent?.instructionFiles;
+  
   const systemPromptBuilder = new SystemPromptBuilder(
     pluginOrchestrator,
     mcpManager,
     toolRegistry,
     logger,
-    tracer
+    tracer,
+    workspacePath,
+    instructionFiles
   );
   Container.registerInstance(Tokens.ISystemPromptBuilder, systemPromptBuilder);
 

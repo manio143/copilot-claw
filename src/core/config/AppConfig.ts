@@ -104,6 +104,16 @@ export const AgentConfigSchema = z.object({
    * Optional path to custom system prompt file
    */
   systemPromptPath: z.string().optional(),
+
+  /**
+   * Path to workspace directory containing instruction files
+   */
+  workspacePath: z.string().optional(),
+
+  /**
+   * List of instruction files to load from workspace
+   */
+  instructionFiles: z.array(z.string()).default(['SOUL.md', 'AGENTS.md', 'USER.md', 'TOOLS.md']),
 });
 
 export type AgentConfig = z.infer<typeof AgentConfigSchema>;
