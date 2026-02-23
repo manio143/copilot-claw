@@ -57,6 +57,10 @@ async function main(): Promise<void> {
     const packageJson = JSON.parse(packageJsonText);
     const version = packageJson.version || '0.1.0';
 
+    // Register CLI-specific services before bootstrap
+    const { CLIApprovalProvider } = await import('./cli/CLIApprovalProvider.js');
+    Container.registerInstance(Tokens.IUserApprovalProvider, new CLIApprovalProvider());
+
     // Bootstrap the application
     await bootstrap();
 

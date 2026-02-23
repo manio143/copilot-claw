@@ -4,6 +4,7 @@ import * as path from 'path';
 import { ExecTool } from '../../../../src/tools/builtin/ExecTool.js';
 import { CommandSafetyGuard } from '../../../../src/tools/builtin/CommandSafetyGuard.js';
 import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
+import { IUserApprovalProvider } from '../../../../src/tools/builtin/IUserApprovalProvider.js';
 
 describe('ExecTool with SafetyGuard', () => {
   let testDir: string;
@@ -77,5 +78,99 @@ describe('ExecTool with SafetyGuard', () => {
     const data = result.getValue().getData() as any;
     expect(data.exitCode).toBe(0);
     expect(data.blocked).toBeUndefined();
+  });
+});
+
+describe('ExecTool with ApprovalProvider', () => {
+  let testDir: string;
+  let mockLogger: jest.Mocked<ILogger>;
+
+  beforeEach(() => {
+    testDir = fs.mkdtempSync(path.join(os.tmpdir(), 'exec-approval-test-'));
+    mockLogger = {
+      info: jest.fn(),
+      warn: jest.fn(),
+      error: jest.fn(),
+      debug: jest.fn(),
+    } as any;
+  });
+
+  afterEach(() => {
+    fs.rmSync(testDir, { recursive: true, force: true });
+  });
+
+  it('should execute command when user approves', async () => {
+    const mockApproval: IUserApprovalProvider = {
+      requestApproval: jest.fn().mockResolvedValue(true),
+    };
+    const guard = new CommandSafetyGuard(mockLogger);
+    const tool = new ExecTool(testDir, guard, mockApproval);
+
+    const result = await tool.execute({ command: 'curl', args: ['https://example.com'] });
+
+    // curl requires approval, user approves → command executes
+    expect(mockApproval.requestApproval).toHaveBeenCalledWith(
+      expect.objectContaining({
+        command: 'curl',
+        args: ['https://example.com'],
+      })
+    );
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    // curl may or may not succeed in sandbox, but it shouldn't be blocked
+    expect(data.blocked).toBeUndefined();
+    expect(data.denied).toBeUndefined();
+    expect(data.approvalRequired).toBeUndefined();
+  });
+
+  it('should deny command when user rejects', async () => {
+    const mockApproval: IUserApprovalProvider = {
+      requestApproval: jest.fn().mockResolvedValue(false),
+    };
+    const guard = new CommandSafetyGuard(mockLogger);
+    const tool = new ExecTool(testDir, guard, mockApproval);
+
+    const result = await tool.execute({ command: 'sudo', args: ['ls'] });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.denied).toBe(true);
+    expect(data.exitCode).toBe(126);
+    expect(data.stderr).toContain('DENIED');
+  });
+
+  it('should not prompt for allowed commands', async () => {
+    const mockApproval: IUserApprovalProvider = {
+      requestApproval: jest.fn(),
+    };
+    const guard = new CommandSafetyGuard(mockLogger);
+    const tool = new ExecTool(testDir, guard, mockApproval);
+
+    await tool.execute({ command: 'echo', args: ['hello'] });
+
+    expect(mockApproval.requestApproval).not.toHaveBeenCalled();
+  });
+
+  it('should not prompt for blocked commands', async () => {
+    const mockApproval: IUserApprovalProvider = {
+      requestApproval: jest.fn(),
+    };
+    const guard = new CommandSafetyGuard(mockLogger);
+    const tool = new ExecTool(testDir, guard, mockApproval);
+
+    await tool.execute({ command: 'dd', args: [] });
+
+    expect(mockApproval.requestApproval).not.toHaveBeenCalled();
+  });
+
+  it('should fall back to approval-required status when no provider', async () => {
+    const guard = new CommandSafetyGuard(mockLogger);
+    const tool = new ExecTool(testDir, guard); // No approval provider
+
+    const result = await tool.execute({ command: 'sudo', args: ['ls'] });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.approvalRequired).toBe(true);
   });
 });

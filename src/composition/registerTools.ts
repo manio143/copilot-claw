@@ -16,8 +16,11 @@ import { ReadFileTool } from '../tools/builtin/ReadFileTool.js';
 import { ListFilesTool } from '../tools/builtin/ListFilesTool.js';
 import { ExecTool } from '../tools/builtin/ExecTool.js';
 import { CommandSafetyGuard } from '../tools/builtin/CommandSafetyGuard.js';
+import { LLMCommandEvaluator } from '../tools/builtin/LLMCommandEvaluator.js';
+import { IUserApprovalProvider } from '../tools/builtin/IUserApprovalProvider.js';
 import { ToolOutputFileManager } from '../tools/infrastructure/ToolOutputFileManager.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
+import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
 import * as path from 'path';
 
 /**
@@ -69,8 +72,26 @@ export function registerTools(): void {
   const workspaceRoot = process.cwd();
   const readFileTool = new ReadFileTool(workspaceRoot);
   const listFilesTool = new ListFilesTool(workspaceRoot);
-  const safetyGuard = new CommandSafetyGuard(logger);
-  const execTool = new ExecTool(workspaceRoot, safetyGuard);
+  // Set up LLM command evaluator (optional — needs CopilotClient)
+  let llmEvaluator: LLMCommandEvaluator | undefined;
+  try {
+    const copilotClient = Container.resolve<ICopilotClient>(Tokens.ICopilotClient);
+    llmEvaluator = new LLMCommandEvaluator(copilotClient, logger);
+  } catch {
+    logger.debug('LLM command evaluator not available — CopilotClient not registered');
+  }
+
+  const safetyGuard = new CommandSafetyGuard(logger, llmEvaluator);
+
+  // Try to resolve approval provider (registered by CLI layer)
+  let approvalProvider: IUserApprovalProvider | undefined;
+  try {
+    approvalProvider = Container.resolve<IUserApprovalProvider>(Tokens.IUserApprovalProvider);
+  } catch {
+    // Not registered — exec will return approval-required status instead
+  }
+
+  const execTool = new ExecTool(workspaceRoot, safetyGuard, approvalProvider);
 
   registry.register(readFileTool).then(r => {
     if (r.isFailure()) logger.warn('Failed to register read_file tool');

@@ -45,6 +45,7 @@ export const Tokens = {
 
   // Tools slice
   ToolInvoker: Symbol.for('ToolInvoker'),
+  IUserApprovalProvider: Symbol.for('IUserApprovalProvider'),
 
   // Plugin handlers
   LoadPluginHandler: Symbol.for('LoadPluginHandler'),

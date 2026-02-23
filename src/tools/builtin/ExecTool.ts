@@ -13,6 +13,7 @@ import { ToolResult } from '../domain/value-objects/ToolResult.js';
 import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { Result } from '../../core/types/Result.js';
 import { ICommandSafetyGuard, CommandContext } from './CommandSafetyGuard.js';
+import { IUserApprovalProvider } from './IUserApprovalProvider.js';
 
 const execFileAsync = promisify(execFileCb);
 const BUILTIN_PLUGIN_ID = PluginId.create('builtin');
@@ -57,6 +58,7 @@ export class ExecTool implements ITool {
   constructor(
     private readonly workspaceRoot: string,
     private readonly safetyGuard?: ICommandSafetyGuard,
+    private readonly approvalProvider?: IUserApprovalProvider,
   ) {}
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
@@ -95,16 +97,37 @@ export class ExecTool implements ITool {
       }
 
       if (decision.action === 'approve') {
-        return Result.ok(
-          ToolResult.success({
-            stdout: '',
-            stderr: `APPROVAL REQUIRED: ${decision.reason}. ` +
-              `Command: ${command} ${args.join(' ')}`,
-            exitCode: 126,
-            timedOut: false,
-            approvalRequired: true,
-          })
-        );
+        if (this.approvalProvider) {
+          const approved = await this.approvalProvider.requestApproval({
+            command,
+            args,
+            reason: decision.reason,
+          });
+          if (!approved) {
+            return Result.ok(
+              ToolResult.success({
+                stdout: '',
+                stderr: `DENIED: User denied approval for "${command} ${args.join(' ')}"`,
+                exitCode: 126,
+                timedOut: false,
+                denied: true,
+              })
+            );
+          }
+          // User approved — fall through to execution
+        } else {
+          // No approval provider — return approval-required status
+          return Result.ok(
+            ToolResult.success({
+              stdout: '',
+              stderr: `APPROVAL REQUIRED: ${decision.reason}. ` +
+                `Command: ${command} ${args.join(' ')}`,
+              exitCode: 126,
+              timedOut: false,
+              approvalRequired: true,
+            })
+          );
+        }
       }
     }
 
