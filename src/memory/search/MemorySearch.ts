@@ -164,7 +164,7 @@ export class MemorySearch {
     const whereClause = conditions.join(' AND ');
 
     // Use DuckDB array_cosine_similarity for vector search
-    const embeddingStr = `[${queryEmbedding.join(',')}]::FLOAT[]`;
+    const embeddingStr = `[${queryEmbedding.join(',')}]::FLOAT[384]`;
     
     const sql = `
       SELECT id, source, section_header, content, tags, importance, tier, created_at,
@@ -186,7 +186,7 @@ export class MemorySearch {
         tier: number;
         created_at: string;
         similarity: number;
-      }>(sql, params);
+      }>(sql, ...params);
 
       return rows.map(row => {
         const createdAt = new Date(row.created_at);
@@ -244,7 +244,7 @@ export class MemorySearch {
     }
 
     const whereClause = conditions.join(' AND ');
-    const embeddingStr = `[${queryEmbedding.join(',')}]::FLOAT[]`;
+    const embeddingStr = `[${queryEmbedding.join(',')}]::FLOAT[384]`;
 
     const sql = `
       SELECT id, session_id, role, content, created_at,
@@ -263,7 +263,7 @@ export class MemorySearch {
         content: string;
         created_at: string;
         similarity: number;
-      }>(sql, params);
+      }>(sql, ...params);
 
       return rows.map(row => {
         const createdAt = new Date(row.created_at);

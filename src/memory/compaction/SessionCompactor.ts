@@ -194,7 +194,7 @@ export class SessionCompactor {
       try {
         const result = await this.embeddingProvider.generate(content);
         if (result.isSuccess()) {
-          embeddingClause = `[${result.getValue().join(',')}]::FLOAT[]`;
+          embeddingClause = `[${result.getValue().join(',')}]::FLOAT[384]`;
         }
       } catch {
         // Non-fatal: chunk is still searchable via keywords

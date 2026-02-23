@@ -151,7 +151,7 @@ export class SaveMemoryTool implements ITool {
         }
       }
 
-      const embeddingValue = embedding ? `[${embedding.join(',')}]::FLOAT[]` : null;
+      const embeddingValue = embedding ? `[${embedding.join(',')}]::FLOAT[384]` : null;
 
       await this.db.run(
         `INSERT INTO memory_chunks 
