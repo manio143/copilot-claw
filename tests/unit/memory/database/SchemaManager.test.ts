@@ -116,6 +116,25 @@ describe('SchemaManager', () => {
   });
 
   it('should report current schema version', () => {
-    expect(SchemaManager.getCurrentVersion()).toBe(1);
+    expect(SchemaManager.getCurrentVersion()).toBe(2);
+  });
+
+  it('should include generational memory columns in fresh schema', async () => {
+    await schemaManager.initialize();
+
+    await connection.run(
+      `INSERT INTO memory_chunks (id, source, content, tier, access_count, promotion_reason)
+       VALUES ('gen-test', 'test.md', 'test content', 1, 5, 'access_threshold')`
+    );
+
+    const row = await connection.get<{
+      tier: number;
+      access_count: number;
+      promotion_reason: string;
+    }>('SELECT tier, access_count, promotion_reason FROM memory_chunks WHERE id = ?', 'gen-test');
+
+    expect(row?.tier).toBe(1);
+    expect(row?.access_count).toBe(5);
+    expect(row?.promotion_reason).toBe('access_threshold');
   });
 });

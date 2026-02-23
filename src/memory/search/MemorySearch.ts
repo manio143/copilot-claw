@@ -62,12 +62,44 @@ export class MemorySearch {
     const totalMatches = results.length;
     results = results.slice(0, maxResults);
 
+    // Track access for memory chunks (generational memory promotion signal)
+    this.trackAccess(results).catch(err => {
+      this.logger.warn('Failed to track memory access', { error: (err as Error).message });
+    });
+
     return {
       results,
       totalMatches,
       method: useSemanticSearch ? 'semantic' : 'keyword',
       durationMs: Date.now() - startTime,
     };
+  }
+
+  /**
+   * Update access_count and last_accessed_at for returned results.
+   * This provides the signal for generational promotion decisions.
+   * Fire-and-forget — doesn't block search response.
+   */
+  private async trackAccess(results: SearchResult[]): Promise<void> {
+    const chunkIds = results
+      .filter(r => r.source === 'memory' || r.source === 'daily')
+      .map(r => r.id);
+
+    if (chunkIds.length === 0) return;
+
+    try {
+      const placeholders = chunkIds.map(() => '?').join(',');
+      await this.db.run(
+        `UPDATE memory_chunks 
+         SET access_count = access_count + 1, 
+             last_accessed_at = CURRENT_TIMESTAMP 
+         WHERE id IN (${placeholders})`,
+        ...chunkIds
+      );
+      this.logger.debug('Tracked memory access', { chunkCount: chunkIds.length });
+    } catch (error) {
+      this.logger.warn('Access tracking failed', { error: (error as Error).message });
+    }
   }
 
   /**
@@ -135,7 +167,7 @@ export class MemorySearch {
     const embeddingStr = `[${queryEmbedding.join(',')}]::FLOAT[]`;
     
     const sql = `
-      SELECT id, source, section_header, content, tags, importance, created_at,
+      SELECT id, source, section_header, content, tags, importance, tier, created_at,
              array_cosine_similarity(embedding, ${embeddingStr}) as similarity
       FROM memory_chunks
       WHERE ${whereClause}
@@ -151,6 +183,7 @@ export class MemorySearch {
         content: string;
         tags: string;
         importance: number;
+        tier: number;
         created_at: string;
         similarity: number;
       }>(sql, params);
@@ -159,6 +192,7 @@ export class MemorySearch {
         const createdAt = new Date(row.created_at);
         const ageMs = now - createdAt.getTime();
         const sourceType: SearchSource = row.source === 'MEMORY.md' ? 'memory' : 'daily';
+        const tier = row.tier ?? 0;
 
         let tags: string[] = [];
         try {
@@ -171,7 +205,7 @@ export class MemorySearch {
           sourceRef: row.source,
           header: row.section_header ?? undefined,
           content: row.content,
-          score: RelevanceScorer.score(row.similarity, row.importance, ageMs),
+          score: RelevanceScorer.score(row.similarity, row.importance, ageMs, tier),
           similarity: row.similarity,
           importance: row.importance,
           tags,

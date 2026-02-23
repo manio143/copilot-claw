@@ -8,7 +8,7 @@
 import { DuckDBConnection } from './DuckDBConnection.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 
-const CURRENT_SCHEMA_VERSION = 1;
+const CURRENT_SCHEMA_VERSION = 2;
 
 export class SchemaManager {
   constructor(
@@ -103,12 +103,56 @@ export class SchemaManager {
   }
 
   private async migrate(from: number, to: number): Promise<void> {
-    // Future migrations go here
-    // Example:
-    // if (from < 2) { await this.migrateToV2(); }
-    // if (from < 3) { await this.migrateToV3(); }
-    this.logger.info('No migrations needed', { from, to });
+    if (from < 2) {
+      await this.migrateToV2();
+    }
     await this.setSchemaVersion(to, `Migrated from v${from} to v${to}`);
+  }
+
+  /**
+   * V2: Generational memory — adds tier, access tracking, and promotion metadata.
+   * 
+   * Inspired by generational garbage collection:
+   * - Gen 0 (short-term): raw conversation chunks, most die young
+   * - Gen 1 (medium-term): survived multiple accesses, proven value
+   * - Gen 2 (long-term): core decisions/preferences, rarely collected
+   */
+  private async migrateToV2(): Promise<void> {
+    this.logger.info('Running migration to v2: generational memory');
+
+    const statements = [
+      // Tier: 0=short-term, 1=medium-term, 2=long-term
+      `ALTER TABLE memory_chunks ADD COLUMN IF NOT EXISTS tier INTEGER DEFAULT 0`,
+
+      // Access tracking (promotion signal)
+      `ALTER TABLE memory_chunks ADD COLUMN IF NOT EXISTS access_count INTEGER DEFAULT 0`,
+      `ALTER TABLE memory_chunks ADD COLUMN IF NOT EXISTS last_accessed_at TIMESTAMP`,
+
+      // Promotion metadata
+      `ALTER TABLE memory_chunks ADD COLUMN IF NOT EXISTS promoted_at TIMESTAMP`,
+      `ALTER TABLE memory_chunks ADD COLUMN IF NOT EXISTS promotion_reason VARCHAR`,
+
+      // Indexes for GC queries
+      `CREATE INDEX IF NOT EXISTS idx_chunks_tier ON memory_chunks(tier)`,
+      `CREATE INDEX IF NOT EXISTS idx_chunks_last_accessed ON memory_chunks(last_accessed_at)`,
+      `CREATE INDEX IF NOT EXISTS idx_chunks_access_count ON memory_chunks(access_count)`,
+    ];
+
+    for (const stmt of statements) {
+      await this.connection.exec(stmt);
+    }
+
+    // Existing chunks from MEMORY.md are long-term (user-curated = GC roots)
+    await this.connection.run(
+      `UPDATE memory_chunks SET tier = 2, promotion_reason = 'legacy_curated' WHERE source LIKE '%MEMORY.md'`
+    );
+
+    // Daily memory files are medium-term (extracted, semi-curated)
+    await this.connection.run(
+      `UPDATE memory_chunks SET tier = 1, promotion_reason = 'legacy_daily' WHERE source LIKE '%memory/%' AND source NOT LIKE '%MEMORY.md'`
+    );
+
+    this.logger.info('Migration to v2 complete: generational memory columns added');
   }
 
   /**
@@ -132,6 +176,11 @@ export class SchemaManager {
         importance FLOAT DEFAULT 0.5,
         chunk_index INTEGER DEFAULT 0,
         char_count INTEGER DEFAULT 0,
+        tier INTEGER DEFAULT 0,
+        access_count INTEGER DEFAULT 0,
+        last_accessed_at TIMESTAMP,
+        promoted_at TIMESTAMP,
+        promotion_reason VARCHAR,
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         file_mtime TIMESTAMP
@@ -153,6 +202,9 @@ export class SchemaManager {
       CREATE INDEX IF NOT EXISTS idx_chunks_source ON memory_chunks(source);
       CREATE INDEX IF NOT EXISTS idx_chunks_created ON memory_chunks(created_at);
       CREATE INDEX IF NOT EXISTS idx_chunks_importance ON memory_chunks(importance);
+      CREATE INDEX IF NOT EXISTS idx_chunks_tier ON memory_chunks(tier);
+      CREATE INDEX IF NOT EXISTS idx_chunks_last_accessed ON memory_chunks(last_accessed_at);
+      CREATE INDEX IF NOT EXISTS idx_chunks_access_count ON memory_chunks(access_count);
       CREATE INDEX IF NOT EXISTS idx_messages_session ON conversation_messages(session_id);
       CREATE INDEX IF NOT EXISTS idx_messages_role ON conversation_messages(role);
       CREATE INDEX IF NOT EXISTS idx_messages_created ON conversation_messages(created_at);

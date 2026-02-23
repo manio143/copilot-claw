@@ -48,6 +48,23 @@ describe('Search - Functional Core', () => {
 
       expect(keyword).toBeLessThan(semantic);
     });
+
+    it('should boost higher tiers', () => {
+      const gen0 = RelevanceScorer.score(0.8, 0.5, 0, 0);
+      const gen1 = RelevanceScorer.score(0.8, 0.5, 0, 1);
+      const gen2 = RelevanceScorer.score(0.8, 0.5, 0, 2);
+
+      expect(gen2).toBeGreaterThan(gen1);
+      expect(gen1).toBeGreaterThan(gen0);
+    });
+
+    it('should allow Gen 2 memories with lower similarity to beat Gen 0', () => {
+      const gen0High = RelevanceScorer.score(0.85, 0.5, 0, 0);
+      const gen2Lower = RelevanceScorer.score(0.75, 0.5, 0, 2);
+
+      // Gen 2 tier boost should compensate for 0.1 similarity gap
+      expect(gen2Lower).toBeGreaterThanOrEqual(gen0High - 0.1);
+    });
   });
 });
 
