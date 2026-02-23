@@ -30,6 +30,7 @@ describe('ModelSelection Configuration Integration', () => {
       getTempDir: () => path.join(tempDir, 'temp'),
       getLogsDir: () => path.join(tempDir, 'logs'),
       getTracesDir: () => path.join(tempDir, 'traces'),
+      getSessionsDir: () => '/mock/sessions',
       ensureDirectories: async () => {
         await fs.mkdir(path.join(tempDir, 'data'), { recursive: true });
         await fs.mkdir(path.join(tempDir, 'workspace'), { recursive: true });

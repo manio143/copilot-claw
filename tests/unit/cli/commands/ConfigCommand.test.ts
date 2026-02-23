@@ -29,6 +29,7 @@ describe('ConfigCommand', () => {
       getDataDir: jest.fn(() => '/test/data'),
       getSkillsDir: jest.fn(() => '/test/skills'),
       getTracesDir: jest.fn(() => '/test/traces'),
+      getSessionsDir: () => '/mock/sessions',
       ensureDirectories: jest.fn(async () => {}),
     } as any;
 

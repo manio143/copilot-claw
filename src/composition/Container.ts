@@ -14,6 +14,8 @@ export const Tokens = {
   // Core services
   ILogger: Symbol.for('ILogger'),
   ITracer: Symbol.for('ITracer'),
+  SessionDirectory: Symbol.for('SessionDirectory'),
+  SessionMetadata: Symbol.for('SessionMetadata'),
   IEventBus: Symbol.for('IEventBus'),
   IPlatformPaths: Symbol.for('IPlatformPaths'),
   IPlatform: Symbol.for('IPlatform'),

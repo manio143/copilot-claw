@@ -27,6 +27,7 @@ describe('ModelSelector', () => {
       getTempDir: jest.fn().mockReturnValue('/mock/temp'),
       getLogsDir: jest.fn().mockReturnValue('/mock/logs'),
       getTracesDir: jest.fn().mockReturnValue('/mock/traces'),
+      getSessionsDir: () => '/mock/sessions',
       ensureDirectories: jest.fn().mockResolvedValue(undefined),
     };
 

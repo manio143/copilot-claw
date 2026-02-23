@@ -57,16 +57,20 @@ describe('Complete Trace Tree', () => {
       return null;
     }
     
-    const files = fs.readdirSync(testTracesDir)
-      .filter(f => f.startsWith('traces-') && f.endsWith('.jsonl'))
-      .map(f => ({
-        name: f,
-        path: path.join(testTracesDir, f),
-        mtime: fs.statSync(path.join(testTracesDir, f)).mtime
-      }))
-      .sort((a, b) => b.mtime.getTime() - a.mtime.getTime());
+    // Session directories contain spans.jsonl
+    const sessionDirs = fs.readdirSync(testTracesDir)
+      .map(d => path.join(testTracesDir, d))
+      .filter(d => fs.statSync(d).isDirectory())
+      .sort()
+      .reverse();
     
-    return files.length > 0 ? files[0].path : null;
+    for (const dir of sessionDirs) {
+      const spansFile = path.join(dir, 'spans.jsonl');
+      if (fs.existsSync(spansFile)) {
+        return spansFile;
+      }
+    }
+    return null;
   }
   
   /**

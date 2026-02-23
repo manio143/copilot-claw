@@ -35,7 +35,7 @@ describe('registerPlugins Integration Tests', () => {
 
     // Register tracing (needed by plugin services)
     const { registerTracing } = await import('../../../src/composition/registerTracing');
-    registerTracing();
+    await registerTracing();
 
     // Register config
     const config: AppConfig = {

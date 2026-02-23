@@ -1,47 +1,59 @@
 /**
  * Register tracing services (OpenTelemetry tracer with file exporter)
+ * 
+ * Creates a per-session directory containing:
+ * - spans.jsonl — OTel trace spans
+ * - log.jsonl — structured JSON logs (added by registerLogging)
+ * - session.json — session metadata
  */
 
-import path from 'path';
+import { randomUUID } from 'crypto';
 import { Container, Tokens } from './Container.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { AppConfig } from '../core/config/AppConfig.js';
 import { OpenTelemetryTracer } from '../tracing/infrastructure/OpenTelemetryTracer.js';
 import { FileSpanExporter } from '../tracing/infrastructure/FileSpanExporter.js';
+import { SessionDirectory } from '../tracing/domain/SessionDirectory.js';
+import { SessionMetadata } from '../tracing/domain/entities/SessionMetadata.js';
 
 /**
  * Register tracing services in DI container
  * 
- * @param customTracesDir - Optional custom traces directory (for test isolation)
- *                          If not provided, uses default platform traces directory
+ * @param customSessionsDir - Optional custom sessions directory (for test isolation)
  */
-export function registerTracing(customTracesDir?: string): void {
-  // Get platform paths to determine trace file location
+export async function registerTracing(customSessionsDir?: string): Promise<void> {
   const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
   
-  // Get app config to read sampling rate (fallback to 1.0 if not registered, e.g., in tests)
   let samplingRate = 1.0;
   try {
     const appConfig = Container.resolve<AppConfig>(Tokens.AppConfig);
     samplingRate = appConfig.tracing?.samplingRate ?? 1.0;
-  } catch (error) {
-    // AppConfig not registered yet (e.g., in unit tests) - use default
+  } catch {
     samplingRate = 1.0;
   }
   
-  // Use custom directory if provided, otherwise default
-  const tracesDir = customTracesDir || platformPaths.getTracesDir();
-  
-  // Create isolated trace file with unique timestamp
-  const traceFile = path.join(tracesDir, `traces-${Date.now()}.jsonl`);
+  // Create per-session directory
+  const sessionsDir = customSessionsDir || platformPaths.getSessionsDir();
+  const sessionId = randomUUID();
+  const sessionDir = await SessionDirectory.create(sessionsDir, sessionId, new Date());
 
-  // Create file exporter
-  const exporter = new FileSpanExporter(traceFile);
-
-  // Create tracer with OpenTelemetry and configured sampling rate
+  // Create file exporter pointing at session's spans.jsonl
+  const exporter = new FileSpanExporter(sessionDir.spansFile);
   const tracer = new OpenTelemetryTracer('openclaw-lite', exporter, samplingRate);
 
-  // Register as singleton
+  // Create session metadata (written to session.json at start and end)
+  let model = 'unknown';
+  try {
+    const appConfig = Container.resolve<AppConfig>(Tokens.AppConfig);
+    model = appConfig.agent?.model?.defaultModel ?? 'unknown';
+  } catch { /* not registered yet */ }
+  
+  const metadata = SessionMetadata.start(sessionId, model);
+  await metadata.writeTo(sessionDir.metadataFile);
+
+  // Register in container
   Container.registerInstance<ITracer>(Tokens.ITracer, tracer);
+  Container.registerInstance<SessionDirectory>(Tokens.SessionDirectory, sessionDir);
+  Container.registerInstance<SessionMetadata>(Tokens.SessionMetadata, metadata);
 }

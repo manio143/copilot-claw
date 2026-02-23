@@ -13,13 +13,13 @@ import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
 import { MockAddTool } from '../../helpers/MockTools.js';
 
 describe('registerTools (DI Container)', () => {
-  beforeEach(() => {
+  beforeEach(async () => {
     // Reset container before each test
     Container.reset();
 
     // Register core dependencies first (tools depend on these)
     registerCore(LogLevel.ERROR); // Use ERROR to minimize test output
-    registerTracing(); // Register tracing (tools need ITracer)
+    await registerTracing(); // Register tracing (tools need ITracer)
   });
 
   afterEach(() => {

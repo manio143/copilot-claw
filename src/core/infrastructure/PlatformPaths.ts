@@ -141,6 +141,15 @@ export class PlatformPaths implements IPlatformPaths {
   }
 
   /**
+   * Get the sessions directory path
+   * 
+   * Per-session directories with spans, logs, and metadata.
+   */
+  getSessionsDir(): string {
+    return path.join(this.getDataDir(), 'sessions');
+  }
+
+  /**
    * Ensure all required directories exist
    * 
    * Creates directories recursively if they don't exist. Safe to call
@@ -157,6 +166,7 @@ export class PlatformPaths implements IPlatformPaths {
       this.getTempDir(),
       this.getLogsDir(),
       this.getTracesDir(),
+      this.getSessionsDir(),
     ];
 
     for (const dir of directories) {

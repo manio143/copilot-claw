@@ -11,6 +11,7 @@ export function createMockPlatformPaths(baseDir: string): IPlatformPaths {
     getSkillsDir: () => path.join(baseDir, 'skills'),
     getLogsDir: () => path.join(baseDir, 'logs'),
     getTracesDir: () => path.join(baseDir, 'traces'),
+    getSessionsDir: () => path.join(baseDir, 'sessions'),
     getWorkspaceDir: () => path.join(baseDir, 'workspace'),
     getTempDir: () => path.join(baseDir, 'tmp'),
     ensureDirectories: async () => {},

@@ -83,6 +83,17 @@ export interface IPlatformPaths {
   getTracesDir(): string;
 
   /**
+   * Get the sessions directory path
+   * 
+   * Per-session directories containing spans.jsonl, log.jsonl, and session.json.
+   * @returns Absolute path to sessions directory
+   * @example
+   * - Linux: ~/.local/share/openclaw-lite/sessions
+   * - Windows: %LOCALAPPDATA%/openclaw-lite/sessions
+   */
+  getSessionsDir(): string;
+
+  /**
    * Ensure all required directories exist
    * 
    * Creates directories if they don't exist (recursive mkdir).

@@ -98,6 +98,7 @@ export function createMockPlatformPaths(): jest.Mocked<IPlatformPaths> {
     getWorkspaceDir: jest.fn().mockReturnValue('/home/test/workspace'),
     getTempDir: jest.fn().mockReturnValue('/home/test/.cache/openclaw-lite'),
     getTracesDir: jest.fn().mockReturnValue('/home/test/.local/share/openclaw-lite/traces'),
+    getSessionsDir: jest.fn().mockReturnValue('/home/test/.local/share/openclaw-lite/sessions'),
     ensureDirectories: jest.fn().mockResolvedValue(undefined),
   };
 }

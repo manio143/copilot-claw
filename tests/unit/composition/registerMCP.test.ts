@@ -20,7 +20,7 @@ describe('registerMCP', () => {
     
     // Register core services (required dependencies)
     registerCore();
-    registerTracing();
+    await registerTracing();
     registerCoreWithTracing();
     
     // Register platform paths

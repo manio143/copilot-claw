@@ -112,8 +112,8 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
     source: config && 'configPath' in config ? config.configPath : 'default',
   });
 
-  // 2. Register tracing (with optional custom traces directory for test isolation)
-  registerTracing(options?.tracesDir);
+  // 2. Register tracing (with optional custom sessions directory for test isolation)
+  await registerTracing(options?.tracesDir);
   logger.info('Tracing system initialized');
 
   // 2b. Register core services that depend on tracing (ProcessManager, CopilotCLI)

@@ -15,6 +15,7 @@ export class MockPlatformPaths implements IPlatformPaths {
   private mockTempDir: string;
   private mockLogsDir: string;
   private mockTracesDir: string;
+  private mockSessionsDir: string;
 
   constructor(baseDir?: string) {
     const base = baseDir || path.join(os.tmpdir(), 'openclaw-lite-test');
@@ -25,6 +26,7 @@ export class MockPlatformPaths implements IPlatformPaths {
     this.mockTempDir = path.join(base, 'temp');
     this.mockLogsDir = path.join(base, 'logs');
     this.mockTracesDir = path.join(base, 'traces');
+    this.mockSessionsDir = path.join(base, 'sessions');
   }
 
   getConfigDir(): string {
@@ -53,6 +55,10 @@ export class MockPlatformPaths implements IPlatformPaths {
 
   getTracesDir(): string {
     return this.mockTracesDir;
+  }
+
+  getSessionsDir(): string {
+    return this.mockSessionsDir;
   }
 
   async ensureDirectories(): Promise<void> {
@@ -88,5 +94,9 @@ export class MockPlatformPaths implements IPlatformPaths {
 
   setTracesDir(dir: string): void {
     this.mockTracesDir = dir;
+  }
+
+  setSessionsDir(dir: string): void {
+    this.mockSessionsDir = dir;
   }
 }

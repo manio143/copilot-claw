@@ -2,67 +2,76 @@
  * Unit tests for registerTracing
  */
 
+import * as fs from 'fs/promises';
+import * as os from 'os';
+import * as path from 'path';
 import { Container, Tokens } from '../../../src/composition/Container.js';
 import { registerCore } from '../../../src/composition/registerCore.js';
 import { registerTracing } from '../../../src/composition/registerTracing.js';
 import { ITracer } from '../../../src/core/interfaces/ITracer.js';
-import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths.js';
+import { SessionDirectory } from '../../../src/tracing/domain/SessionDirectory.js';
+import { SessionMetadata } from '../../../src/tracing/domain/entities/SessionMetadata.js';
 
 describe('registerTracing', () => {
-  beforeEach(() => {
+  let tempDir: string;
+
+  beforeEach(async () => {
     Container.reset();
-    // registerTracing depends on platform paths, so register core first
     registerCore();
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'ocl-trace-test-'));
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     Container.reset();
+    await fs.rm(tempDir, { recursive: true, force: true });
   });
 
-  it('should register ITracer in container', () => {
-    // Act
-    registerTracing();
+  it('should register ITracer in container', async () => {
+    await registerTracing(tempDir);
 
-    // Assert
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    expect(tracer).toBeDefined();
     expect(typeof tracer.span).toBe('function');
   });
 
-  it('should register tracer as singleton', () => {
-    // Act
-    registerTracing();
+  it('should register SessionDirectory in container', async () => {
+    await registerTracing(tempDir);
 
-    // Assert
-    const tracer1 = Container.resolve<ITracer>(Tokens.ITracer);
-    const tracer2 = Container.resolve<ITracer>(Tokens.ITracer);
-    expect(tracer1).toBe(tracer2);
+    const sessionDir = Container.resolve<SessionDirectory>(Tokens.SessionDirectory);
+    expect(sessionDir.path).toContain(tempDir);
+    expect(sessionDir.spansFile).toContain('spans.jsonl');
   });
 
-  it('should use platform paths to determine trace file location', () => {
-    // Arrange
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    const tracesDir = platformPaths.getTracesDir();
+  it('should register SessionMetadata in container', async () => {
+    await registerTracing(tempDir);
 
-    // Act
-    registerTracing();
+    const metadata = Container.resolve<SessionMetadata>(Tokens.SessionMetadata);
+    const json = metadata.toJSON();
+    expect(json.status).toBe('running');
+    expect(json.sessionId).toBeTruthy();
+  });
 
-    // Assert - tracer should be created successfully
-    const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-    expect(tracer).toBeDefined();
-    // On Linux: ~/.local/share/openclaw-lite/traces
-    // On Windows: %LOCALAPPDATA%/openclaw-lite/traces
-    // On macOS: ~/Library/Application Support/openclaw-lite/traces
-    expect(tracesDir).toContain('openclaw-lite');
-    expect(tracesDir).toContain('traces');
+  it('should create session directory on filesystem', async () => {
+    await registerTracing(tempDir);
+
+    const sessionDir = Container.resolve<SessionDirectory>(Tokens.SessionDirectory);
+    const stats = await fs.stat(sessionDir.path);
+    expect(stats.isDirectory()).toBe(true);
+  });
+
+  it('should write session.json at startup', async () => {
+    await registerTracing(tempDir);
+
+    const sessionDir = Container.resolve<SessionDirectory>(Tokens.SessionDirectory);
+    const content = await fs.readFile(sessionDir.metadataFile, 'utf-8');
+    const json = JSON.parse(content);
+    expect(json.status).toBe('running');
+    expect(json.startedAt).toBeTruthy();
   });
 
   it('should create tracer that can execute spans', async () => {
-    // Act
-    registerTracing();
+    await registerTracing(tempDir);
     const tracer = Container.resolve<ITracer>(Tokens.ITracer);
 
-    // Assert - tracer should execute span without errors
     const result = await tracer.span('test.span', async (span) => {
       span.setAttribute('test.key', 'test.value');
       return 'success';
@@ -71,11 +80,9 @@ describe('registerTracing', () => {
     expect(result).toBe('success');
   });
 
-  it('should throw if registerTracing called before registerCore', () => {
-    // Arrange - reset to clear core registration
+  it('should reject if registerTracing called before registerCore', async () => {
     Container.reset();
 
-    // Act & Assert
-    expect(() => registerTracing()).toThrow();
+    await expect(registerTracing(tempDir)).rejects.toThrow();
   });
 });
