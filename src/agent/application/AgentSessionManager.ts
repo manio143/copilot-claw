@@ -39,7 +39,7 @@ import { ITool } from '../../tools/domain/interfaces/ITool.js';
 import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
 import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
 import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
-import { ICopilotClient, SessionConfig, Message, AssistantResponse, ToolCall } from '../domain/interfaces/ICopilotClient.js';
+import { ICopilotClient, SessionConfig, Message, AssistantResponse } from '../domain/interfaces/ICopilotClient.js';
 import { SessionId } from '../domain/value-objects/SessionId.js';
 import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
 import { SessionTranscript } from '../domain/value-objects/SessionTranscript.js';
@@ -53,11 +53,7 @@ import { ToolExecutionError } from '../../core/errors/ToolExecutionError.js';
 import { IMessageBroker } from '../../communication/domain/IMessageBroker.js';
 
 /**
- * Maximum number of tool call iterations to prevent infinite loops
- */
-const MAX_TOOL_CALL_ITERATIONS = 5;
-
-/**
+ /**
  * Agent session manager implementation
  * 
  * Orchestrates initialization, startup, and shutdown of agent session
@@ -547,7 +543,7 @@ export class AgentSessionManager implements IAgentSessionManager {
 
         // Register real-time transcript callback with CopilotClient.
         // The SDK handles the tool loop internally via sendAndWait(), so
-        // our sendMessageWithToolLoop never sees intermediate events.
+        // our sendMessageToCopilot never sees intermediate events.
         // This callback captures them as they happen.
         if (typeof (this.copilotClient as any).registerTranscriptCallback === 'function') {
           (this.copilotClient as any).registerTranscriptCallback(
@@ -846,7 +842,7 @@ export class AgentSessionManager implements IAgentSessionManager {
         // Send with tool call loop handling
         this.processingLock = true;
         try {
-          const finalResponse = await this.sendMessageWithToolLoop(userMessage, span);
+          const finalResponse = await this.sendMessageToCopilot(userMessage, span);
 
           if (finalResponse.isFailure()) {
             return Result.fail(finalResponse.getError());
@@ -927,7 +923,7 @@ export class AgentSessionManager implements IAgentSessionManager {
 
       this.history = this.history.append(injectedMessage);
 
-      const result = await this.sendMessageWithToolLoop(
+      const result = await this.sendMessageToCopilot(
         injectedMessage,
         { setAttribute: () => {}, setStatus: () => {} } as any // lightweight span
       );
@@ -960,287 +956,103 @@ export class AgentSessionManager implements IAgentSessionManager {
   }
 
   /**
-   * Send message with tool call loop handling
+   * Send a message to Copilot and handle the response.
    * 
-   * Handles the iterative tool calling process until the model
-   * returns a response without tool calls.
+   * The SDK handles the entire tool loop internally via sendAndWait().
+   * CopilotClient.sendMessage() returns only after all tool calls are
+   * resolved, so the response always has finishReason='stop'.
+   * 
+   * Real-time transcript events (assistant_message, tool_start, tool_complete,
+   * assistant_reasoning) are captured via the transcript callback registered
+   * on CopilotClient — not here.
+   * 
+   * This method handles:
+   * 1. Sending the message to Copilot
+   * 2. Appending the final response to ConversationHistory
+   * 3. Draining pending messages (sub-agent completions that arrived during the turn)
    */
-  private async sendMessageWithToolLoop(
-    initialMessage: Message,
+  private async sendMessageToCopilot(
+    message: Message,
     parentSpan: any
   ): Promise<Result<AssistantResponse, Error>> {
-    let currentMessage = initialMessage;
-    let iterationCount = 0;
+    const result = await this.copilotClient.sendMessage(
+      this.copilotSessionId!,
+      message
+    );
 
-    while (iterationCount < MAX_TOOL_CALL_ITERATIONS) {
-      iterationCount++;
-      parentSpan.setAttribute('toolCallIteration', iterationCount);
-
-      this.logger.debug('Tool call iteration', {
-        iteration: iterationCount,
+    if (result.isFailure()) {
+      this.logger.error('Failed to send message to Copilot', result.getError(), {
         sessionId: this.sessionId.toString(),
       });
+      parentSpan.setStatus('error', result.getError().message);
+      return Result.fail(result.getError());
+    }
 
-      // Send message to Copilot
-      const result = await this.copilotClient.sendMessage(
-        this.copilotSessionId!,
-        currentMessage
-      );
+    const response = result.getValue();
 
-      if (result.isFailure()) {
-        this.logger.error('Failed to send message to Copilot', result.getError(), {
-          sessionId: this.sessionId.toString(),
-          iteration: iterationCount,
-        });
-        parentSpan.setStatus('error', result.getError().message);
-        return Result.fail(result.getError());
-      }
+    // Add final assistant response to ConversationHistory (for SDK message loop)
+    const assistantMessage: Message = {
+      role: 'assistant',
+      content: response.content,
+    };
+    this.history = this.history.append(assistantMessage);
 
-      const response = result.getValue();
-
-      // Add assistant response to history
-      const assistantMessage: Message = {
-        role: 'assistant',
+    // Transcript is populated via real-time SDK callback (registerTranscriptCallback).
+    // Fallback for MockCopilotClient in tests (no callback registered):
+    if (!this.hasRealtimeTranscript) {
+      this.transcript = this.transcript.append({
+        type: 'assistant_message',
         content: response.content,
-      };
-      this.history = this.history.append(assistantMessage);
-
-      // Add to transcript (skip if real-time callback handles it)
-      if (!this.hasRealtimeTranscript) {
-        const toolCalls = response.toolCalls?.map(tc => ({
-          toolCallId: tc.id,
-          name: tc.name,
-          arguments: tc.parameters
-        }));
+        timestamp: new Date().toISOString()
+      });
+      if (response.reasoning) {
         this.transcript = this.transcript.append({
-          type: 'assistant_message',
-          content: response.content,
-          toolCalls,
+          type: 'assistant_reasoning',
+          content: response.reasoning,
           timestamp: new Date().toISOString()
         });
-
-        // Capture reasoning/thinking in transcript if present
-        if (response.reasoning) {
-          this.transcript = this.transcript.append({
-            type: 'assistant_reasoning',
-            content: response.reasoning,
-            timestamp: new Date().toISOString()
-          });
-        }
       }
+    }
 
-      this.logger.debug('Received response', {
-        sessionId: this.sessionId.toString(),
-        finishReason: response.finishReason,
-        responseLength: response.content.length,
-        hasToolCalls: !!response.toolCalls && response.toolCalls.length > 0,
-        historyLength: this.history.length,
+    this.logger.debug('Received response', {
+      sessionId: this.sessionId.toString(),
+      finishReason: response.finishReason,
+      responseLength: response.content.length,
+      historyLength: this.history.length,
+    });
+
+    // Check for pending messages (sub-agent completions arriving during the turn)
+    const pending = this.drainPendingMessages();
+    if (pending.length > 0) {
+      const pendingContent = pending
+        .map(msg => {
+          const label = msg.type === 'completion' ? '✅' : '📨';
+          return `--- Incoming message from ${msg.from} ---\n${label} ${msg.content}`;
+        })
+        .join('\n\n');
+
+      this.logger.info('Pending messages arrived during turn, sending follow-up', {
+        count: pending.length,
       });
 
-      // Check if response contains tool calls
-      if (!response.toolCalls || response.toolCalls.length === 0) {
-        // No tool calls — check for pending messages before returning
-        const finalPending = this.drainPendingMessages();
-        if (finalPending.length > 0) {
-          // Messages arrived during the SDK call — feed them in and continue the loop
-          const pendingContent = finalPending
-            .map(msg => {
-              const label = msg.type === 'completion' ? '✅' : '📨';
-              return `--- Incoming message from ${msg.from} ---\n${label} ${msg.content}`;
-            })
-            .join('\n\n');
-
-          this.logger.info('Pending messages arrived during final response, continuing loop', {
-            count: finalPending.length,
-          });
-
-          const pendingMessage: Message = {
-            role: 'system',
-            content: pendingContent,
-          };
-          this.history = this.history.append(pendingMessage);
-
-          // Add to transcript
-          this.transcript = this.transcript.append({
-            type: 'system_message',
-            content: pendingContent,
-            timestamp: new Date().toISOString()
-          });
-
-          currentMessage = pendingMessage;
-          continue; // Re-enter the loop so the model can process these
-        }
-
-        // Truly done — no tool calls, no pending messages
-        parentSpan.setAttribute('totalIterations', iterationCount);
-        parentSpan.setAttribute('finishReason', response.finishReason);
-        parentSpan.setAttribute('historyLength', this.history.length);
-        return Result.ok(response);
-      }
-
-      // Tool calls present - invoke tools
-      const toolResultsResult = await this.invokeTools(response.toolCalls);
-
-      if (toolResultsResult.isFailure()) {
-        return Result.fail(toolResultsResult.getError());
-      }
-
-      const toolResults = toolResultsResult.getValue();
-
-      // After tools execute, check for pending messages from MessageBroker
-      // (e.g., sub-agent completions that arrived during tool execution)
-      const pendingMessages = this.drainPendingMessages();
-      let toolResultContent = this.formatToolResultsAsMessage(toolResults);
-      if (pendingMessages.length > 0) {
-        const pendingSection = pendingMessages
-          .map(msg => {
-            const label = msg.type === 'completion' ? '✅' : '📨';
-            return `\n\n--- Incoming message from ${msg.from} ---\n${label} ${msg.content}`;
-          })
-          .join('');
-        toolResultContent += pendingSection;
-        this.logger.info('Appended pending messages to tool results', {
-          count: pendingMessages.length,
-          sources: pendingMessages.map(m => m.from),
-        });
-      }
-
-      // Create message with tool results (+ any pending messages) to send back
-      const toolResultsMessage: Message = {
+      const pendingMessage: Message = {
         role: 'system',
-        content: toolResultContent,
+        content: pendingContent,
       };
-
-      // Add tool results to history
-      this.history = this.history.append(toolResultsMessage);
-
-      // Add to transcript
+      this.history = this.history.append(pendingMessage);
       this.transcript = this.transcript.append({
         type: 'system_message',
-        content: toolResultContent,
+        content: pendingContent,
         timestamp: new Date().toISOString()
       });
 
-      // Continue loop with tool results as the next message
-      currentMessage = toolResultsMessage;
+      // Recursively process pending messages
+      return this.sendMessageToCopilot(pendingMessage, parentSpan);
     }
 
-    // Loop limit exceeded
-    const error = new Error(
-      `Tool call loop limit exceeded (max ${MAX_TOOL_CALL_ITERATIONS} iterations)`
-    );
-    this.logger.error('Tool call loop limit exceeded', error, {
-      sessionId: this.sessionId.toString(),
-      iterations: iterationCount,
-    });
-    parentSpan.setAttribute('loopLimitExceeded', true);
-    parentSpan.setStatus('error', error.message);
-    return Result.fail(error);
-  }
-
-  /**
-   * Invoke all tools from tool calls
-   */
-  private async invokeTools(
-    toolCalls: ToolCall[]
-  ): Promise<Result<Array<{ toolCall: ToolCall; result: string; success: boolean }>, Error>> {
-    const results: Array<{ toolCall: ToolCall; result: string; success: boolean }> = [];
-
-    for (const toolCall of toolCalls) {
-      this.logger.debug('Invoking tool', {
-        toolName: toolCall.name,
-        toolCallId: toolCall.id,
-        sessionId: this.sessionId.toString(),
-      });
-
-      // Add tool_start to transcript (skip if real-time callback handles it)
-      if (!this.hasRealtimeTranscript) {
-        this.transcript = this.transcript.append({
-          type: 'tool_start',
-          toolCallId: toolCall.id,
-          toolName: toolCall.name,
-          arguments: toolCall.parameters,
-          timestamp: new Date().toISOString()
-        });
-      }
-
-      const invokeResult = await this.toolExecutor.execute(
-        toolCall.name,
-        toolCall.parameters
-      );
-
-      if (invokeResult.isFailure()) {
-        // Tool invocation failed - record error but continue with other tools
-        const errorMessage = `Tool '${toolCall.name}' failed: ${invokeResult.getError().message}`;
-        this.logger.warn('Tool invocation failed', {
-          toolName: toolCall.name,
-          error: invokeResult.getError().message,
-        });
-
-        // Add failed tool_complete to transcript (skip if real-time callback handles it)
-        if (!this.hasRealtimeTranscript) {
-          this.transcript = this.transcript.append({
-            type: 'tool_complete',
-            toolCallId: toolCall.id,
-            success: false,
-            result: errorMessage,
-            timestamp: new Date().toISOString()
-          });
-        }
-
-        results.push({
-          toolCall,
-          result: errorMessage,
-          success: false,
-        });
-        continue;
-      }
-
-      // Tool succeeded - format result
-      const toolResult = invokeResult.getValue();
-      const successMessage = typeof toolResult === 'string' 
-        ? toolResult 
-        : JSON.stringify(toolResult);
-      
-      // Add successful tool_complete to transcript (skip if real-time callback handles it)
-      if (!this.hasRealtimeTranscript) {
-        this.transcript = this.transcript.append({
-          type: 'tool_complete',
-          toolCallId: toolCall.id,
-          success: true,
-          result: successMessage,
-          timestamp: new Date().toISOString()
-        });
-      }
-
-      results.push({
-        toolCall,
-        result: successMessage,
-        success: true,
-      });
-      
-      this.logger.info('Tool invoked successfully', {
-        toolName: toolCall.name,
-        toolCallId: toolCall.id,
-      });
-    }
-
-    return Result.ok(results);
-  }
-
-  /**
-   * Format tool results as a message to send back to the model
-   */
-  private formatToolResultsAsMessage(
-    results: Array<{ toolCall: ToolCall; result: string; success: boolean }>
-  ): string {
-    // Format results as a structured message
-    const formattedResults = results.map((r) => {
-      const status = r.success ? '✓' : '✗';
-      return `${status} Tool '${r.toolCall.name}' (id: ${r.toolCall.id}): ${r.result}`;
-    });
-
-    return `Tool execution results:\n${formattedResults.join('\n')}`;
+    parentSpan.setAttribute('finishReason', response.finishReason);
+    parentSpan.setAttribute('historyLength', this.history.length);
+    return Result.ok(response);
   }
 
   /**
