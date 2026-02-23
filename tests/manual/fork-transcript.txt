@@ -1,0 +1,7 @@
+I want to test that forked sessions get rich context from the transcript. Let's build up some context first.
+
+Can you search the web for "Rust tokio vs async-std 2025 comparison" and tell me the key differences? Also read the file at tests/manual/fork-summary.txt to see what we tested before.
+
+After you've done those tool calls, I want you to fork this session with contextMode "summary" and task: "Summarize what happened in the parent session. What tools were called? What was the user interested in? Did you see any reasoning/thinking from the assistant?"
+
+After the fork completes, tell me what the sub-agent reported back — specifically whether it could see tool calls and thinking in the context.
