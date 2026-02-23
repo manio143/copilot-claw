@@ -16,6 +16,10 @@ import { ReadFileTool } from '../tools/builtin/ReadFileTool.js';
 import { ListFilesTool } from '../tools/builtin/ListFilesTool.js';
 import { ExecTool } from '../tools/builtin/ExecTool.js';
 import { CommandSafetyGuard } from '../tools/builtin/CommandSafetyGuard.js';
+import { ReadToolOutputTool } from '../tools/builtin/ReadToolOutputTool.js';
+import { ToolOutputFileManager } from '../tools/infrastructure/ToolOutputFileManager.js';
+import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
+import * as path from 'path';
 
 /**
  * Register tool system components
@@ -44,10 +48,22 @@ export function registerTools(): void {
   // Resolve registry for invoker
   const registry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
 
-  // Register tool invoker
+  // Set up tool output file manager
+  let outputFileManager: ToolOutputFileManager | undefined;
+  try {
+    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+    const outputDir = path.join(platformPaths.getDataDir(), 'tool-outputs');
+    outputFileManager = new ToolOutputFileManager(outputDir, logger);
+    outputFileManager.cleanupStale(); // Clean old files on startup
+  } catch {
+    // IPlatformPaths may not be registered yet
+    logger.debug('ToolOutputFileManager not initialized — IPlatformPaths unavailable');
+  }
+
+  // Register tool invoker (with optional output file manager)
   Container.registerInstance<ToolInvoker>(
     Tokens.ToolInvoker,
-    new ToolInvoker(registry, logger, tracer)
+    new ToolInvoker(registry, logger, tracer, outputFileManager)
   );
 
   // Register built-in tools (read_file, list_files, exec)
@@ -67,5 +83,13 @@ export function registerTools(): void {
     if (r.isFailure()) logger.warn('Failed to register exec tool');
   });
 
-  logger.debug('Built-in tools registered: read_file, list_files, exec');
+  if (outputFileManager) {
+    const readToolOutputTool = new ReadToolOutputTool(outputFileManager);
+    registry.register(readToolOutputTool).then(r => {
+      if (r.isFailure()) logger.warn('Failed to register read_tool_output tool');
+    });
+    logger.debug('Built-in tools registered: read_file, list_files, exec, read_tool_output');
+  } else {
+    logger.debug('Built-in tools registered: read_file, list_files, exec');
+  }
 }

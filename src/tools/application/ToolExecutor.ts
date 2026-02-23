@@ -25,6 +25,7 @@ import { ITracer, ISpan } from '../../core/interfaces/ITracer.js';
 import { Result } from '../../core/types/Result.js';
 import { ToolResult } from '../domain/value-objects/ToolResult.js';
 import { JSONSchema } from '../domain/types/JSONSchema.js';
+import { ToolOutputFileManager } from '../infrastructure/ToolOutputFileManager.js';
 
 /**
  * Validation result
@@ -128,7 +129,8 @@ export class ToolInvoker {
   constructor(
     private readonly registry: IToolRegistry,
     private readonly logger: ILogger,
-    private readonly tracer: ITracer
+    private readonly tracer: ITracer,
+    private readonly outputFileManager?: ToolOutputFileManager,
   ) {}
 
   /**
@@ -267,6 +269,24 @@ export class ToolInvoker {
 
         span.setAttribute('execution.success', true);
         span.setStatus('ok');
+
+        // Check for large output — intercept and save to file
+        if (this.outputFileManager && toolResult.isSuccess()) {
+          const outputStr = typeof data === 'string'
+            ? data
+            : JSON.stringify(data) ?? '';
+          if (this.outputFileManager.exceedsThreshold(outputStr)) {
+            const metadata = this.outputFileManager.save(outputStr, toolName);
+            span.setAttribute('tool.output.large', true);
+            span.setAttribute('tool.output.size', metadata.size);
+            this.logger.info('Tool output exceeded threshold, saved to file', {
+              toolName,
+              size: metadata.size,
+              path: metadata.path,
+            });
+            return Result.ok(ToolResult.success(metadata));
+          }
+        }
 
         return Result.ok(toolResult);
       } catch (error) {
