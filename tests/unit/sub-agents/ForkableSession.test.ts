@@ -73,10 +73,34 @@ class MockModelSelector {
 
 class MockCopilotClient implements Partial<ICopilotClient> {
   private mockMessages: Map<string, Message[]> = new Map();
+  private sessionCounter = 0;
 
-  createSession = jest.fn<any>();
-  sendMessage = jest.fn<any>();
-  closeSession = jest.fn<any>();
+  createSession = jest.fn<any>(() => {
+    const sessionId = `temp-session-${this.sessionCounter++}`;
+    return Promise.resolve(Result.ok(sessionId));
+  });
+
+  sendMessage = jest.fn<any>((sessionId: string, message: any) => {
+    // Return a mock extraction response (empty JSON structure)
+    const response = {
+      content: JSON.stringify({
+        decisions: [],
+        constraints: [],
+        assumptions: [],
+        tasks: { open: [], completed: [] },
+        technical: {},
+        facts: [],
+      }),
+      toolCalls: [],
+      finishReason: 'stop' as const,
+    };
+    return Promise.resolve(Result.ok(response));
+  });
+
+  closeSession = jest.fn<any>(() => {
+    return Promise.resolve(Result.ok(undefined));
+  });
+
   cloneSession = jest.fn<any>();
 
   getMessages = jest.fn<any>((sessionId: string) => {
@@ -376,8 +400,8 @@ describe('ForkableSession', () => {
         'medium'
       );
 
-      // Should contain summary marker
-      expect(taskContent).toContain('[AI Summary of');
+      // Should use structured extraction (includes recent verbatim messages)
+      expect(taskContent).toContain('**Recent Conversation (verbatim):**');
       expect(taskContent).toContain('A summary of the conversation is provided below');
     });
 

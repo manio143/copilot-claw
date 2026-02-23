@@ -44,7 +44,7 @@ function createMockClient(eventBus: InMemoryEventBus) {
       return Result.ok(id);
     },
 
-    async sendMessage(sessionId: string, message: any): Promise<Result<string, CopilotError>> {
+    async sendMessage(sessionId: string, message: any): Promise<Result<any, CopilotError>> {
       const session = sessions.get(sessionId);
       if (!session) {
         return Result.fail(new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`));
@@ -53,17 +53,31 @@ function createMockClient(eventBus: InMemoryEventBus) {
       // Store the user message
       session.messages.push({ role: 'user', content: message.content || '' });
 
-      const response = `Result for ${sessionId}: Done with "${message.content?.substring(0, 60)}"`;
+      // Check if this is an extraction request (contains "Extract structured information")
+      let responseContent: string;
+      if (message.content && message.content.includes('Extract structured information')) {
+        // Return structured extraction JSON
+        responseContent = JSON.stringify({
+          decisions: [],
+          constraints: [],
+          assumptions: [],
+          tasks: { open: [], completed: [] },
+          technical: {},
+          facts: [],
+        });
+      } else {
+        responseContent = `Result for ${sessionId}: Done with "${message.content?.substring(0, 60)}"`;
+      }
 
       // Store the assistant response
-      session.messages.push({ role: 'assistant', content: response });
+      session.messages.push({ role: 'assistant', content: responseContent });
 
       // Simulate async SDK events
       setTimeout(async () => {
         await eventBus.publish({
           eventName: 'assistant.message',
           occurredAt: new Date(),
-          payload: { sessionId, content: response },
+          payload: { sessionId, content: responseContent },
         });
         setTimeout(async () => {
           await eventBus.publish({
@@ -74,7 +88,11 @@ function createMockClient(eventBus: InMemoryEventBus) {
         }, 30);
       }, 30);
 
-      return Result.ok(response);
+      return Result.ok({
+        content: responseContent,
+        toolCalls: [],
+        finishReason: 'stop',
+      });
     },
 
     async closeSession(sessionId: string): Promise<Result<void, CopilotError>> {

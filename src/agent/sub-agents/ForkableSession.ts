@@ -15,6 +15,7 @@ import { TaskType } from '../model-selection/types.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ICopilotClient } from '../domain/interfaces/ICopilotClient.js';
+import { ContextExtractor } from './ContextExtractor.js';
 import {
   ForkOptions,
   ForkResult,
@@ -253,67 +254,77 @@ export class ForkableSession {
   }
 
   /**
-   * Summarize context using AI via Copilot SDK
-   * Uses ModelSelector to choose optimal model for summarization
+   * Extract structured context using AI via Copilot SDK
+   * Uses ContextExtractor for lossless structured data extraction
    * 
-   * @param messages - Messages to summarize
-   * @returns Summary of conversation
+   * @param messages - Messages to extract from
+   * @returns Formatted context with extracted state + recent verbatim messages
    */
   private async summarizeContext(messages: SessionMessage[]): Promise<string> {
-    const history = this.formatMessages(messages);
-
-    // For very short conversations, no need to summarize
-    if (messages.length <= 3) {
-      return history;
+    // For very short conversations (<= 4 msgs), no need to extract — use full history
+    if (messages.length <= 4) {
+      return this.formatMessages(messages);
     }
 
     // Use ModelSelector for optimal model (RESEARCH task, medium complexity)
     const model = this.modelSelector.selectForTask(TaskType.RESEARCH, 'medium');
     
-    // Create a temporary session for summarization
+    // Create a temporary session for extraction
     const sessionResult = await this.copilotClient.createSession({
       model,
-      temperature: 0.3, // Lower temperature for more focused summary
+      temperature: 0.1, // Very low temperature for precise extraction
       maxTokens: 2000,
-      systemPrompt: 'You are a helpful assistant that creates concise summaries of conversations.',
+      systemPrompt: 'You are a precise data extraction assistant. Extract only facts explicitly stated. Do not interpret or infer.',
     });
 
     if (sessionResult.isFailure()) {
-      this.logger.warn('Failed to create summarization session, falling back to truncation', {
+      this.logger.warn('Failed to create extraction session, falling back to truncation', {
         error: sessionResult.getError().message,
       });
-      const truncated = history.length > 500 ? history.substring(0, 500) + '...' : history;
-      return `[Conversation with ${messages.length} messages]\n\n${truncated}`;
+      return this.fallbackToTruncation(messages);
     }
 
     const tempSessionId = sessionResult.getValue();
 
     try {
-      // Ask the model to summarize
-      const summarizeResult = await this.copilotClient.sendMessage(tempSessionId, {
-        role: 'user',
-        content: `Please create a concise summary of the following conversation, capturing key points, decisions, and context:\n\n${history}\n\nProvide a summary that would help someone continue this conversation without reading the full history.`,
+      // Use ContextExtractor to perform structured extraction
+      const extracted = await ContextExtractor.extract(messages, async (prompt: string) => {
+        const result = await this.copilotClient.sendMessage(tempSessionId, {
+          role: 'user',
+          content: prompt,
+        });
+        
+        if (result.isFailure()) {
+          throw new Error(`Extraction failed: ${result.getError().message}`);
+        }
+        
+        return result.getValue().content;
       });
 
-      if (summarizeResult.isFailure()) {
-        this.logger.warn('Summarization failed, falling back to truncation', {
-          error: summarizeResult.getError().message,
-        });
-        const truncated = history.length > 500 ? history.substring(0, 500) + '...' : history;
-        return `[Conversation with ${messages.length} messages]\n\n${truncated}`;
-      }
-
-      const summary = summarizeResult.getValue().content;
-      
       // Clean up temp session
       await this.copilotClient.closeSession(tempSessionId);
 
-      return `[AI Summary of ${messages.length} messages]\n\n${summary}`;
+      // Format extracted context for agent consumption
+      return ContextExtractor.format(extracted);
     } catch (error) {
       // Clean up on error
       await this.copilotClient.closeSession(tempSessionId);
-      throw error;
+      
+      this.logger.warn('Structured extraction failed, falling back to truncation', {
+        error: (error as Error).message,
+      });
+      
+      return this.fallbackToTruncation(messages);
     }
+  }
+
+  /**
+   * Fallback to simple truncation if extraction fails
+   */
+  private fallbackToTruncation(messages: SessionMessage[]): string {
+    const history = this.formatMessages(messages);
+    const truncated = history.length > 500 ? history.substring(0, 500) + '...' : history;
+    return `[Conversation with ${messages.length} messages]\n\n${truncated}`;
   }
 
   /**
