@@ -14,6 +14,7 @@
 
 import { DuckDBConnection } from '../database/DuckDBConnection.js';
 import { TagExtractor } from '../indexing/TagExtractor.js';
+import { IEmbeddingProvider } from '../domain/embeddings/IEmbeddingProvider.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { randomUUID } from 'crypto';
 
@@ -51,7 +52,8 @@ export interface CompactionResult {
 export class SessionCompactor {
   constructor(
     private readonly db: DuckDBConnection,
-    private readonly logger: ILogger
+    private readonly logger: ILogger,
+    private readonly embeddingProvider: IEmbeddingProvider | null = null
   ) {}
 
   /**
@@ -186,11 +188,24 @@ export class SessionCompactor {
     importance: number,
     tags: string[]
   ): Promise<void> {
+    // Generate embedding if provider available
+    let embeddingClause = 'NULL';
+    if (this.embeddingProvider) {
+      try {
+        const result = await this.embeddingProvider.generate(content);
+        if (result.isSuccess()) {
+          embeddingClause = `[${result.getValue().join(',')}]::FLOAT[]`;
+        }
+      } catch {
+        // Non-fatal: chunk is still searchable via keywords
+      }
+    }
+
     await this.db.run(
       `INSERT INTO memory_chunks 
-        (id, source, section_header, content, tags, importance,
+        (id, source, section_header, content, embedding, tags, importance,
          chunk_index, char_count, tier, access_count)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ${embeddingClause}, ?, ?, ?, ?, ?, ?)`,
       randomUUID(),
       source,
       header,
@@ -199,8 +214,8 @@ export class SessionCompactor {
       importance,
       0,
       content.length,
-      0,    // Gen 0 — unproven, let GC decide
-      0,    // No accesses yet
+      0,
+      0,
     );
   }
 

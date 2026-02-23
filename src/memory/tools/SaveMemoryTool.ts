@@ -15,6 +15,7 @@ import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
 import { DuckDBConnection } from '../database/DuckDBConnection.js';
 import { TagExtractor } from '../indexing/TagExtractor.js';
+import { IEmbeddingProvider } from '../domain/embeddings/IEmbeddingProvider.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { randomUUID } from 'crypto';
 
@@ -83,7 +84,8 @@ export class SaveMemoryTool implements ITool {
 
   constructor(
     private readonly db: DuckDBConnection,
-    private readonly logger: ILogger
+    private readonly logger: ILogger,
+    private readonly embeddingProvider: IEmbeddingProvider | null = null
   ) {}
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
@@ -134,22 +136,39 @@ export class SaveMemoryTool implements ITool {
       const importance = CATEGORY_IMPORTANCE[category];
       const id = randomUUID();
 
+      // Generate embedding if provider available (non-blocking: save works without it)
+      let embedding: number[] | null = null;
+      if (this.embeddingProvider) {
+        try {
+          const embResult = await this.embeddingProvider.generate(params.content.trim());
+          if (embResult.isSuccess()) {
+            embedding = embResult.getValue();
+          }
+        } catch (err) {
+          this.logger.warn('Failed to generate embedding for saved memory', {
+            error: (err as Error).message,
+          });
+        }
+      }
+
+      const embeddingValue = embedding ? `[${embedding.join(',')}]::FLOAT[]` : null;
+
       await this.db.run(
         `INSERT INTO memory_chunks 
-          (id, source, section_header, content, tags, importance, 
+          (id, source, section_header, content, embedding, tags, importance, 
            chunk_index, char_count, tier, access_count, promotion_reason)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, ${embeddingValue ? embeddingValue : 'NULL'}, ?, ?, ?, ?, ?, ?, ?)`,
         id,
-        'agent-memory',          // Special source for LLM-saved memories
-        `[${category}]`,         // Section header = category
+        'agent-memory',
+        `[${category}]`,
         params.content.trim(),
         JSON.stringify(allTags),
         importance,
-        0,                       // chunk_index
+        0,
         params.content.trim().length,
-        1,                       // Gen 1 — already proven valuable
-        1,                       // Start with 1 access (the save itself)
-        'explicit',              // Protects from automatic demotion
+        1,
+        1,
+        'explicit',
       );
 
       this.logger.info('Memory saved via save_memory tool', {

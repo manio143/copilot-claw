@@ -1,8 +1,7 @@
 /**
  * Register memory & search system (Phase 3A) in DI container
  *
- * Wires up: DuckDB → EmbeddingService → MemorySearch → SearchMemoryTool
- * Also registers MemoryIndexer and FileWatcher for live indexing.
+ * Wires up: DuckDB → LocalProvider (all-MiniLM-L6-v2) → MemorySearch → Tools
  */
 
 import { Container, Tokens } from './Container.js';
@@ -15,6 +14,8 @@ import { SchemaManager } from '../memory/database/SchemaManager.js';
 import { MemorySearch } from '../memory/search/MemorySearch.js';
 import { SearchMemoryTool } from '../memory/tools/SearchMemoryTool.js';
 import { SaveMemoryTool } from '../memory/tools/SaveMemoryTool.js';
+import { LocalProvider } from '../memory/infrastructure/embeddings/LocalProvider.js';
+import { IEmbeddingProvider } from '../memory/domain/embeddings/IEmbeddingProvider.js';
 
 export async function registerMemory(): Promise<void> {
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
@@ -40,12 +41,27 @@ export async function registerMemory(): Promise<void> {
     return; // Non-fatal: agent works fine without memory search
   }
 
-  // 3. Search engine (no embedding provider for now — keyword fallback)
-  const memorySearch = new MemorySearch(db, null, logger);
+  // 3. Embedding provider (local, no API key needed)
+  let embeddingProvider: IEmbeddingProvider | null = null;
+  try {
+    embeddingProvider = new LocalProvider(
+      { model: 'Xenova/all-MiniLM-L6-v2', device: 'cpu' },
+      logger
+    );
+    // Model loads lazily on first use — don't block startup
+    logger.info('Local embedding provider configured (all-MiniLM-L6-v2, lazy load)');
+  } catch (err) {
+    logger.warn('Failed to configure local embedding provider — falling back to keyword search', {
+      error: (err as Error).message,
+    });
+  }
 
-  // 4. Register memory tools
+  // 4. Search engine
+  const memorySearch = new MemorySearch(db, embeddingProvider, logger);
+
+  // 5. Register memory tools
   const searchTool = new SearchMemoryTool(memorySearch);
-  const saveTool = new SaveMemoryTool(db, logger);
+  const saveTool = new SaveMemoryTool(db, logger, embeddingProvider);
 
   for (const tool of [searchTool, saveTool]) {
     const regResult = await toolRegistry.register(tool);
@@ -55,5 +71,7 @@ export async function registerMemory(): Promise<void> {
       });
     }
   }
-  logger.info('Memory system registered: search_memory + save_memory tools available');
+  logger.info('Memory system registered: search_memory + save_memory tools available', {
+    embeddingProvider: embeddingProvider ? 'local' : 'none (keyword fallback)',
+  });
 }

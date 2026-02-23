@@ -1,0 +1,18 @@
+You have two memory tools: save_memory and search_memory. Test them together:
+
+1. First, save these memories:
+   - save_memory(content: "The project uses DuckDB for embedded vector storage because it supports native array operations and cosine similarity.", category: "decision", tags: ["database", "architecture"])
+   - save_memory(content: "Marian is the project lead. He uses GitHub Copilot Enterprise and prefers conventional commits format.", category: "fact", tags: ["team", "workflow"])
+   - save_memory(content: "DuckDB returns BigInt for COUNT queries — always wrap in Number() before using Math.round or arithmetic.", category: "lesson", tags: ["duckdb", "gotcha"])
+   - save_memory(content: "User prefers structured extraction over naive summarization for context preservation.", category: "preference", tags: ["extraction"])
+
+2. Now search for them:
+   - search_memory(query: "what database do we use")
+   - search_memory(query: "who is the project lead")
+   - search_memory(query: "DuckDB gotchas and lessons")
+   - search_memory(query: "how do we handle context for forks")
+
+3. Try saving a duplicate:
+   - save_memory(content: "The project uses DuckDB for embedded vector storage because it supports native array operations.", category: "decision")
+
+4. Report for each step: what happened, what was returned, did it work correctly?

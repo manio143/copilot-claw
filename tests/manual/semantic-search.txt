@@ -1,0 +1,13 @@
+Test the memory system with semantic search (embeddings). Do these steps in order:
+
+1. Save 3 memories:
+   - save_memory(content: "We chose DuckDB over SQLite for the embedded analytics database because DuckDB has native vector operations and cosine similarity support built-in.", category: "decision", tags: ["database"])
+   - save_memory(content: "Marian prefers conventional commits format. He also likes TypeScript strict mode and functional core / imperative shell architecture.", category: "preference", tags: ["workflow"])
+   - save_memory(content: "DuckDB db.run() uses rest parameters, not array parameters. Always spread args: db.run(sql, ...params) not db.run(sql, [params]). This caused a subtle bug that was only caught in integration testing.", category: "lesson", tags: ["duckdb", "debugging"])
+
+2. Now search with VAGUE semantic queries (these should work with embeddings but failed with keyword-only):
+   - search_memory(query: "what database engine did we pick and why")
+   - search_memory(query: "what coding style does the developer like")
+   - search_memory(query: "any bugs or pitfalls we ran into")
+
+3. Report: Did semantic search find the right memories? What similarity scores? What method was used (semantic vs keyword)?
