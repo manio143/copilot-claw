@@ -9,6 +9,7 @@
 
 import { Command as CommanderCommand } from 'commander';
 import * as readline from 'readline';
+import * as path from 'path';
 import { readFileSync } from 'fs';
 import { BaseCommand } from './BaseCommand.js';
 import { Result } from '../../core/types/Result.js';
@@ -16,6 +17,8 @@ import { ILogger } from '../../core/interfaces/ILogger.js';
 import { AppConfig } from '../../core/config/AppConfig.js';
 import { Container, Tokens } from '../../composition/index.js';
 import { IAgentSessionManager, AgentSessionConfig } from '../../agent/domain/interfaces/IAgentSessionManager.js';
+import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths.js';
+import { ReplHistory } from '../ReplHistory.js';
 
 /**
  * Options for start command
@@ -279,11 +282,25 @@ export class StartCommand extends BaseCommand {
    * Handles user input and displays agent responses
    */
   private async startRepl(sessionManager: IAgentSessionManager): Promise<void> {
+    // Load REPL history
+    let replHistory: ReplHistory | undefined;
+    try {
+      const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+      const historyPath = path.join(platformPaths.getDataDir(), 'repl-history');
+      replHistory = new ReplHistory(historyPath);
+    } catch {
+      // IPlatformPaths may not be registered in tests
+    }
+
+    const history = replHistory?.load() ?? [];
+
     const rl = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
       prompt: '\n> ',
       terminal: true,
+      history,
+      historySize: 1000,
     });
 
     let isProcessing = false;
@@ -308,6 +325,9 @@ export class StartCommand extends BaseCommand {
         rl.prompt();
         return;
       }
+
+      // Persist to history file
+      replHistory?.append(trimmedInput);
 
       // Handle special commands
       if (trimmedInput === 'exit') {
@@ -358,6 +378,7 @@ export class StartCommand extends BaseCommand {
 
     // Handle readline close
     rl.on('close', () => {
+      replHistory?.rotate();
       console.log('\nGoodbye! 👋\n');
       process.exit(0);
     });
