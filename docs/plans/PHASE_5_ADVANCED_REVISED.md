@@ -1,1307 +1,403 @@
 # Phase 5: Advanced Features - Revised Project Plan
 
 **Phase:** 5 of 6  
-**Goal:** Polish and advanced capabilities  
-**Duration:** 2.5-3.5 weeks (REVISED from 3-4 weeks)  
-**Status:** Planning Complete (Revised 2026-02-20)  
-**Date:** 2026-02-20
+**Goal:** Instruction loading, shell execution, error handling, CLI polish  
+**Duration:** ~1-2 weeks  
+**Status:** Planning Complete (Revised 2026-02-23)  
+**Date:** 2026-02-23
 
 ---
 
-## Revision Summary
+## Revision Summary (2026-02-23)
 
-**Changes from original Phase 5 plan:**
+**Massive scope reduction from original plan:**
 
-1. ✅ **Removed PBI-5.5: Migration Tooling** - Moved to Phase 6 with release testing (redundancy elimination)
-2. ✅ **Added Phase 5 Completion Checklist** - Critical handoff procedure before Phase 6
-3. ✅ **Adjusted timeline** - 28-38 days total (was 31-42), approximately 2.5-3.5 weeks with focused execution
-4. ✅ **Strengthened focus** on core advanced features (instruction reload, NPM plugins, registry, optimization)
+- ❌ **Removed**: NPM plugin distribution, Plugin registry, Advanced context strategies (already covered by Phase 2 compaction), Performance optimization (postpone)
+- ✅ **Added**: Shell exec tool + safety guard, Large tool output handling (from backlog)
+- ✅ **Simplified**: Instruction reload = load on session start + re-read on compaction (no file watching, no mid-session reload)
+- ✅ **Simplified**: CLI history = built-in readline with file persistence (no external lib)
 
-**Rationale:**  
-Migration tooling belongs with release testing and user-facing documentation in Phase 6. Building it in Phase 5 creates unnecessary duplication and separation from the migration guide documentation and validation testing that must happen during release preparation.
+**Estimated duration**: ~7-10 days (down from 28-38 days)
 
 ---
 
 ## Phase Overview
 
-Phase 5 focuses on advanced features that enable self-modification, plugin ecosystem, and production polish:
-
-1. **Instruction Reloading** - Agent can modify its own behavior
-2. **NPM Plugin Distribution** - Publish/install plugins via npm
-3. **Plugin Registry** - Centralized plugin discovery and distribution
-4. **Advanced Context Strategies** - Optimized context management
-5. **Performance Optimization** - Speed, memory, efficiency
-6. **Error Handling & Stability** - Graceful degradation and recovery
-7. **Production Polish** - UX improvements and final touches
+1. **PBI-5.1: Instruction File Loading** — SystemPromptBuilder reads workspace instruction files; re-reads on compaction
+2. **PBI-5.2: Shell Exec Tool** — Execute shell commands with stdout/stderr/exit code capture
+3. **PBI-5.3: Shell Command Safety Guard** — AI-powered pre-screening with allow/block/approve tiers
+4. **PBI-5.4: Large Tool Output Handling** — Save >2KB tool outputs to temp files, return preview + read tool
+5. **PBI-5.5: Error Handling & Stability** — Graceful degradation, plugin load failures, MCP crash recovery
+6. **PBI-5.6: CLI History** — Readline history persistence across sessions
 
 **Success Criteria:**
-- ✅ Agent can modify its own instructions and reload them
-- ✅ Plugins can be published to npm and installed
-- ✅ Plugin registry integration works
-- ✅ Context strategies optimize token usage
-- ✅ Performance benchmarks meet targets (see metrics below)
-- ✅ System handles errors gracefully and recovers
-- ✅ Production-ready UX and polish
+- ✅ Agent loads instruction files (SOUL.md, AGENTS.md, USER.md, TOOLS.md) into system prompt
+- ✅ Instructions re-read when compaction triggers (fresh system prompt injection)
+- ✅ Agent can execute shell commands safely
+- ✅ Large tool outputs don't bloat context window
+- ✅ System handles errors gracefully without crashing
+- ✅ CLI arrow keys recall previous prompts across sessions
 
 ---
 
 ## Product Backlog Items (PBIs)
 
-### PBI-5.1: Instruction Reloading System
+### PBI-5.1: Instruction File Loading
 **Priority:** HIGH  
-**Estimated Effort:** 5-7 days  
-**Dependencies:** None (core feature)
+**Estimated Effort:** 1-2 days  
+**Dependencies:** None
 
 **Description:**  
-Implement system for agent to modify instruction files (SOUL.md, AGENTS.md, TOOLS.md, USER.md) and reload them mid-session without restart.
+`SystemPromptBuilder.buildSystemPrompt()` currently uses a hardcoded base prompt. Add reading of workspace instruction files (SOUL.md, AGENTS.md, USER.md, TOOLS.md) and inject their content into the system prompt. On compaction, `SmartCompactionSession` must re-read these files to ensure the compacted session gets fresh instructions.
+
+**Design:**
+- `SystemPromptBuilder` gets a configurable `instructionFiles` list (default: `['SOUL.md', 'AGENTS.md', 'USER.md', 'TOOLS.md']`)
+- Files are read relative to a configurable `workspacePath` (from `AppConfig`)
+- Missing files are silently skipped (not an error)
+- Files are read at `buildSystemPrompt()` time (not cached — always fresh)
+- `SmartCompactionSession` calls `buildSystemPrompt()` when creating the compacted session, so instructions naturally refresh
 
 **Acceptance Criteria:**
-- [ ] Manual reload command works (`session.reload()`)
-- [ ] Automatic file watching detects changes
-- [ ] Context preserved across reload (last 5 messages)
-- [ ] Works on both Windows and Linux
-- [ ] No reload during active generation (defer until complete)
-- [ ] Agent receives confirmation after reload
-- [ ] Config option for manual/auto mode
+- [ ] SystemPromptBuilder reads instruction files from workspace
+- [ ] Missing files silently skipped
+- [ ] File contents injected into system prompt with section headers
+- [ ] Compaction triggers re-read of instruction files
+- [ ] Configurable file list and workspace path
+- [ ] Unit tests for file loading, missing files, content injection
+- [ ] Integration test: compaction gets fresh instructions
 
-**Tasks:** See PBI-5.1 Tasks below
+**Tasks:**
+
+#### Task 5.1.1: Add workspace path to AppConfig
+- Add `workspacePath: string` to `AppConfig` schema
+- Add `instructionFiles: string[]` with default `['SOUL.md', 'AGENTS.md', 'USER.md', 'TOOLS.md']`
+
+#### Task 5.1.2: Implement instruction loading in SystemPromptBuilder
+- Add `loadInstructionFiles()` private method
+- Read each file, skip if not found
+- Format as markdown sections: `## SOUL.md\n\n{content}`
+- Insert between base prompt and plugin instructions
+- Add tracing span
+
+#### Task 5.1.3: Verify compaction re-reads instructions
+- Confirm `SmartCompactionSession` calls `buildSystemPrompt()` on compaction
+- Add integration test: modify instruction file → compact → verify new content in system prompt
+
+#### Task 5.1.4: Tests and documentation
+- Unit tests for SystemPromptBuilder instruction loading
+- Test missing files, empty files, large files
+- Update architecture docs
 
 ---
 
-### PBI-5.2: NPM Plugin Distribution
+### PBI-5.2: Shell Exec Tool
 **Priority:** HIGH  
-**Estimated Effort:** 4-6 days  
-**Dependencies:** Plugin discovery system (Phase 1)
+**Estimated Effort:** 1-2 days  
+**Dependencies:** None
 
 **Description:**  
-Enable plugins to be packaged and distributed via npm, with automatic discovery in node_modules.
+Add a built-in `exec` tool that executes shell commands and returns stdout, stderr, and exit code. Runs commands via `child_process.execFile` (not `exec` to avoid shell injection). Working directory defaults to workspace path.
 
-**Acceptance Criteria:**
-- [ ] NPM plugin package structure defined
-- [ ] Plugin manager discovers @openclaw-lite/plugin-* packages
-- [ ] Example plugin published to npm (weather or web-search)
-- [ ] Installation via `npm install` works
-- [ ] Plugin hot-reload works for npm packages
-- [ ] TypeScript definitions exported
-- [ ] Peer dependencies handled correctly
-
-**Tasks:** See PBI-5.2 Tasks below
-
----
-
-### PBI-5.3: Plugin Registry Integration
-**Priority:** MEDIUM  
-**Estimated Effort:** 5-7 days  
-**Dependencies:** PBI-5.2 (NPM distribution)
-
-**Description:**  
-Build plugin registry (centralized catalog) for discovering, browsing, and installing plugins.
-
-**Acceptance Criteria:**
-- [ ] Registry API implemented (list/search/download)
-- [ ] Registry backend stores plugin metadata
-- [ ] CLI commands for registry interaction
-- [ ] Plugin signatures verified on install
-- [ ] Registry caching for offline use
-- [ ] Update notifications for installed plugins
-- [ ] Registry web UI (basic browse/search)
-
-**Tasks:** See PBI-5.3 Tasks below
-
----
-
-### PBI-5.4: Advanced Context Strategies
-**Priority:** HIGH  
-**Estimated Effort:** 4-5 days  
-**Dependencies:** None (optimization)
-
-**Description:**  
-Implement advanced context management strategies to optimize token usage and relevance.
-
-**Acceptance Criteria:**
-- [ ] Semantic summary strategy for context replay
-- [ ] Sliding window strategy with token limits
-- [ ] Hybrid strategy (summary + recent messages)
-- [ ] Context compression for long sessions
-- [ ] Configurable strategy per session type
-- [ ] Performance benchmarks show 30%+ token reduction
-- [ ] Relevance quality maintained (measured via evals)
-
-**Tasks:** See PBI-5.4 Tasks below
-
----
-
-### PBI-5.5: Performance Optimization
-**Priority:** HIGH  
-**Estimated Effort:** 4-5 days  
-**Dependencies:** All previous PBIs (polish phase)
-
-**Description:**  
-Optimize performance across the platform: startup time, memory usage, token efficiency.
-
-**Acceptance Criteria:**
-- [ ] Startup time < 2 seconds (from CLI to ready)
-- [ ] Memory usage < 200MB baseline (no session)
-- [ ] Plugin hot-reload < 500ms
-- [ ] Session creation < 500ms
-- [ ] Context loading lazy/on-demand
-- [ ] Tracing overhead < 5%
-- [ ] Benchmarks automated via CI
-
-**Tasks:** See PBI-5.5 Tasks below
-
----
-
-### PBI-5.6: Error Handling & Stability
-**Priority:** HIGH  
-**Estimated Effort:** 3-4 days  
-**Dependencies:** All previous PBIs
-
-**Description:**  
-Comprehensive error handling, graceful degradation, recovery mechanisms.
-
-**Acceptance Criteria:**
-- [ ] All async operations have error handlers
-- [ ] Plugin load failures don't crash agent
-- [ ] MCP server crashes recover automatically
-- [ ] Network errors handled gracefully
-- [ ] File I/O errors logged and recovered
-- [ ] Session corruption recovery (restart)
-- [ ] Error telemetry captured in traces
-
-**Tasks:** See PBI-5.6 Tasks below
-
----
-
-### PBI-5.7: Production Polish
-**Priority:** MEDIUM  
-**Estimated Effort:** 3-4 days  
-**Dependencies:** All previous PBIs
-
-**Description:**  
-Final polish: logging, config validation, helpful error messages, UX improvements.
-
-**Acceptance Criteria:**
-- [ ] Colored console output (structured logs)
-- [ ] Config validation on startup (fail fast)
-- [ ] Helpful error messages with suggestions
-- [ ] Progress indicators for long operations
-- [ ] Spinner for plugin discovery/loading
-- [ ] Success/failure summaries
-- [ ] First-run setup wizard (optional)
-
-**Tasks:** See PBI-5.7 Tasks below
-
----
-
-## Detailed Tasks by PBI
-
-### PBI-5.1 Tasks: Instruction Reloading System
-
-#### Task 5.1.1: Implement ReloadableSession Base Class
-**Effort:** 1 day  
-**Description:** Create reloadable session wrapper that can destroy/recreate sessions
-
+**Design:**
 ```typescript
-// Features:
-- loadInstructions() - read SOUL.md, AGENTS.md, etc.
-- reload() - destroy old session, create new one
-- replayRecentContext() - preserve last N messages
-- Unit tests for reload flow
-```
+interface ExecToolInput {
+  command: string;      // The executable to run
+  args?: string[];      // Arguments array
+  cwd?: string;         // Working directory (default: workspacePath)
+  timeout?: number;     // Timeout in ms (default: 30000)
+  stdin?: string;       // Optional stdin input
+}
 
-**Files:**
-- `src/sessions/reloadable-session.ts`
-- `tests/sessions/reloadable-session.test.ts`
-
-**Acceptance:**
-- [ ] ReloadableSession class implemented
-- [ ] Manual reload() method works
-- [ ] Context replay preserves last 5 messages
-- [ ] Tests pass (10+ test cases)
-
----
-
-#### Task 5.1.2: Add File Watching with chokidar
-**Effort:** 0.5 days  
-**Description:** Integrate chokidar for cross-platform file watching
-
-```typescript
-// Features:
-- Watch SOUL.md, AGENTS.md, TOOLS.md, USER.md
-- Debounce changes (500ms after last write)
-- Handle write-in-progress (awaitWriteFinish)
-- Stop watching on session destroy
-```
-
-**Files:**
-- `src/sessions/smart-reload-session.ts`
-- `package.json` (add chokidar dependency)
-
-**Acceptance:**
-- [ ] File watcher starts on session creation
-- [ ] Detects changes to instruction files
-- [ ] Debouncing works (multiple edits → one reload)
-- [ ] Works on Windows and Linux
-
----
-
-#### Task 5.1.3: Implement Auto-Reload Mode
-**Effort:** 1 day  
-**Description:** Automatic reload on file change detection
-
-```typescript
-// Features:
-- SmartReloadSession extends ReloadableSession
-- autoReload config option (true/false)
-- Defer reload if generation in progress
-- Notify agent after reload completes
-```
-
-**Files:**
-- `src/sessions/smart-reload-session.ts`
-- `src/config/session-config.ts`
-
-**Acceptance:**
-- [ ] Auto-reload triggers on file change
-- [ ] Reload deferred during active generation
-- [ ] Agent notified after reload: "[System] Instructions reloaded"
-- [ ] Config option controls auto/manual mode
-
----
-
-#### Task 5.1.4: Context Replay Strategies
-**Effort:** 1 day  
-**Description:** Multiple strategies for preserving context across reload
-
-```typescript
-// Strategies:
-1. Recent messages (last N)
-2. Semantic summary (compressed)
-3. Sliding window (token-limited)
-```
-
-**Files:**
-- `src/sessions/context-replay.ts`
-- `src/sessions/strategies/*.ts`
-
-**Acceptance:**
-- [ ] Three strategies implemented
-- [ ] Configurable via session options
-- [ ] Token usage measured and logged
-- [ ] Relevance preserved (manual verification)
-
----
-
-#### Task 5.1.5: Validation & Rollback
-**Effort:** 0.5 days  
-**Description:** Validate instruction files before reload, rollback if invalid
-
-```typescript
-// Features:
-- Check file not empty
-- Check minimum length (avoid accidental truncation)
-- Check for expected sections
-- Backup last known good instructions
-- Rollback on validation failure
-```
-
-**Files:**
-- `src/sessions/instruction-validator.ts`
-- `src/sessions/instruction-backup.ts`
-
-**Acceptance:**
-- [ ] Validation prevents loading empty files
-- [ ] Backup created before reload
-- [ ] Rollback works on validation failure
-- [ ] User warned about rollback
-
----
-
-#### Task 5.1.6: Configuration & Documentation
-**Effort:** 0.5 days  
-**Description:** Config schema and user documentation
-
-**Files:**
-- `src/config/instruction-reload-config.ts`
-- `docs/INSTRUCTION_RELOADING.md`
-
-**Config options:**
-```json
-{
-  "instructionReload": {
-    "mode": "auto",
-    "watchFiles": ["SOUL.md", "AGENTS.md", "USER.md", "TOOLS.md"],
-    "debounceMs": 500,
-    "contextReplay": {
-      "enabled": true,
-      "strategy": "recent",
-      "recentCount": 5
-    },
-    "notifyAgent": true
-  }
+interface ExecToolOutput {
+  stdout: string;
+  stderr: string;
+  exitCode: number;
+  timedOut: boolean;
 }
 ```
 
-**Acceptance:**
-- [ ] Config schema defined
-- [ ] Default values set
-- [ ] Documentation explains all options
-- [ ] Examples provided
+**Acceptance Criteria:**
+- [ ] `exec` tool registered in tool registry
+- [ ] Executes commands via `child_process.execFile` (no shell)
+- [ ] Captures stdout, stderr, exit code
+- [ ] Supports working directory override
+- [ ] Timeout kills process after configured duration
+- [ ] stdin piping supported
+- [ ] Tool output includes all fields (stdout, stderr, exitCode, timedOut)
+- [ ] Unit tests with mocked child_process
+- [ ] Integration test with real commands (`echo`, `ls`, etc.)
+
+**Tasks:**
+
+#### Task 5.2.1: Create ExecTool class
+- `src/tools/builtin/ExecTool.ts`
+- Implements `ICopilotTool` interface
+- Uses `child_process.execFile` with promisified wrapper
+- Returns structured output
+
+#### Task 5.2.2: Register in composition root
+- Add ExecTool to `registerTools()` or equivalent
+- Ensure tool schema is correct for LLM
+
+#### Task 5.2.3: Tests
+- Unit tests: mock child_process, test all paths
+- Integration tests: run real commands (echo, cat, ls)
+- Edge cases: timeout, non-zero exit, stderr, large output
 
 ---
 
-#### Task 5.1.7: Integration Tests
-**Effort:** 1 day  
-**Description:** End-to-end tests for reload scenarios
+### PBI-5.3: Shell Command Safety Guard
+**Priority:** HIGH  
+**Estimated Effort:** 2-3 days  
+**Dependencies:** PBI-5.2
 
-**Test scenarios:**
-- Manual reload command
-- Auto-reload on file change
-- Reload during generation (deferred)
-- Context preserved across reload
-- Multiple files changed at once
-- Invalid file rollback
-- Windows + Linux compatibility
+**Description:**  
+AI-powered pre-screening for shell commands. A fast model evaluates each command before execution and classifies it as allow/block/approve-required.
 
-**Files:**
-- `tests/integration/instruction-reload.test.ts`
-
-**Acceptance:**
-- [ ] All scenarios tested
-- [ ] Tests pass on Windows and Linux
-- [ ] Coverage > 90% for reload code
-
----
-
-### PBI-5.2 Tasks: NPM Plugin Distribution
-
-#### Task 5.2.1: NPM Plugin Package Structure
-**Effort:** 0.5 days  
-**Description:** Define standard structure for npm plugins
-
-**Structure:**
-```
-@openclaw-lite/plugin-weather/
-├── package.json
-├── skill.json
-├── SKILL.md
-├── src/
-│   ├── index.ts
-│   ├── tools/*.ts
-│   └── types.ts
-├── dist/ (compiled)
-├── tsconfig.json
-└── README.md
-```
-
-**Files:**
-- `docs/NPM_PLUGIN_GUIDE.md`
-- `templates/npm-plugin/` (template package)
-
-**Acceptance:**
-- [ ] Template package created
-- [ ] Documentation complete
-- [ ] Example plugin follows structure
-
----
-
-#### Task 5.2.2: NPM Plugin Discovery
-**Effort:** 1 day  
-**Description:** Scan node_modules for @openclaw-lite/plugin-* packages
-
+**Design:**
 ```typescript
-// Features:
-- Scan both local and global node_modules
-- Pattern matching: @openclaw-lite/plugin-*
-- Alternative: openclaw-lite-plugin-*
-- Load via dynamic import()
-- Cache discovered plugins
-```
-
-**Files:**
-- `src/plugins/npm-plugin-discovery.ts`
-- `src/plugins/plugin-manager.ts` (extend)
-
-**Acceptance:**
-- [ ] Discovers plugins in node_modules
-- [ ] Works with global installs (-g)
-- [ ] Handles missing packages gracefully
-- [ ] Cache reduces repeated scans
-
----
-
-#### Task 5.2.3: Plugin Export Standards
-**Effort:** 0.5 days  
-**Description:** Standard exports for npm plugins
-
-```typescript
-// Required exports:
-export const name: string;
-export const version: string;
-export const manifest: PluginManifest;
-export const instructions: string;
-export const tools: CopilotTool[];
-```
-
-**Files:**
-- `src/plugins/npm-plugin-interface.ts`
-- `docs/NPM_PLUGIN_API.md`
-
-**Acceptance:**
-- [ ] TypeScript interface defined
-- [ ] Type checking enforces exports
-- [ ] Documentation explains each export
-- [ ] Example plugin uses interface
-
----
-
-#### Task 5.2.4: Example Plugin Package
-**Effort:** 1 day  
-**Description:** Create and publish example plugin to npm
-
-**Plugin:** `@openclaw-lite/plugin-web-search`
-
-**Features:**
-- Simple web search tool
-- SKILL.md with usage instructions
-- TypeScript implementation
-- Comprehensive README
-- Published to npm (public)
-
-**Files:**
-- `packages/plugin-web-search/` (separate package)
-
-**Acceptance:**
-- [ ] Plugin package complete
-- [ ] Compiles without errors
-- [ ] Published to npm successfully
-- [ ] Can be installed and used
-
----
-
-#### Task 5.2.5: Plugin Hot-Reload for NPM Packages
-**Effort:** 1 day  
-**Description:** Enable hot-reload when npm plugin code changes
-
-```typescript
-// Features:
-- Watch node_modules/@openclaw-lite/plugin-*/dist
-- Invalidate require cache on change
-- Reload plugin dynamically
-- Update session tools
-```
-
-**Files:**
-- `src/plugins/npm-plugin-watcher.ts`
-
-**Acceptance:**
-- [ ] Detects changes to plugin dist/ files
-- [ ] Reloads plugin without restart
-- [ ] Session tools updated dynamically
-- [ ] Works for local linked packages (npm link)
-
----
-
-#### Task 5.2.6: Peer Dependencies & Versioning
-**Effort:** 0.5 days  
-**Description:** Handle plugin dependencies and version compatibility
-
-```typescript
-// Features:
-- Check peer dependencies on load
-- Warn if version mismatch
-- Graceful degradation if incompatible
-- Document required versions
-```
-
-**Files:**
-- `src/plugins/plugin-dependency-checker.ts`
-
-**Acceptance:**
-- [ ] Peer dependencies validated
-- [ ] Version compatibility checked
-- [ ] Warnings displayed for mismatches
-- [ ] Incompatible plugins skipped (logged)
-
----
-
-#### Task 5.2.7: Testing & Documentation
-**Effort:** 1 day  
-**Description:** Tests and comprehensive documentation
-
-**Files:**
-- `tests/plugins/npm-plugin-discovery.test.ts`
-- `docs/NPM_PLUGIN_GUIDE.md`
-- `docs/PUBLISHING_PLUGINS.md`
-
-**Acceptance:**
-- [ ] Unit tests for discovery
-- [ ] Integration test with example plugin
-- [ ] Publishing guide complete
-- [ ] Troubleshooting section added
-
----
-
-### PBI-5.3 Tasks: Plugin Registry Integration
-
-#### Task 5.3.1: Registry API Design
-**Effort:** 0.5 days  
-**Description:** Design REST API for plugin registry
-
-**Endpoints:**
-```
-GET  /plugins              - List all plugins
-GET  /plugins/:name        - Plugin details
-GET  /plugins/:name/versions - Available versions
-POST /plugins              - Publish plugin (authenticated)
-GET  /plugins/:name/:version/download - Download package
-GET  /search?q=weather     - Search plugins
-```
-
-**Files:**
-- `docs/REGISTRY_API.md`
-
-**Acceptance:**
-- [ ] API specification complete
-- [ ] Response formats defined
-- [ ] Authentication scheme documented
-- [ ] Rate limiting planned
-
----
-
-#### Task 5.3.2: Registry Backend Implementation
-**Effort:** 2 days  
-**Description:** Build registry backend (Node.js + Express + SQLite)
-
-**Features:**
-- REST API server
-- SQLite database for metadata
-- File storage for packages (.tgz)
-- Authentication (API keys)
-- Search indexing
-- Download tracking
-
-**Files:**
-- `packages/registry-server/` (separate package)
-
-**Tech Stack:**
-- Express.js
-- SQLite (better-sqlite3)
-- JSON schema validation
-
-**Acceptance:**
-- [ ] All endpoints implemented
-- [ ] Database schema created
-- [ ] File uploads work
-- [ ] Search returns relevant results
-
----
-
-#### Task 5.3.3: Registry Client (CLI)
-**Effort:** 1.5 days  
-**Description:** CLI commands for registry interaction
-
-**Commands:**
-```bash
-openclaw-lite plugins list                  # List installed
-openclaw-lite plugins search weather        # Search registry
-openclaw-lite plugins install weather       # Install from registry
-openclaw-lite plugins publish               # Publish plugin
-openclaw-lite plugins update weather        # Update plugin
-openclaw-lite plugins uninstall weather     # Remove plugin
-```
-
-**Files:**
-- `src/cli/commands/plugins-*.ts`
-- `src/plugins/registry-client.ts`
-
-**Acceptance:**
-- [ ] All commands implemented
-- [ ] Interactive prompts where needed
-- [ ] Progress indicators shown
-- [ ] Error messages helpful
-
----
-
-#### Task 5.3.4: Plugin Signature Verification
-**Effort:** 1 day  
-**Description:** Code signing and verification for security
-
-```typescript
-// Features:
-- Sign plugins on publish (private key)
-- Verify signatures on install (public key)
-- Reject unsigned or invalid plugins
-- Warning for user-confirmed installs
-```
-
-**Files:**
-- `src/plugins/plugin-signer.ts`
-- `src/plugins/plugin-verifier.ts`
-
-**Tech:**
-- Node.js crypto module
-- ED25519 signatures
-
-**Acceptance:**
-- [ ] Plugins signed on publish
-- [ ] Signatures verified on install
-- [ ] Invalid signatures rejected
-- [ ] User can override with --force flag
-
----
-
-#### Task 5.3.5: Registry Caching
-**Effort:** 0.5 days  
-**Description:** Cache registry responses for offline use
-
-```typescript
-// Features:
-- Cache plugin list (1 hour TTL)
-- Cache plugin metadata (24 hour TTL)
-- Cache downloaded packages permanently
-- Refresh cache on demand
-```
-
-**Files:**
-- `src/plugins/registry-cache.ts`
-
-**Acceptance:**
-- [ ] Registry responses cached
-- [ ] Offline mode works with cache
-- [ ] Cache expiration respected
-- [ ] Manual refresh available
-
----
-
-#### Task 5.3.6: Registry Web UI (Basic)
-**Effort:** 2 days  
-**Description:** Simple web UI for browsing plugins
-
-**Features:**
-- Plugin list/grid view
-- Search functionality
-- Plugin detail pages
-- Download stats
-- Installation instructions
-
-**Tech Stack:**
-- React + Vite
-- Tailwind CSS
-- REST API consumption
-
-**Files:**
-- `packages/registry-ui/` (separate package)
-
-**Acceptance:**
-- [ ] UI displays plugin list
-- [ ] Search works
-- [ ] Detail pages show metadata
-- [ ] Responsive design
-
----
-
-#### Task 5.3.7: Registry Integration Tests
-**Effort:** 1 day  
-**Description:** End-to-end tests for registry
-
-**Scenarios:**
-- Publish plugin
-- Search plugin
-- Install plugin
-- Update plugin
-- Signature verification
-- Offline mode with cache
-
-**Files:**
-- `tests/integration/registry.test.ts`
-
-**Acceptance:**
-- [ ] All scenarios tested
-- [ ] Tests pass consistently
-- [ ] Cleanup after tests
-
----
-
-### PBI-5.4 Tasks: Advanced Context Strategies
-
-#### Task 5.4.1: Semantic Summary Strategy
-**Effort:** 1.5 days  
-**Description:** Use LLM to summarize conversation history
-
-```typescript
-// Features:
-- Create temporary session for summarization
-- Summarize full history in 2-3 sentences
-- Extract key facts and decisions
-- Inject summary into new session
-```
-
-**Files:**
-- `src/sessions/strategies/semantic-summary-strategy.ts`
-
-**Acceptance:**
-- [ ] Summary generated via LLM
-- [ ] Token usage < 500 for summary
-- [ ] Relevant info preserved (manual eval)
-- [ ] Fast (< 3 seconds)
-
----
-
-#### Task 5.4.2: Sliding Window Strategy
-**Effort:** 1 day  
-**Description:** Token-limited window of recent messages
-
-```typescript
-// Features:
-- Estimate tokens per message (rough)
-- Start from most recent, work backwards
-- Stop when token limit reached
-- Configurable limit (default 2000 tokens)
-```
-
-**Files:**
-- `src/sessions/strategies/sliding-window-strategy.ts`
-- `src/utils/token-estimator.ts`
-
-**Acceptance:**
-- [ ] Token limit respected
-- [ ] Recent messages prioritized
-- [ ] Estimation accurate within 10%
-- [ ] Configurable limit
-
----
-
-#### Task 5.4.3: Hybrid Strategy
-**Effort:** 1 day  
-**Description:** Combine summary + recent messages
-
-```typescript
-// Features:
-- Summarize older messages (>10 back)
-- Include full text of recent messages (<10)
-- Best of both: context + detail
-```
-
-**Files:**
-- `src/sessions/strategies/hybrid-strategy.ts`
-
-**Acceptance:**
-- [ ] Older messages summarized
-- [ ] Recent messages full text
-- [ ] Token usage optimized
-- [ ] Context quality high
-
----
-
-#### Task 5.4.4: Strategy Configuration
-**Effort:** 0.5 days  
-**Description:** Config to select strategy per session type
-
-**Config:**
-```json
-{
-  "contextStrategies": {
-    "default": "hybrid",
-    "reload": "recent",
-    "fork": "semantic-summary",
-    "long-session": "sliding-window"
-  }
+interface ICommandSafetyGuard {
+  evaluate(command: string, args: string[], context: CommandContext): Promise<SafetyDecision>;
+}
+
+interface CommandContext {
+  workingDirectory: string;
+  workspacePath: string;
+}
+
+interface SafetyDecision {
+  action: 'allow' | 'block' | 'approve';
+  reason: string;
+  suggestedAlternative?: string;
 }
 ```
 
-**Files:**
-- `src/config/context-strategy-config.ts`
+**Safety Tiers:**
 
-**Acceptance:**
-- [ ] Config schema defined
-- [ ] Strategy selection works
-- [ ] Different strategies for different scenarios
-- [ ] Documented
+1. **Always Allow:**
+   - Read-only commands within workspace (ls, cat, grep, find, head, tail, wc)
+   - Git operations within workspace (git status, git log, git diff, etc.)
+   - Package manager read operations (npm list, npm info)
+   - Node.js script execution within workspace
+
+2. **Always Block:**
+   - Destructive commands outside workspace (rm, mv, dd on system paths)
+   - System modification (chmod on /etc, modifying system files)
+   - Access to sensitive dirs (/etc/shadow, /root, private keys)
+
+3. **Require User Approval:**
+   - Write operations outside workspace
+   - Network commands to external targets (curl POST, wget)
+   - Installing system packages (sudo, apt, brew)
+   - Any `sudo` command
+
+**Implementation approach:**
+- Pattern-based rules first (fast, deterministic) for obvious allow/block
+- LLM fallback for ambiguous commands (using a fast model via the existing Copilot SDK)
+- User approval flow integrated into CLI REPL
+
+**Acceptance Criteria:**
+- [ ] Safety guard evaluates all commands before execution
+- [ ] Pattern-based rules for common allow/block cases
+- [ ] LLM evaluation for ambiguous commands
+- [ ] User approval prompt in CLI for "approve" decisions
+- [ ] Workspace boundary detection (resolve symlinks)
+- [ ] Configurable rules (allow paths, block paths)
+- [ ] Comprehensive tests for all safety tiers
+- [ ] Cannot be bypassed by shell tricks (backticks, subshells, pipes)
+
+**Tasks:**
+
+#### Task 5.3.1: Pattern-based safety rules
+- `src/tools/builtin/CommandSafetyGuard.ts`
+- Allowlist of safe read-only commands
+- Blocklist of dangerous patterns
+- Path analysis (is target inside workspace?)
+
+#### Task 5.3.2: LLM-based evaluation for ambiguous commands
+- Use existing CopilotClient to evaluate command safety
+- Small focused prompt: "Is this command safe? Context: workspace=/path"
+- Parse structured response
+
+#### Task 5.3.3: User approval flow
+- Integrate with CLI REPL: display command + reason + ask y/n
+- Add `IUserApprovalProvider` interface (CLI implements it)
+- Timeout for approval (default 60s)
+
+#### Task 5.3.4: Wire into ExecTool
+- ExecTool calls safety guard before execution
+- Blocked commands return error with reason
+- Approved commands wait for user input
+
+#### Task 5.3.5: Configuration
+- `tools.shell.safetyGuard` config section
+- Configurable allow/block paths
+- Enable/disable LLM evaluation
+- Enable/disable safety guard entirely (for trusted environments)
+
+#### Task 5.3.6: Tests
+- Unit tests for pattern rules (allow, block, approve for each tier)
+- Test shell trick prevention (backticks, $(), pipes, ;, &&)
+- Test symlink resolution
+- Integration test with user approval mock
 
 ---
 
-#### Task 5.4.5: Performance Benchmarks
-**Effort:** 1 day  
-**Description:** Measure token reduction and quality impact
+### PBI-5.4: Large Tool Output Handling
+**Priority:** MEDIUM  
+**Estimated Effort:** 1-2 days  
+**Dependencies:** PBI-5.2
 
-**Metrics:**
-- Token usage (before/after)
-- Context relevance (eval)
-- Speed (time to replay)
+**Description:**  
+When any tool returns output >2KB, save full output to a temp file and return metadata + preview to the agent. Agent can read full or partial output via a built-in `read_tool_output` tool.
 
-**Method:**
-- Synthetic conversations (10-50 messages)
-- Compare all strategies
-- Automated scoring
-
-**Files:**
-- `benchmarks/context-strategies.ts`
-
-**Acceptance:**
-- [ ] Benchmark suite implemented
-- [ ] Results show 30%+ token reduction
-- [ ] Quality maintained (>90% relevance)
-- [ ] Results documented
-
----
-
-### PBI-5.5 Tasks: Performance Optimization
-
-#### Task 5.5.1: Startup Profiling
-**Effort:** 0.5 days  
-**Description:** Profile startup to find bottlenecks
-
-**Method:**
-- Console.time() for each phase
-- Identify slow steps
-- Measure baseline
-
-**Files:**
-- `src/profiling/startup-profiler.ts`
-
-**Acceptance:**
-- [ ] Startup phases measured
-- [ ] Bottlenecks identified
-- [ ] Baseline recorded (<2s target)
-
----
-
-#### Task 5.5.2: Lazy Loading
-**Effort:** 1 day  
-**Description:** Defer loading of non-essential components
-
+**Design:**
 ```typescript
-// Defer:
-- Plugin discovery (on-demand)
-- MCP server startup (when tool used)
-- Heavy dependencies (dynamic import)
+// When tool output > threshold:
+interface LargeOutputMetadata {
+  type: 'large_output';
+  size: number;
+  path: string;           // temp file path
+  preview: string;        // first 500 chars
+  contentType: string;
+  truncated: boolean;
+}
+
+// Built-in tool for reading:
+interface ReadToolOutputInput {
+  path: string;
+  offset?: number;   // byte offset
+  limit?: number;    // max bytes to read (default 4096)
+}
 ```
 
-**Files:**
-- `src/plugins/lazy-plugin-loader.ts`
-- `src/mcp/lazy-mcp-manager.ts`
+**Acceptance Criteria:**
+- [ ] `ToolOutputFileManager` saves large outputs to `{dataDir}/tool-outputs/`
+- [ ] Threshold configurable (default 2048 bytes)
+- [ ] Agent receives metadata with preview (first 500 chars)
+- [ ] `read_tool_output` built-in tool for full/partial reads
+- [ ] Temp files cleaned up on session end or after TTL (24h)
+- [ ] Works for all tools (exec, plugins, MCP)
+- [ ] Unit tests for file manager, threshold logic, cleanup
+- [ ] Integration test: large output → preview → full read
 
-**Acceptance:**
-- [ ] Plugins loaded on-demand
-- [ ] MCP servers lazy started
-- [ ] Startup time improved by 40%+
+**Tasks:**
 
----
+#### Task 5.4.1: ToolOutputFileManager
+- `src/tools/infrastructure/ToolOutputFileManager.ts`
+- Save output to temp file, return metadata
+- Cleanup on session end + TTL-based cleanup at startup
 
-#### Task 5.5.3: Memory Optimization
-**Effort:** 1 day  
-**Description:** Reduce memory footprint
+#### Task 5.4.2: ReadToolOutputTool
+- `src/tools/builtin/ReadToolOutputTool.ts`
+- Read full or partial content from saved output file
+- Validate path is within tool-outputs directory (no path traversal)
 
-**Techniques:**
-- Event listener cleanup
-- Stream large files (no buffer)
-- Weak references for caches
-- Clear old session history
+#### Task 5.4.3: Wire into ToolInvoker/ToolExecutor
+- Check tool result size after execution
+- If > threshold, delegate to ToolOutputFileManager
+- Replace result with metadata
 
-**Files:**
-- `src/utils/memory-optimizer.ts`
-
-**Acceptance:**
-- [ ] Baseline memory < 200MB
-- [ ] No memory leaks (long-running test)
-- [ ] Peak memory < 500MB (under load)
-
----
-
-#### Task 5.5.4: Tracing Overhead Reduction
-**Effort:** 1 day  
-**Description:** Minimize OpenTelemetry overhead
-
-**Techniques:**
-- Sampling (1% for high-volume)
-- Batch span exports
-- Async span creation
-- Disable in production by default
-
-**Files:**
-- `src/tracing/optimized-tracer.ts`
-
-**Acceptance:**
-- [ ] Tracing overhead < 5%
-- [ ] Sampling configurable
-- [ ] Batch exports work
-- [ ] No blocking on trace writes
+#### Task 5.4.4: Tests
+- Unit tests: threshold check, file save, metadata format, cleanup
+- Integration test: exec large command → preview → read full
+- Edge cases: binary output, empty output, exactly at threshold
 
 ---
 
-#### Task 5.5.5: Automated Benchmarks
-**Effort:** 1 day  
-**Description:** CI benchmarks for performance regression
+### PBI-5.5: Error Handling & Stability
+**Priority:** HIGH  
+**Estimated Effort:** 1-2 days  
+**Dependencies:** None
 
-**Metrics:**
-- Startup time
-- Memory usage
-- Plugin hot-reload time
-- Session creation time
-- Tool execution time
+**Description:**  
+Comprehensive error handling across the system. Plugin load failures, MCP server crashes, file I/O errors — none should crash the agent.
 
-**Files:**
-- `benchmarks/performance.ts`
-- `.github/workflows/benchmark.yml`
+**Acceptance Criteria:**
+- [ ] Plugin load failures logged and skipped (don't crash)
+- [ ] MCP server crashes detected and auto-restarted (with backoff, max 5 retries)
+- [ ] File I/O errors caught and logged (permission denied, disk full, not found)
+- [ ] Network errors retried with exponential backoff
+- [ ] Session corruption detected → restart session
+- [ ] All errors captured in tracing spans
+- [ ] No unhandled promise rejections in production
+- [ ] Unit tests for each error recovery path
 
-**Acceptance:**
-- [ ] Benchmarks run in CI
-- [ ] Results compared to baseline
-- [ ] Regression alerts on slowdown
-- [ ] Results published (GitHub Pages)
+**Tasks:**
 
----
+#### Task 5.5.1: Plugin load error recovery
+- Wrap plugin loads in try/catch
+- Log failures, continue with remaining plugins
+- Report failed plugins to user
 
-### PBI-5.6 Tasks: Error Handling & Stability
+#### Task 5.5.2: MCP server crash recovery
+- `MCPServerSupervisor` — detect exit, auto-restart with exponential backoff
+- Max retry limit (5), notify user after max
 
-#### Task 5.6.1: Plugin Load Error Recovery
-**Effort:** 0.5 days  
-**Description:** Graceful handling of plugin failures
+#### Task 5.5.3: Global error handlers
+- `process.on('unhandledRejection')` — log and continue
+- `process.on('uncaughtException')` — log and graceful shutdown
+- Wrap all async entry points
 
-```typescript
-// Features:
-- Try/catch around plugin loads
-- Log errors, don't crash
-- Skip failed plugins
-- Report which plugins failed
-```
+#### Task 5.5.4: Error telemetry
+- All caught errors → span events with context
+- Privacy-safe (redacted via SensitiveDataRedactor)
 
-**Files:**
-- `src/plugins/plugin-loader.ts` (enhance)
-
-**Acceptance:**
-- [ ] Plugin load failures don't crash
-- [ ] Failed plugins logged
-- [ ] Other plugins continue loading
-- [ ] User notified of failures
+#### Task 5.5.5: Tests
+- Test plugin load failure recovery
+- Test MCP crash → auto-restart
+- Test file I/O error paths
+- Test unhandled rejection handling
 
 ---
 
-#### Task 5.6.2: MCP Server Crash Recovery
-**Effort:** 1 day  
-**Description:** Auto-restart crashed MCP servers
+### PBI-5.6: CLI History
+**Priority:** LOW  
+**Estimated Effort:** 0.5 days  
+**Dependencies:** None
 
-```typescript
-// Features:
-- Detect server exit
-- Auto-restart (with backoff)
-- Max retry limit (5 attempts)
-- Notify user if repeated failures
-```
+**Description:**  
+Persist readline history to `~/.openclaw-lite/repl-history` so arrow keys recall previous prompts across sessions.
 
-**Files:**
-- `src/mcp/mcp-server-supervisor.ts`
+**Design:**
+- Load history file on REPL start (if exists)
+- Append each input line to history file
+- Cap history at 1000 entries
+- Use Node.js built-in `readline` (no external libs)
 
-**Acceptance:**
-- [ ] Server crashes detected
-- [ ] Auto-restart works (3x tested)
-- [ ] Backoff prevents tight loops
-- [ ] User warned after max retries
+**Acceptance Criteria:**
+- [ ] History persisted to file
+- [ ] Arrow up/down recalls previous inputs
+- [ ] History cap at 1000 lines (rotate oldest)
+- [ ] History file location configurable
+- [ ] Works across session restarts
+- [ ] Tests for load/save/cap
 
----
+**Tasks:**
 
-#### Task 5.6.3: Network Error Handling
-**Effort:** 0.5 days  
-**Description:** Handle network failures gracefully
+#### Task 5.6.1: History file management
+- Load history from file into readline interface
+- Save history on each input
+- Rotate at cap
 
-```typescript
-// Features:
-- Retry with exponential backoff
-- Timeout handling
-- Offline mode detection
-- User-friendly error messages
-```
-
-**Files:**
-- `src/utils/resilient-fetch.ts`
-
-**Acceptance:**
-- [ ] Network errors retried
-- [ ] Timeout limits respected
-- [ ] Offline mode works (cache)
-- [ ] Error messages helpful
+#### Task 5.6.2: Wire into StartCommand
+- Pass history to `readline.createInterface()`
+- Save on close
 
 ---
 
-#### Task 5.6.4: File I/O Error Handling
-**Effort:** 0.5 days  
-**Description:** Handle filesystem errors
-
-```typescript
-// Scenarios:
-- Permission denied
-- Disk full
-- File not found
-- Concurrent access
-```
-
-**Files:**
-- `src/utils/safe-fs.ts`
-
-**Acceptance:**
-- [ ] Permission errors caught
-- [ ] Disk full handled
-- [ ] Missing files don't crash
-- [ ] Retry logic for transient errors
-
----
-
-#### Task 5.6.5: Session Corruption Recovery
-**Effort:** 0.5 days  
-**Description:** Recover from corrupted sessions
-
-```typescript
-// Features:
-- Detect invalid session state
-- Attempt recovery
-- Restart session if unrecoverable
-- Preserve history if possible
-```
-
-**Files:**
-- `src/sessions/session-recovery.ts`
-
-**Acceptance:**
-- [ ] Corruption detected
-- [ ] Recovery attempted
-- [ ] Restart as fallback
-- [ ] User notified
-
----
-
-#### Task 5.6.6: Error Telemetry
-**Effort:** 0.5 days  
-**Description:** Capture errors in traces/logs
-
-```typescript
-// Features:
-- All errors span events
-- Error context (stack, args)
-- Error aggregation (grouping)
-- Privacy-safe (no secrets)
-```
-
-**Files:**
-- `src/tracing/error-tracer.ts`
-
-**Acceptance:**
-- [ ] Errors captured in spans
-- [ ] Context included
-- [ ] No sensitive data logged
-- [ ] Searchable in logs
-
----
-
-#### Task 5.6.7: Stability Testing
-**Effort:** 1 day  
-**Description:** Long-running stability tests
-
-**Scenarios:**
-- 24-hour run
-- Repeated plugin reloads
-- Multiple MCP crashes
-- Network disruptions
-- Memory leak detection
-
-**Files:**
-- `tests/stability/long-running.test.ts`
-
-**Acceptance:**
-- [ ] Runs 24 hours without crash
-- [ ] Memory stable (no leaks)
-- [ ] All errors recovered
-- [ ] Logs reviewed
-
----
-
-### PBI-5.7 Tasks: Production Polish
-
-#### Task 5.7.1: Colored Console Output
-**Effort:** 0.5 days  
-**Description:** Pretty console logs with colors
-
-**Libraries:**
-- chalk (colors)
-- ora (spinners)
-- cli-table3 (tables)
-
-**Files:**
-- `src/cli/pretty-logger.ts`
-
-**Acceptance:**
-- [ ] Info = cyan
-- [ ] Success = green
-- [ ] Warning = yellow
-- [ ] Error = red
-- [ ] Spinners for loading
-
----
-
-#### Task 5.7.2: Config Validation
-**Effort:** 0.5 days  
-**Description:** Validate config on startup
-
-```typescript
-// Features:
-- JSON schema validation
-- Type checking
-- Required fields enforced
-- Helpful error messages
-```
-
-**Files:**
-- `src/config/config-validator.ts`
-
-**Libraries:**
-- ajv (JSON schema)
-
-**Acceptance:**
-- [ ] Invalid config rejected
-- [ ] Error messages point to problem
-- [ ] Suggested fixes provided
-- [ ] Fails fast (before startup)
-
----
-
-#### Task 5.7.3: Helpful Error Messages
-**Effort:** 1 day  
-**Description:** Improve all error messages
-
-**Pattern:**
-```
-❌ Error: Plugin 'weather' not found
-
-Suggestions:
-  • Check plugin name: openclaw-lite plugins list
-  • Install plugin: openclaw-lite plugins install weather
-  • Search registry: openclaw-lite plugins search weather
-```
-
-**Files:**
-- All error handling code
-
-**Acceptance:**
-- [ ] All errors have suggestions
-- [ ] Examples provided where helpful
-- [ ] Links to docs included
-- [ ] Error codes defined
-
----
-
-#### Task 5.7.4: Progress Indicators
-**Effort:** 0.5 days  
-**Description:** Show progress for long operations
-
-**Operations:**
-- Plugin discovery
-- Package downloads
-- Session creation
-- File processing
-
-**Files:**
-- `src/cli/progress-reporter.ts`
-
-**Acceptance:**
-- [ ] Spinners show during work
-- [ ] Progress bars for downloads
-- [ ] Success/failure indicators
-- [ ] Time elapsed displayed
-
----
-
-#### Task 5.7.5: Success/Failure Summaries
-**Effort:** 0.5 days  
-**Description:** Print summaries after operations
-
-**Example:**
-```
-✅ Operation complete!
-
-Summary:
-  • 12 plugins discovered
-  • 8 loaded successfully
-  • 4 failed (see errors above)
-  • 24 tools available
-
-Time: 1.2s
-```
-
-**Files:**
-- `src/cli/summary-reporter.ts`
-
-**Acceptance:**
-- [ ] Summaries after all major ops
-- [ ] Stats included (counts, times)
-- [ ] Failures highlighted
-- [ ] Next steps suggested
-
----
-
-#### Task 5.7.6: First-Run Setup Wizard (Optional)
-**Effort:** 1 day  
-**Description:** Interactive setup on first run
-
-**Questions:**
-- Name and preferences
-- Enable auto-reload?
-- Install example plugins?
-- Configure registry?
-
-**Files:**
-- `src/cli/setup-wizard.ts`
-
-**Libraries:**
-- inquirer (interactive prompts)
-
-**Acceptance:**
-- [ ] Wizard runs on first launch
-- [ ] Creates ~/.openclaw-lite/config.json
-- [ ] Installs selected plugins
-- [ ] Can skip wizard (--no-setup)
-
----
-
-#### Task 5.7.7: Polish Documentation
-**Effort:** 0.5 days  
-**Description:** Final doc review and polish
-
-**Files:**
-- `docs/*.md` (review all)
-- `README.md` (update)
-- `CHANGELOG.md` (add phase 5 entries)
-
-**Acceptance:**
-- [ ] All docs reviewed
-- [ ] Examples tested
-- [ ] Links working
-- [ ] Typos fixed
-
----
-
-## Dependencies Between PBIs
+## Dependencies
 
 ```
-PBI-5.1 (Instruction Reloading)
-    ↓
-PBI-5.2 (NPM Distribution)
-    ↓
-PBI-5.3 (Registry)
-    ↓
-PBI-5.4 (Context Strategies) ───→ PBI-5.5 (Performance)
-    ↓
-PBI-5.6 (Error Handling)
-    ↓
-PBI-5.7 (Polish)
+PBI-5.1 (Instructions) ──────────────────────────────┐
+PBI-5.2 (Shell Exec) ──→ PBI-5.3 (Safety Guard)      │
+                    └──→ PBI-5.4 (Large Output)       ├──→ Done
+PBI-5.5 (Error Handling) ────────────────────────────┤
+PBI-5.6 (CLI History) ──────────────────────────────┘
 ```
 
-**Critical Path:** 5.1 → 5.2 → 5.3 → 5.6 → 5.7
-
-**Parallelization Opportunities:**
-- PBI-5.4 (Context Strategies) can run parallel to PBI-5.2/5.3
-- PBI-5.5 (Performance) tasks can be distributed
-- PBI-5.7 (Polish) tasks have minimal dependencies
+PBI-5.1, 5.2, 5.5, 5.6 can all start in parallel.  
+PBI-5.3 and 5.4 depend on PBI-5.2.
 
 ---
 
@@ -1309,215 +405,28 @@ PBI-5.7 (Polish)
 
 | PBI | Description | Estimated Days |
 |-----|-------------|----------------|
-| PBI-5.1 | Instruction Reloading | 5-7 days |
-| PBI-5.2 | NPM Plugin Distribution | 4-6 days |
-| PBI-5.3 | Plugin Registry | 5-7 days |
-| PBI-5.4 | Context Strategies | 4-5 days |
-| PBI-5.5 | Performance Optimization | 4-5 days |
-| PBI-5.6 | Error Handling | 3-4 days |
-| PBI-5.7 | Production Polish | 3-4 days |
-| **Total** | | **28-38 days** |
-
-**Estimated Duration with 1 Developer:** 5.5-7.5 weeks  
-**Estimated Duration with Focused Execution:** 2.5-3.5 weeks ✅
-
-**Note:** The 2.5-3.5 week estimate assumes:
-- Parallelization of independent tasks (Context Strategies + NPM work)
-- Efficient execution with minimal rework
-- Strong developer familiarity with codebase
-- Some overlap/multitasking on polish items
-
----
-
-## Success Metrics
-
-### Performance Targets
-
-| Metric | Target | Measurement |
-|--------|--------|-------------|
-| Startup time | < 2 seconds | CLI to ready |
-| Memory baseline | < 200MB | No active session |
-| Memory under load | < 500MB | 10 concurrent sessions |
-| Plugin hot-reload | < 500ms | File change to ready |
-| Session creation | < 500ms | Client to session ready |
-| Instruction reload | < 2 seconds | File change to context restored |
-| Token reduction | 30%+ | Context strategies vs baseline |
-| Tracing overhead | < 5% | With/without tracing |
-
-### Quality Targets
-
-| Metric | Target | Measurement |
-|--------|--------|-------------|
-| Test coverage | > 85% | Overall codebase |
-| Integration test pass | 100% | All scenarios |
-| Stability | 24-hour run | No crashes |
-| Documentation coverage | 100% | All features documented |
-
----
-
-## Testing Strategy
-
-### Unit Tests
-- All new classes/functions
-- Coverage > 85%
-- Fast (< 1s per test)
-
-### Integration Tests
-- Instruction reload flows
-- NPM plugin discovery
-- Registry publish/install
-- Context strategies
-- Error recovery
-
-### Performance Tests
-- Startup benchmarks
-- Memory profiling
-- Token usage measurement
-- Hot-reload timing
-
-### Stability Tests
-- 24-hour run
-- Repeated reloads
-- MCP crash scenarios
-- Network disruptions
-
-### Manual Testing
-- Windows + Linux
-- First-run experience
-- Error message quality
-- Documentation clarity
-
----
-
-## Risk Assessment
-
-### High Risk
-**Instruction reload mid-conversation**
-- Mitigation: Defer during generation, validate before reload, rollback on failure
-
-**NPM plugin versioning conflicts**
-- Mitigation: Peer dependency checks, clear error messages, version pinning
-
-**Registry security (unsigned plugins)**
-- Mitigation: Code signing required, verify signatures, user warnings
-
-### Medium Risk
-**Performance regression from new features**
-- Mitigation: Automated benchmarks, lazy loading, profiling
-
-**Context strategy quality loss**
-- Mitigation: Evaluation suite, manual testing, configurable strategies
-
-### Low Risk
-**Polish items taking longer than expected**
-- Mitigation: De-scope optional features (first-run wizard), focus on core UX
-
----
-
-## Phase 5 Completion Checklist
-
-**Before starting Phase 6 (Documentation & Release), verify:**
-
-### Feature Completion
-- [ ] All Phase 5 PBIs marked complete (PBI-5.1 through PBI-5.7)
-- [ ] All acceptance criteria met
-- [ ] All tasks completed and verified
-
-### Testing
-- [ ] All unit tests passing (>85% coverage)
-- [ ] All integration tests passing (100% pass rate)
-- [ ] Performance benchmarks meet targets (see Success Metrics)
-- [ ] 24-hour stability test completed successfully
-- [ ] Cross-platform validation (Windows + Linux tested)
-
-### Quality
-- [ ] No P0/P1 bugs remaining
-- [ ] Code reviews completed for all features
-- [ ] Error handling comprehensive and tested
-- [ ] Performance targets achieved (see table above)
-
-### Documentation
-- [ ] All Phase 5 features documented
-- [ ] API documentation updated
-- [ ] Examples working and tested
-- [ ] CHANGELOG.md updated
-- [ ] Documentation links verified (no broken links)
-
-### Handoff Artifacts
-- [ ] Phase 5 summary document created
-- [ ] Known issues list compiled
-- [ ] Performance baseline data recorded:
-  - Startup time
-  - Memory usage
-  - Token reduction percentage
-  - Hot-reload timing
-- [ ] Demo video or walkthrough prepared (optional but recommended)
-
-### Phase 6 Readiness
-- [ ] Migration tooling requirements documented (for Phase 6 implementation)
-- [ ] Plugin ecosystem ready for public release
-- [ ] Registry infrastructure operational
-- [ ] Phase 6 team briefed on Phase 5 deliverables
-- [ ] Outstanding issues prioritized (Phase 6 backlog)
-
-### Stakeholder Sign-off
-- [ ] Phase 5 demo to stakeholders completed
-- [ ] Feedback collected and documented
-- [ ] Critical feedback addressed or deferred to Phase 6
-- [ ] Formal approval to proceed to Phase 6
+| PBI-5.1 | Instruction File Loading | 1-2 |
+| PBI-5.2 | Shell Exec Tool | 1-2 |
+| PBI-5.3 | Shell Command Safety Guard | 2-3 |
+| PBI-5.4 | Large Tool Output Handling | 1-2 |
+| PBI-5.5 | Error Handling & Stability | 1-2 |
+| PBI-5.6 | CLI History | 0.5 |
+| **Total** | | **~7-11 days** |
 
 ---
 
 ## Definition of Done
 
-A PBI is "done" when:
+Per PBI:
+- [ ] All acceptance criteria met
+- [ ] Unit tests passing with real assertions
+- [ ] Build, type-check, lint all pass
+- [ ] Committed to git (Conventional Commits)
+- [ ] Follows Implementation Inner Loop
 
-- [ ] All tasks completed
-- [ ] Unit tests written and passing
-- [ ] Integration tests passing
-- [ ] Documentation updated
-- [ ] Code reviewed
-- [ ] Performance benchmarks pass
-- [ ] Manual testing on Windows + Linux
-- [ ] No known bugs (P0/P1)
-- [ ] Changelog updated
+Phase complete when all 6 PBIs done + full test suite green.
 
 ---
 
-## Notes
-
-- **Migration Tooling Moved:** PBI-5.5 (Migration Tooling) has been removed from Phase 5 and will be implemented in Phase 6 alongside migration documentation and release validation
-- **Parallelization:** PBI-5.1 and PBI-5.4 can be done in parallel (different codebases)
-- **De-scoping options:** If timeline tight, can defer PBI-5.3 (registry) and PBI-5.7.6 (setup wizard) to Phase 6
-- **Early testing:** Start stability tests (PBI-5.6.7) early, run continuously
-- **Documentation:** Update as you build (don't leave for end)
-- **Phase 6 Handoff:** Migration tooling will be built fresh in Phase 6 with full context of release requirements
-
----
-
-## Changes from Original Plan
-
-### Removed
-- ❌ **PBI-5.5: Migration Tooling** - Moved to Phase 6 with release preparation
-  - Eliminates redundancy with Phase 6 migration work
-  - Allows migration tools to be built alongside migration documentation
-  - Enables testing with real release validation scenarios
-
-### Added
-- ✅ **Phase 5 Completion Checklist** - Critical handoff procedure before Phase 6
-  - Ensures Phase 5 is truly complete before starting Phase 6
-  - Documents handoff artifacts and baseline measurements
-  - Provides clear sign-off criteria
-
-### Adjusted
-- ✅ **Timeline reduced** - From 31-42 days to 28-38 days (3-4 days saved)
-- ✅ **Duration estimate** - From 3-4 weeks to 2.5-3.5 weeks with focused execution
-- ✅ **Strengthened focus** on core advanced features and production readiness
-
----
-
-**Plan Status:** ✅ Complete and ready for implementation
-
-**Date:** 2026-02-20  
-**Planner:** Phase 5 Revision Sub-agent  
-**Reviewed:** Pending approval
+**Plan Status:** ✅ Ready for implementation  
+**Date:** 2026-02-23
