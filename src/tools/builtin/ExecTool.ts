@@ -12,6 +12,7 @@ import { ITool } from '../domain/interfaces/ITool.js';
 import { ToolResult } from '../domain/value-objects/ToolResult.js';
 import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { Result } from '../../core/types/Result.js';
+import { ICommandSafetyGuard, CommandContext } from './CommandSafetyGuard.js';
 
 const execFileAsync = promisify(execFileCb);
 const BUILTIN_PLUGIN_ID = PluginId.create('builtin');
@@ -53,7 +54,10 @@ export class ExecTool implements ITool {
   };
   readonly pluginId = BUILTIN_PLUGIN_ID;
 
-  constructor(private readonly workspaceRoot: string) {}
+  constructor(
+    private readonly workspaceRoot: string,
+    private readonly safetyGuard?: ICommandSafetyGuard,
+  ) {}
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
     const params = parameters as {
@@ -68,6 +72,41 @@ export class ExecTool implements ITool {
     const args = params.args ?? [];
     const cwd = params.cwd ?? this.workspaceRoot;
     const timeout = params.timeout ?? DEFAULT_TIMEOUT_MS;
+
+    // Safety guard check
+    if (this.safetyGuard) {
+      const safetyContext: CommandContext = {
+        workingDirectory: cwd,
+        workspacePath: this.workspaceRoot,
+      };
+      const decision = await this.safetyGuard.evaluate(command, args, safetyContext);
+
+      if (decision.action === 'block') {
+        return Result.ok(
+          ToolResult.success({
+            stdout: '',
+            stderr: `BLOCKED: ${decision.reason}` +
+              (decision.suggestedAlternative ? `\nSuggestion: ${decision.suggestedAlternative}` : ''),
+            exitCode: 126,
+            timedOut: false,
+            blocked: true,
+          })
+        );
+      }
+
+      if (decision.action === 'approve') {
+        return Result.ok(
+          ToolResult.success({
+            stdout: '',
+            stderr: `APPROVAL REQUIRED: ${decision.reason}. ` +
+              `Command: ${command} ${args.join(' ')}`,
+            exitCode: 126,
+            timedOut: false,
+            approvalRequired: true,
+          })
+        );
+      }
+    }
 
     try {
       if (params.stdin !== undefined) {

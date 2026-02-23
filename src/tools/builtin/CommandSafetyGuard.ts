@@ -1,0 +1,285 @@
+/**
+ * CommandSafetyGuard — Pre-screens shell commands before execution.
+ *
+ * Three-tier approach:
+ *  1. Pattern rules (fast, deterministic) for obvious allow/block
+ *  2. LLM fallback for ambiguous commands (optional)
+ *  3. User approval for elevated/external operations
+ *
+ * Since ExecTool uses execFile (no shell), shell injection tricks
+ * (backticks, pipes, subshells) are not possible — the command
+ * is always a direct executable path.
+ */
+
+import { resolve, relative } from 'path';
+import { ILogger } from '../../core/interfaces/ILogger.js';
+
+// ── Types ────────────────────────────────────────────────────────
+
+export type SafetyAction = 'allow' | 'block' | 'approve';
+
+export interface SafetyDecision {
+  readonly action: SafetyAction;
+  readonly reason: string;
+  readonly suggestedAlternative?: string;
+}
+
+export interface CommandContext {
+  readonly workingDirectory: string;
+  readonly workspacePath: string;
+}
+
+export interface ICommandSafetyGuard {
+  evaluate(command: string, args: string[], context: CommandContext): Promise<SafetyDecision>;
+}
+
+/**
+ * Optional LLM evaluator for ambiguous commands.
+ * Implementations should use a fast model and return structured decisions.
+ */
+export interface ILLMCommandEvaluator {
+  evaluate(command: string, args: string[], context: CommandContext): Promise<SafetyDecision>;
+}
+
+// ── Pattern Rules ────────────────────────────────────────────────
+
+/** Read-only commands always allowed within workspace */
+const ALWAYS_ALLOW_COMMANDS = new Set([
+  'ls', 'cat', 'head', 'tail', 'wc', 'grep', 'egrep', 'fgrep',
+  'find', 'file', 'stat', 'du', 'df', 'diff', 'sort', 'uniq',
+  'tr', 'cut', 'awk', 'sed', 'less', 'more', 'tree', 'which',
+  'whoami', 'pwd', 'date', 'echo', 'printf', 'true', 'false',
+  'test', 'basename', 'dirname', 'realpath', 'readlink',
+  'env', 'printenv', 'uname', 'id', 'hostname',
+]);
+
+/** Git subcommands that are read-only */
+const GIT_SAFE_SUBCOMMANDS = new Set([
+  'status', 'log', 'diff', 'show', 'branch', 'tag', 'remote',
+  'stash', 'describe', 'rev-parse', 'rev-list', 'shortlog',
+  'blame', 'ls-files', 'ls-tree', 'cat-file', 'config',
+  // Write ops that are workspace-local and safe:
+  'add', 'commit', 'checkout', 'switch', 'merge', 'rebase',
+  'pull', 'fetch', 'push', 'stash', 'cherry-pick', 'reset',
+  'restore', 'init', 'clone',
+]);
+
+/** Package manager read-only subcommands */
+const NPM_SAFE_SUBCOMMANDS = new Set([
+  'list', 'ls', 'info', 'view', 'search', 'outdated', 'audit',
+  'pack', 'explain', 'why', 'fund', 'config', 'prefix', 'root',
+  'run', 'test', 'start', 'build', 'install', 'ci', 'prune',
+  'exec', 'npx',
+]);
+
+/** Commands always blocked regardless of context */
+const ALWAYS_BLOCK_COMMANDS = new Set([
+  'dd', 'mkfs', 'fdisk', 'parted', 'mount', 'umount',
+  'iptables', 'ip6tables', 'nft', 'modprobe', 'insmod', 'rmmod',
+  'shutdown', 'reboot', 'halt', 'poweroff', 'init',
+  'useradd', 'userdel', 'usermod', 'groupadd', 'groupdel',
+  'passwd', 'chpasswd', 'visudo',
+]);
+
+/** Sensitive paths that should never be accessed */
+const SENSITIVE_PATHS = [
+  '/etc/shadow', '/etc/passwd', '/etc/sudoers',
+  '/root', '/proc/kcore',
+];
+
+/** Commands that always require approval */
+const APPROVAL_COMMANDS = new Set([
+  'sudo', 'su', 'doas',
+  'apt', 'apt-get', 'dpkg', 'yum', 'dnf', 'pacman', 'brew',
+  'snap', 'flatpak',
+  'systemctl', 'service', 'journalctl',
+  'docker', 'podman',
+  'ssh', 'scp', 'rsync',
+  'crontab',
+]);
+
+// ── Guard Implementation ─────────────────────────────────────────
+
+export class CommandSafetyGuard implements ICommandSafetyGuard {
+  constructor(
+    private readonly logger: ILogger,
+    private readonly llmEvaluator?: ILLMCommandEvaluator,
+  ) {}
+
+  async evaluate(
+    command: string,
+    args: string[],
+    context: CommandContext,
+  ): Promise<SafetyDecision> {
+    // Extract basename for matching (handles /usr/bin/ls → ls)
+    const basename = command.includes('/') ? command.split('/').pop()! : command;
+
+    // 1. Always block dangerous commands
+    const blockDecision = this.checkBlock(basename, args);
+    if (blockDecision) {
+      this.logger.debug('Safety guard: BLOCKED', { command: basename, reason: blockDecision.reason });
+      return blockDecision;
+    }
+
+    // 2. Always allow safe read-only commands within workspace
+    const allowDecision = this.checkAllow(basename, args, context);
+    if (allowDecision) {
+      this.logger.debug('Safety guard: ALLOWED', { command: basename });
+      return allowDecision;
+    }
+
+    // 3. Require approval for known elevated commands
+    const approvalDecision = this.checkApproval(basename, args);
+    if (approvalDecision) {
+      this.logger.debug('Safety guard: APPROVAL NEEDED', { command: basename, reason: approvalDecision.reason });
+      return approvalDecision;
+    }
+
+    // 4. LLM fallback for ambiguous commands
+    if (this.llmEvaluator) {
+      try {
+        const llmDecision = await this.llmEvaluator.evaluate(command, args, context);
+        this.logger.debug('Safety guard: LLM decision', { command: basename, action: llmDecision.action });
+        return llmDecision;
+      } catch (err) {
+        this.logger.warn('Safety guard: LLM evaluation failed, requiring approval', { error: (err as Error).message });
+      }
+    }
+
+    // 5. Default: require approval for unknown commands
+    return {
+      action: 'approve',
+      reason: `Unknown command "${basename}" — requires user approval`,
+    };
+  }
+
+  private checkBlock(command: string, args: string[]): SafetyDecision | null {
+    if (ALWAYS_BLOCK_COMMANDS.has(command)) {
+      return {
+        action: 'block',
+        reason: `Command "${command}" is blocked for safety`,
+      };
+    }
+
+    // Block access to sensitive paths
+    for (const arg of args) {
+      const resolved = resolve(arg);
+      for (const sensitive of SENSITIVE_PATHS) {
+        if (resolved === sensitive || resolved.startsWith(sensitive + '/')) {
+          return {
+            action: 'block',
+            reason: `Access to sensitive path "${sensitive}" is blocked`,
+          };
+        }
+      }
+    }
+
+    // Block rm -rf / or rm on system paths
+    if (command === 'rm') {
+      const hasForce = args.some((a) => a.includes('f') && a.startsWith('-'));
+      const hasSystemPath = args.some((a) => !a.startsWith('-') && this.isSystemPath(a));
+      if (hasForce && hasSystemPath) {
+        return {
+          action: 'block',
+          reason: 'Destructive rm on system paths is blocked',
+          suggestedAlternative: 'Use rm within workspace only, or use trash-cli',
+        };
+      }
+    }
+
+    return null;
+  }
+
+  private checkAllow(
+    command: string,
+    args: string[],
+    context: CommandContext,
+  ): SafetyDecision | null {
+    // Safe read-only commands
+    if (ALWAYS_ALLOW_COMMANDS.has(command)) {
+      return { action: 'allow', reason: `Read-only command "${command}"` };
+    }
+
+    // Git with safe subcommand
+    if (command === 'git') {
+      const subcommand = args.find((a) => !a.startsWith('-'));
+      if (subcommand && GIT_SAFE_SUBCOMMANDS.has(subcommand)) {
+        return { action: 'allow', reason: `Safe git operation: ${subcommand}` };
+      }
+    }
+
+    // npm/npx with safe subcommand
+    if (command === 'npm') {
+      const subcommand = args.find((a) => !a.startsWith('-'));
+      if (subcommand && NPM_SAFE_SUBCOMMANDS.has(subcommand)) {
+        return { action: 'allow', reason: `Safe npm operation: ${subcommand}` };
+      }
+      // npm with no subcommand — allow (shows help)
+      if (!subcommand) {
+        return { action: 'allow', reason: 'npm help' };
+      }
+    }
+
+    // npx — always allow (runs local/remote packages, similar to npm exec)
+    if (command === 'npx') {
+      return { action: 'allow', reason: 'npx execution' };
+    }
+
+    // Node.js execution within workspace
+    if (command === 'node' || command === 'tsx' || command === 'ts-node') {
+      const scriptArg = args.find((a) => !a.startsWith('-'));
+      if (scriptArg && this.isInsideWorkspace(scriptArg, context)) {
+        return { action: 'allow', reason: `Node script within workspace` };
+      }
+    }
+
+    // Write operations inside workspace are generally safe
+    if ((command === 'mkdir' || command === 'touch' || command === 'cp' || command === 'mv' || command === 'rm') 
+        && this.allPathsInsideWorkspace(args, context)) {
+      return { action: 'allow', reason: `"${command}" within workspace boundary` };
+    }
+
+    return null;
+  }
+
+  private checkApproval(command: string, _args: string[]): SafetyDecision | null {
+    if (APPROVAL_COMMANDS.has(command)) {
+      return {
+        action: 'approve',
+        reason: `"${command}" requires user approval`,
+      };
+    }
+
+    // curl/wget POST or upload
+    if (command === 'curl' || command === 'wget') {
+      return {
+        action: 'approve',
+        reason: `Network command "${command}" requires user approval`,
+      };
+    }
+
+    return null;
+  }
+
+  private isSystemPath(pathStr: string): boolean {
+    const resolved = resolve(pathStr);
+    const systemPrefixes = ['/', '/usr', '/bin', '/sbin', '/etc', '/var', '/opt', '/lib', '/boot'];
+    // If it's directly a system root path (not in home or tmp)
+    return systemPrefixes.some((p) => resolved === p) 
+      || (resolved.startsWith('/') && !resolved.startsWith('/home') && !resolved.startsWith('/tmp'));
+  }
+
+  private isInsideWorkspace(pathStr: string, context: CommandContext): boolean {
+    const resolved = resolve(context.workingDirectory, pathStr);
+    const rel = relative(context.workspacePath, resolved);
+    return !rel.startsWith('..') && !resolve(resolved).startsWith('/') === false;
+  }
+
+  private allPathsInsideWorkspace(args: string[], context: CommandContext): boolean {
+    const pathArgs = args.filter((a) => !a.startsWith('-'));
+    if (pathArgs.length === 0) {
+      return false; // No paths = can't verify, don't auto-allow
+    }
+    return pathArgs.every((a) => this.isInsideWorkspace(a, context));
+  }
+}

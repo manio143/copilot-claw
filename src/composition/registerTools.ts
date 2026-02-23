@@ -15,6 +15,7 @@ import { ITracer } from '../core/interfaces/ITracer.js';
 import { ReadFileTool } from '../tools/builtin/ReadFileTool.js';
 import { ListFilesTool } from '../tools/builtin/ListFilesTool.js';
 import { ExecTool } from '../tools/builtin/ExecTool.js';
+import { CommandSafetyGuard } from '../tools/builtin/CommandSafetyGuard.js';
 
 /**
  * Register tool system components
@@ -53,7 +54,8 @@ export function registerTools(): void {
   const workspaceRoot = process.cwd();
   const readFileTool = new ReadFileTool(workspaceRoot);
   const listFilesTool = new ListFilesTool(workspaceRoot);
-  const execTool = new ExecTool(workspaceRoot);
+  const safetyGuard = new CommandSafetyGuard(logger);
+  const execTool = new ExecTool(workspaceRoot, safetyGuard);
 
   registry.register(readFileTool).then(r => {
     if (r.isFailure()) logger.warn('Failed to register read_file tool');
