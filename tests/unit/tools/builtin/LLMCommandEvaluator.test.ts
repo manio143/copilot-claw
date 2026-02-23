@@ -46,6 +46,23 @@ describe('LLMCommandEvaluator', () => {
     expect(mockClient.sendMessage).toHaveBeenCalledTimes(2);
   });
 
+  it('should create session with no tools and replace mode', async () => {
+    mockClient.createSession.mockResolvedValue(Result.ok('session-1'));
+    mockClient.sendMessage.mockResolvedValue(
+      Result.ok({ content: '{"action": "allow", "reason": "ok"}', reasoning: undefined })
+    );
+
+    await evaluator.evaluate('cmd', [], context);
+
+    expect(mockClient.createSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tools: [],
+        systemPrompt: expect.stringContaining('shell command safety evaluator'),
+        temperature: 0.1,
+      })
+    );
+  });
+
   it('should parse allow response', async () => {
     mockClient.createSession.mockResolvedValue(Result.ok('session-1'));
     mockClient.sendMessage.mockResolvedValue(

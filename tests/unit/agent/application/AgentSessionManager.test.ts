@@ -48,7 +48,7 @@ describe('AgentSessionManager', () => {
     // Mock MCPManager
     mockMCPManager = {
       initialize: jest.fn(),
-      connectAll: jest.fn(),
+      connectAll: jest.fn().mockResolvedValue(Result.ok(undefined)),
       disconnect: jest.fn(),
       disconnectAll: jest.fn().mockResolvedValue(Result.ok(undefined)),
       getConnection: jest.fn(() => Option.none()),

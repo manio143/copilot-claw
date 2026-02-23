@@ -247,7 +247,10 @@ export class CopilotClient implements ICopilotClient {
         }
 
         // Build SDK tools BEFORE creating session
-        const sdkTools = await this.buildSDKTools();
+        // If config.tools is explicitly provided (even empty), use those instead
+        const sdkTools = config.tools !== undefined
+          ? config.tools
+          : await this.buildSDKTools();
 
         // LOG: Dump system prompt for inspection
         if (config.systemPrompt) {
@@ -266,8 +269,9 @@ export class CopilotClient implements ICopilotClient {
           return await this.sdkClient!.createSession({
             model: config.model,
             // Note: SDK uses systemMessage config structure
+            // Use 'replace' mode when tools are explicitly empty (utility sessions)
             systemMessage: config.systemPrompt
-              ? { mode: 'append', content: config.systemPrompt }
+              ? { mode: config.tools !== undefined ? 'replace' as any : 'append', content: config.systemPrompt }
               : undefined,
             // Tools MUST be passed during session creation
             tools: sdkTools,

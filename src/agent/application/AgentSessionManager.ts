@@ -326,6 +326,17 @@ export class AgentSessionManager implements IAgentSessionManager {
             error: mcpResult.getError().message,
           });
         } else {
+          // Connect to all configured servers
+          const connectResult = await this.mcpManager.connectAll();
+          if (connectResult.isFailure()) {
+            this.logger.warn('MCP connection failed (non-fatal)', {
+              error: connectResult.getError().message,
+            });
+            span.addEvent('mcp.connection_failed', {
+              error: connectResult.getError().message,
+            });
+          }
+
           const connections = this.mcpManager.getAllConnections();
           span.setAttribute('mcp.servers.count', connections.length);
           span.addEvent('mcp.initialized', { count: connections.length });

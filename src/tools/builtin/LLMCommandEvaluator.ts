@@ -37,6 +37,7 @@ export class LLMCommandEvaluator implements ILLMCommandEvaluator {
         model: 'gpt-4o-mini', // Fast, cheap model for safety evaluation
         systemPrompt: SAFETY_PROMPT,
         temperature: 0.1,
+        tools: [], // No tools — pure text evaluation only
       });
       if (result.isFailure()) {
         throw new Error(`Failed to create safety evaluation session: ${result.getError().message}`);
