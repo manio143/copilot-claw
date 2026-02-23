@@ -13,8 +13,11 @@ export interface DiscoveredPlugin {
   /** Absolute path to plugin directory */
   path: string;
 
-  /** Absolute path to skill.json manifest */
-  manifestPath: string;
+  /** Absolute path to skill.json manifest (if present) */
+  manifestPath?: string;
+
+  /** Absolute path to SKILL.md (if present) */
+  skillMdPath?: string;
 }
 
 /**
@@ -236,7 +239,7 @@ export class PluginDiscoveryService implements IPluginDiscoveryService {
   /**
    * Discover plugins in a single directory
    * 
-   * Scans one level deep for subdirectories containing skill.json
+   * Scans one level deep for subdirectories containing skill.json or SKILL.md
    */
   private async discoverInDirectory(directory: string): Promise<DiscoveredPlugin[]> {
     const discovered: DiscoveredPlugin[] = [];
@@ -265,24 +268,41 @@ export class PluginDiscoveryService implements IPluginDiscoveryService {
 
         const pluginPath = path.join(directory, entry.name);
         const manifestPath = path.join(pluginPath, 'skill.json');
+        const skillMdPath = path.join(pluginPath, 'SKILL.md');
+
+        let hasManifest = false;
+        let hasSkillMd = false;
 
         // Check if skill.json exists
         try {
           await fs.access(manifestPath);
+          hasManifest = true;
+        } catch {
+          // No skill.json
+        }
 
-          // Found a plugin!
+        // Check if SKILL.md exists
+        try {
+          await fs.access(skillMdPath);
+          hasSkillMd = true;
+        } catch {
+          // No SKILL.md
+        }
+
+        if (hasManifest || hasSkillMd) {
           discovered.push({
             path: pluginPath,
-            manifestPath,
+            manifestPath: hasManifest ? manifestPath : undefined,
+            skillMdPath: hasSkillMd ? skillMdPath : undefined,
           });
 
           this.logger.debug('Found plugin', {
             path: pluginPath,
-            manifest: manifestPath,
+            hasManifest,
+            hasSkillMd,
           });
-        } catch (error) {
-          // No skill.json in this directory, skip
-          this.logger.debug('No skill.json found in directory', { path: pluginPath });
+        } else {
+          this.logger.debug('No skill.json or SKILL.md found in directory', { path: pluginPath });
         }
       }
     } catch (error) {

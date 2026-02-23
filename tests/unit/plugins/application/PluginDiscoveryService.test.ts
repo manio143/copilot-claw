@@ -256,4 +256,66 @@ describe('PluginDiscoveryService', () => {
       expect(duration).toBeLessThan(1000); // Should complete in <1 second
     });
   });
+
+  describe('SKILL.md-only discovery', () => {
+    let tempDir: string;
+
+    beforeEach(async () => {
+      tempDir = path.join(__dirname, '../../../fixtures', 'temp-discovery-' + Date.now());
+      await fs.mkdir(tempDir, { recursive: true });
+    });
+
+    afterEach(async () => {
+      await fs.rm(tempDir, { recursive: true, force: true });
+    });
+
+    it('should discover plugin with only SKILL.md (no skill.json)', async () => {
+      const pluginDir = path.join(tempDir, 'weather');
+      await fs.mkdir(pluginDir);
+      await fs.writeFile(path.join(pluginDir, 'SKILL.md'), `---
+name: weather
+description: Weather skill
+---
+
+# Weather
+`);
+
+      const result = await service.discover([tempDir]);
+
+      expect(result.isSuccess()).toBe(true);
+      const plugins = result.getValue();
+      expect(plugins).toHaveLength(1);
+      expect(plugins[0].path).toBe(pluginDir);
+      expect(plugins[0].manifestPath).toBeUndefined();
+      expect(plugins[0].skillMdPath).toBe(path.join(pluginDir, 'SKILL.md'));
+    });
+
+    it('should discover plugin with both skill.json and SKILL.md', async () => {
+      const pluginDir = path.join(tempDir, 'dual');
+      await fs.mkdir(pluginDir);
+      await fs.writeFile(path.join(pluginDir, 'skill.json'), JSON.stringify({
+        name: 'dual', version: '1.0.0',
+      }));
+      await fs.writeFile(path.join(pluginDir, 'SKILL.md'), '# Dual\n');
+
+      const result = await service.discover([tempDir]);
+
+      expect(result.isSuccess()).toBe(true);
+      const plugins = result.getValue();
+      expect(plugins).toHaveLength(1);
+      expect(plugins[0].manifestPath).toBe(path.join(pluginDir, 'skill.json'));
+      expect(plugins[0].skillMdPath).toBe(path.join(pluginDir, 'SKILL.md'));
+    });
+
+    it('should not discover directory with neither skill.json nor SKILL.md', async () => {
+      const pluginDir = path.join(tempDir, 'empty');
+      await fs.mkdir(pluginDir);
+      await fs.writeFile(path.join(pluginDir, 'README.md'), '# Nothing');
+
+      const result = await service.discover([tempDir]);
+
+      expect(result.isSuccess()).toBe(true);
+      expect(result.getValue()).toHaveLength(0);
+    });
+  });
 });

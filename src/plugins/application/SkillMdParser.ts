@@ -6,11 +6,33 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 
 /**
+ * YAML frontmatter metadata from SKILL.md
+ * Based on the AgentSkills.io standard.
+ */
+export interface SkillFrontmatter {
+  /** Skill name (required for standalone SKILL.md) */
+  name?: string;
+  /** Skill description */
+  description?: string;
+  /** Skill version (semver) */
+  version?: string;
+  /** Skill author */
+  author?: string;
+  /** Skill license */
+  license?: string;
+  /** Arbitrary additional fields */
+  [key: string]: string | undefined;
+}
+
+/**
  * Parsed SKILL.md content
  */
 export interface SkillMdContent {
-  /** Raw markdown content */
+  /** Raw markdown content (without frontmatter) */
   rawContent: string;
+
+  /** YAML frontmatter metadata */
+  frontmatter?: SkillFrontmatter;
 
   /** Instructions section (extracted from ## Instructions heading) */
   instructions?: string;
@@ -36,7 +58,11 @@ export interface ISkillMdParser {
  * SKILL.md parser implementation
  * 
  * Reads and parses SKILL.md files from plugin directories.
- * Extracts structured information from markdown sections.
+ * Extracts YAML frontmatter (name, description, version, etc.)
+ * and structured information from markdown sections.
+ * 
+ * When a SKILL.md has frontmatter with at least a `name` field,
+ * it can serve as a standalone skill definition without skill.json.
  * 
  * @example
  * ```typescript
@@ -45,6 +71,7 @@ export interface ISkillMdParser {
  * 
  * if (result.isSuccess()) {
  *   const content = result.getValue();
+ *   console.log(content.frontmatter?.name);
  *   console.log(content.instructions);
  * }
  * ```
@@ -69,9 +96,9 @@ export class SkillMdParser implements ISkillMdParser {
 
       try {
         // Read file
-        let rawContent: string;
+        let fullContent: string;
         try {
-          rawContent = await fs.readFile(skillMdPath, 'utf-8');
+          fullContent = await fs.readFile(skillMdPath, 'utf-8');
         } catch (error) {
           const err = error as NodeJS.ErrnoException;
           if (err.code === 'ENOENT') {
@@ -81,6 +108,7 @@ export class SkillMdParser implements ISkillMdParser {
 
             return Result.ok({
               rawContent: '',
+              frontmatter: undefined,
               instructions: undefined,
               examples: undefined,
             });
@@ -89,24 +117,31 @@ export class SkillMdParser implements ISkillMdParser {
         }
 
         span.setAttribute('plugin.skillmd.found', true);
-        span.setAttribute('plugin.skillmd.size', rawContent.length);
+        span.setAttribute('plugin.skillmd.size', fullContent.length);
 
-        // Parse markdown sections
-        const instructions = this.extractSection(rawContent, 'Instructions');
-        const examplesSection = this.extractSection(rawContent, 'Examples');
+        // Parse frontmatter
+        const { frontmatter, body } = parseFrontmatter(fullContent);
+
+        // Parse markdown sections from body (without frontmatter)
+        const instructions = this.extractSection(body, 'Instructions');
+        const examplesSection = this.extractSection(body, 'Examples');
         const examples = examplesSection ? this.extractExamples(examplesSection) : undefined;
 
         this.logger.debug('SKILL.md parsed successfully', {
           path: skillMdPath,
+          hasFrontmatter: !!frontmatter,
+          name: frontmatter?.name,
           hasInstructions: !!instructions,
           exampleCount: examples?.length || 0,
         });
 
+        span.setAttribute('plugin.skillmd.hasFrontmatter', !!frontmatter);
         span.setAttribute('plugin.skillmd.hasInstructions', !!instructions);
         span.setAttribute('plugin.skillmd.exampleCount', examples?.length || 0);
 
         return Result.ok({
-          rawContent,
+          rawContent: body,
+          frontmatter,
           instructions,
           examples,
         });
@@ -189,4 +224,70 @@ export class SkillMdParser implements ISkillMdParser {
 
     return examples;
   }
+}
+
+// ── Frontmatter Parser ────────────────────────────────────────────
+
+/**
+ * Parse YAML frontmatter from markdown content.
+ *
+ * Frontmatter is delimited by `---` on the first line and a closing `---`.
+ * Supports simple `key: value` pairs (no nested YAML).
+ * Quoted values (single or double) are unquoted.
+ *
+ * @returns Object with `frontmatter` (or undefined) and `body` (content without frontmatter)
+ */
+export function parseFrontmatter(content: string): {
+  frontmatter: SkillFrontmatter | undefined;
+  body: string;
+} {
+  const trimmed = content.trimStart();
+  if (!trimmed.startsWith('---')) {
+    return { frontmatter: undefined, body: content };
+  }
+
+  // Find closing ---
+  const endIndex = trimmed.indexOf('\n---', 3);
+  if (endIndex === -1) {
+    return { frontmatter: undefined, body: content };
+  }
+
+  const yamlBlock = trimmed.slice(3, endIndex).trim();
+  const body = trimmed.slice(endIndex + 4).trimStart(); // skip past closing ---
+
+  const frontmatter: SkillFrontmatter = {};
+
+  for (const line of yamlBlock.split('\n')) {
+    const trimmedLine = line.trim();
+    if (trimmedLine === '' || trimmedLine.startsWith('#')) {
+      continue;
+    }
+
+    const colonIndex = trimmedLine.indexOf(':');
+    if (colonIndex === -1) {
+      continue;
+    }
+
+    const key = trimmedLine.slice(0, colonIndex).trim();
+    let value = trimmedLine.slice(colonIndex + 1).trim();
+
+    // Unquote
+    if (
+      (value.startsWith('"') && value.endsWith('"')) ||
+      (value.startsWith("'") && value.endsWith("'"))
+    ) {
+      value = value.slice(1, -1);
+    }
+
+    if (key && value) {
+      frontmatter[key] = value;
+    }
+  }
+
+  // Must have at least one field to count as valid frontmatter
+  if (Object.keys(frontmatter).length === 0) {
+    return { frontmatter: undefined, body: content };
+  }
+
+  return { frontmatter, body };
 }

@@ -281,32 +281,72 @@ export class PluginOrchestrator implements IPluginOrchestrator {
       span.setAttribute('plugin.path', discovered.path);
 
       try {
-        // 1. Read and parse manifest
-        const manifestContent = await fs.readFile(discovered.manifestPath, 'utf-8');
-        const manifestJson = JSON.parse(manifestContent);
+        let manifest: PluginManifest;
 
-        // 2. Validate manifest
-        const validationResult = await this.manifestValidator!.validate(manifestJson);
-        if (validationResult.isFailure()) {
-          span.setStatus('error', 'Validation failed');
-          return Result.fail(validationResult.getError());
-        }
+        if (discovered.manifestPath) {
+          // Traditional path: read and validate skill.json
+          const manifestContent = await fs.readFile(discovered.manifestPath, 'utf-8');
+          const manifestJson = JSON.parse(manifestContent);
 
-        const manifestData = validationResult.getValue();
+          const validationResult = await this.manifestValidator!.validate(manifestJson);
+          if (validationResult.isFailure()) {
+            span.setStatus('error', 'Validation failed');
+            return Result.fail(validationResult.getError());
+          }
 
-        // 3. Create PluginManifest from validated data
-        const manifestResult = PluginManifest.fromJSON(manifestData);
-        if (manifestResult.isFailure()) {
-          span.setStatus('error', 'Manifest creation failed');
-          return Result.fail(manifestResult.getError());
-        }
+          const manifestResult = PluginManifest.fromJSON(validationResult.getValue());
+          if (manifestResult.isFailure()) {
+            span.setStatus('error', 'Manifest creation failed');
+            return Result.fail(manifestResult.getError());
+          }
 
-        const manifest = manifestResult.getValue();
-
-        // 4. Parse SKILL.md (optional)
-        if (this.skillMdParser) {
+          manifest = manifestResult.getValue();
+        } else if (discovered.skillMdPath && this.skillMdParser) {
+          // SKILL.md-only path: derive manifest from frontmatter
           const skillMdResult = await this.skillMdParser.parse(discovered.path);
-          // Skill.md is optional, so we don't fail if it's not present
+          if (skillMdResult.isFailure()) {
+            span.setStatus('error', 'SKILL.md parse failed');
+            return Result.fail(skillMdResult.getError());
+          }
+
+          const skillMd = skillMdResult.getValue();
+          if (!skillMd.frontmatter?.name) {
+            span.setStatus('error', 'SKILL.md missing name in frontmatter');
+            return Result.fail(new Error(
+              `SKILL.md at ${discovered.path} must have a 'name' field in YAML frontmatter`
+            ));
+          }
+
+          const fm = skillMd.frontmatter;
+          const manifestResult = PluginManifest.fromJSON({
+            name: fm.name,
+            version: fm.version ?? '1.0.0',
+            type: 'skill',
+            description: fm.description,
+            author: fm.author,
+            license: fm.license,
+            skill: {
+              instructions: skillMd.rawContent,
+            },
+          });
+          if (manifestResult.isFailure()) {
+            span.setStatus('error', 'Manifest creation from frontmatter failed');
+            return Result.fail(manifestResult.getError());
+          }
+
+          manifest = manifestResult.getValue();
+          this.logger!.info(`Loaded skill from SKILL.md frontmatter: ${fm.name}`, {
+            path: discovered.path,
+          });
+        } else {
+          return Result.fail(new Error(
+            `Plugin at ${discovered.path} has neither skill.json nor parseable SKILL.md`
+          ));
+        }
+
+        // Parse SKILL.md if not already done (for skill.json plugins)
+        if (discovered.manifestPath && this.skillMdParser) {
+          const skillMdResult = await this.skillMdParser.parse(discovered.path);
           if (skillMdResult.isSuccess()) {
             const skillMdContent = skillMdResult.getValue();
             this.logger!.debug('SKILL.md parsed', {
@@ -766,19 +806,22 @@ export class PluginOrchestrator implements IPluginOrchestrator {
 
   /**
    * Find plugin directory from a file path
-   * Walks up the directory tree looking for skill.json
+   * Walks up the directory tree looking for skill.json or SKILL.md
    */
   private async findPluginDirectory(filePath: string): Promise<string | null> {
     let dir = path.dirname(filePath);
 
     // Walk up max 5 levels
     for (let i = 0; i < 5; i++) {
-      const skillJsonPath = path.join(dir, 'skill.json');
-      try {
-        await fs.access(skillJsonPath);
-        return dir;
-      } catch {
-        // File doesn't exist, continue
+      // Check for skill.json or SKILL.md
+      for (const marker of ['skill.json', 'SKILL.md']) {
+        const markerPath = path.join(dir, marker);
+        try {
+          await fs.access(markerPath);
+          return dir;
+        } catch {
+          // File doesn't exist, continue
+        }
       }
 
       const parentDir = path.dirname(dir);
