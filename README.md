@@ -3,11 +3,13 @@
 A lightweight, production-ready AI agent platform built on GitHub Copilot SDK with clean architecture and comprehensive testing.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
-[![Tests](https://img.shields.io/badge/tests-1100%2B%20passing-brightgreen.svg)]()
-[![Coverage](https://img.shields.io/badge/coverage-high-brightgreen.svg)]()
+[![Tests](https://img.shields.io/badge/tests-2092%2B%20passing-brightgreen.svg)]()
+[![Coverage](https://img.shields.io/badge/coverage-77%25%20lines-brightgreen.svg)]()
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Status:** ✅ **PBI-1.7 Production Readiness Complete** (2026-02-21)
+**Status:** ✅ **Phase 5 (Advanced Features) in progress** — Phases 0–4 complete
+
+> 📖 **New here?** Read the **[User Guide](docs/USER_GUIDE.md)** for practical setup and usage instructions.
 
 ---
 
@@ -16,6 +18,18 @@ A lightweight, production-ready AI agent platform built on GitHub Copilot SDK wi
 - 🤖 **AI Agent** - Conversational agent powered by GitHub Copilot SDK
 - 🔌 **Plugin System** - Discover and load extensions from filesystem with hot-reload
 - 🛠️ **Dynamic Tools** - Agents can invoke tools dynamically with JSON schema validation
+- 🧠 **Semantic Memory** - DuckDB + local embeddings for long-term recall
+  - `all-MiniLM-L6-v2` embeddings (runs locally, no API calls)
+  - Semantic search (by meaning) with keyword fallback
+  - Generational garbage collection (Gen 0/1/2)
+  - Explicit save + automatic compaction
+- 🤝 **Sub-Agents** - Spawn, fork, and coordinate parallel agents
+  - Exact fork (KV cache hit) or summary fork (structured extraction)
+  - Message broker, steering, progress reporting, shared state
+- 🖥️ **Shell Execution** - `execFile`-based command execution with safety guard
+  - Three-tier: allow (read-only) → block (destructive) → approve (user confirms)
+  - LLM fallback for ambiguous commands
+- 📝 **Instruction Files** - Load personality and context from workspace markdown files
 - 🌐 **MCP Integration** - Connect to Model Context Protocol servers
   - stdio transport for local MCP servers
   - HTTP transport for remote MCP servers (Streamable HTTP/SSE)
@@ -29,7 +43,7 @@ A lightweight, production-ready AI agent platform built on GitHub Copilot SDK wi
   - JSONL trace export for analysis
   - See: [Span Attributes Standards](docs/architecture/SPAN_ATTRIBUTES.md)
 - 🏗️ **Clean Architecture** - Vertical Slice Architecture + Dependency Inversion
-- 🧪 **Comprehensive Testing** - 1100+ tests passing, high coverage
+- 🧪 **Comprehensive Testing** - 2092+ tests, 77% line coverage
 - ⚙️ **Configuration System** - Template expansion and environment variable support
 - 🌍 **Cross-Platform** - Windows and Linux ready
 - 📝 **Production Ready** - Comprehensive error codes, structured logging, full JSDoc
@@ -67,7 +81,7 @@ OpenClaw Lite is production-ready with comprehensive operational features:
   - Result<T, E> for explicit error handling
 
 ### Testing & Quality Gates
-- ✅ **1100+ Passing Tests** - High pass rate
+- ✅ **2092+ Passing Tests** - High coverage
   - Unit tests for functional core
   - Integration tests for imperative shell
   - E2E tests for critical workflows
@@ -659,9 +673,9 @@ export class GetWeatherTool implements ITool {
 
 ### For Users
 
-- [README.md](README.md) - This file
-- [Configuration Guide](docs/specs/CONFIGURATION_ARCHITECTURE.md) - Full configuration documentation
-- [Plugin Development Guide](#plugin-development) - See "Plugin Development" section above
+- [User Guide](docs/USER_GUIDE.md) - **Start here** — installation, config, usage ⭐
+- [README.md](README.md) - Project overview
+- [Plugin Quick Start](docs/PLUGIN_QUICK_START.md) - Creating plugins
 - **[Deployment Guide](docs/deployment/DEPLOYMENT_GUIDE.md) - Production deployment** ⭐
 - **[Monitoring Guide](docs/deployment/MONITORING.md) - Production monitoring** ⭐
 
@@ -725,17 +739,19 @@ See [TRACING.md](docs/architecture/TRACING.md) for detailed performance analysis
 
 ### Not Yet Implemented
 
-❌ **Semantic Memory** - No DuckDB/vector search (Phase 3)  
 ❌ **Plugin Sandboxing** - Plugins run with full process access  
 ❌ **Proper Token Counting** - Uses rough estimate (4 chars/token)  
 
 ### Current Status
 
+✅ **Semantic Memory** - DuckDB + local embeddings, generational GC, search & save tools  
 ✅ **MCP Integration** - Multi-server support with stdio and HTTP transport  
 ✅ **Sub-Agents** - Sub-agent orchestration with forkable sessions  
 ✅ **Hot Reload** - Automatic plugin reloading on file changes  
-✅ **E2E Tests** - End-to-end test suite with critical workflow coverage  
-✅ **Interactive CLI** - REPL with readline support  
+✅ **Shell Exec** - `execFile` with three-tier safety guard  
+✅ **Instruction Files** - SOUL.md, AGENTS.md, etc. loaded into system prompt  
+✅ **Observability** - Per-session directories, structured file logging, redaction  
+✅ **Interactive CLI** - REPL with readline history persistence  
 
 See [Phase 0 Summary](docs/PHASE_0_SUMMARY.md) for complete overview.
 
