@@ -2,11 +2,14 @@
  * ExecTool - Execute shell commands
  *
  * Built-in tool that allows agents to run shell commands and capture
- * stdout, stderr, and exit code. Uses child_process.execFile (no shell)
- * to avoid shell injection.
+ * stdout, stderr, and exit code. Uses shell execution via /bin/sh
+ * so pipes, redirects, globs, and subshells all work.
+ *
+ * Safety is enforced by the CommandSafetyGuard (pattern rules + LLM
+ * fallback + user approval), not by restricting shell features.
  */
 
-import { execFile as execFileCb, ExecFileException, spawn } from 'child_process';
+import { exec as execCb, ExecException, spawn } from 'child_process';
 import { promisify } from 'util';
 import { ITool } from '../domain/interfaces/ITool.js';
 import { ToolResult } from '../domain/value-objects/ToolResult.js';
@@ -15,7 +18,7 @@ import { Result } from '../../core/types/Result.js';
 import { ICommandSafetyGuard, CommandContext } from './CommandSafetyGuard.js';
 import { IUserApprovalProvider } from './IUserApprovalProvider.js';
 
-const execFileAsync = promisify(execFileCb);
+const execAsync = promisify(execCb);
 const BUILTIN_PLUGIN_ID = PluginId.create('builtin');
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_BYTES = 1_048_576; // 1MB
@@ -23,20 +26,20 @@ const MAX_OUTPUT_BYTES = 1_048_576; // 1MB
 export class ExecTool implements ITool {
   readonly name = 'exec';
   readonly description =
-    'Execute a command and return stdout, stderr, and exit code. ' +
-    'The command is executed directly (not via shell) for safety. ' +
-    'Use args array for arguments instead of string concatenation.';
+    'Execute a shell command and return stdout, stderr, and exit code. ' +
+    'Supports pipes, redirects, globs, and subshells. ' +
+    'Pass the full command line as a single string.';
   readonly schema = {
     type: 'object' as const,
     properties: {
       command: {
         type: 'string' as const,
-        description: 'The executable to run (e.g. "ls", "git", "node")',
+        description: 'Shell command to run (e.g. "ls -la", "grep foo *.ts | wc -l", "git status")',
       },
       args: {
         type: 'array' as const,
         items: { type: 'string' as const },
-        description: 'Arguments array (e.g. ["-la", "/tmp"])',
+        description: 'Additional arguments appended to the command (optional, for backwards compatibility)',
       },
       cwd: {
         type: 'string' as const,
@@ -75,13 +78,23 @@ export class ExecTool implements ITool {
     const cwd = params.cwd ?? this.workspaceRoot;
     const timeout = params.timeout ?? DEFAULT_TIMEOUT_MS;
 
-    // Safety guard check
+    // Build full command line for shell execution
+    const fullCommand = args.length > 0
+      ? `${command} ${args.map(a => this.shellEscape(a)).join(' ')}`
+      : command;
+
+    // Safety guard check — evaluate the full command line
     if (this.safetyGuard) {
       const safetyContext: CommandContext = {
         workingDirectory: cwd,
         workspacePath: this.workspaceRoot,
       };
-      const decision = await this.safetyGuard.evaluate(command, args, safetyContext);
+      // Extract base command for pattern matching
+      const baseCommand = command.split(/\s+/)[0];
+      const effectiveArgs = args.length > 0
+        ? args
+        : command.split(/\s+/).slice(1);
+      const decision = await this.safetyGuard.evaluate(baseCommand, effectiveArgs, safetyContext);
 
       if (decision.action === 'block') {
         return Result.ok(
@@ -133,8 +146,8 @@ export class ExecTool implements ITool {
 
     try {
       if (params.stdin !== undefined) {
-        // Use spawn for stdin piping
-        return await this.executeWithStdin(command, args, cwd, timeout, params.stdin);
+        // Use spawn with shell for stdin piping
+        return await this.executeWithStdin(fullCommand, cwd, timeout, params.stdin);
       }
 
       const options = {
@@ -142,9 +155,10 @@ export class ExecTool implements ITool {
         timeout,
         maxBuffer: MAX_OUTPUT_BYTES,
         env: { ...process.env },
+        shell: '/bin/sh',
       };
 
-      const { stdout, stderr } = await execFileAsync(command, args, options);
+      const { stdout, stderr } = await execAsync(fullCommand, options);
 
       return Result.ok(
         ToolResult.success({
@@ -155,16 +169,15 @@ export class ExecTool implements ITool {
         })
       );
     } catch (error) {
-      const err = error as ExecFileException;
+      const err = error as ExecException & { stdout?: string; stderr?: string };
 
       // Command ran but exited with non-zero code
       if (err.code !== undefined && typeof err.code === 'number' || err.killed !== undefined) {
-        const execErr = err as ExecFileException & { stdout?: string; stderr?: string };
         return Result.ok(
           ToolResult.success({
-            stdout: execErr.stdout ?? '',
-            stderr: execErr.stderr ?? '',
-            exitCode: err.code ?? 1,
+            stdout: err.stdout ?? '',
+            stderr: err.stderr ?? '',
+            exitCode: typeof err.code === 'number' ? err.code : 1,
             timedOut: err.killed === true,
           })
         );
@@ -186,18 +199,30 @@ export class ExecTool implements ITool {
     }
   }
 
+  /**
+   * Escape a string for safe inclusion in a shell command.
+   * Wraps in single quotes, escaping any embedded single quotes.
+   */
+  private shellEscape(arg: string): string {
+    // If arg has no special chars, return as-is
+    if (/^[a-zA-Z0-9_./:@=-]+$/.test(arg)) {
+      return arg;
+    }
+    return `'${arg.replace(/'/g, "'\\''")}'`;
+  }
+
   private executeWithStdin(
-    command: string,
-    args: string[],
+    fullCommand: string,
     cwd: string,
     timeout: number,
     stdin: string,
   ): Promise<Result<ToolResult, Error>> {
     return new Promise((resolve) => {
-      const child = spawn(command, args, {
+      const child = spawn(fullCommand, {
         cwd,
         timeout,
         env: { ...process.env },
+        shell: '/bin/sh',
       });
 
       let stdout = '';
@@ -216,7 +241,7 @@ export class ExecTool implements ITool {
         if (err.code === 'ENOENT') {
           resolve(Result.ok(ToolResult.success({
             stdout: '',
-            stderr: `Command not found: ${command}`,
+            stderr: `Command not found: ${fullCommand}`,
             exitCode: 127,
             timedOut: false,
           })));

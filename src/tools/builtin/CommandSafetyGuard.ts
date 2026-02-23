@@ -6,9 +6,10 @@
  *  2. LLM fallback for ambiguous commands (optional)
  *  3. User approval for elevated/external operations
  *
- * Since ExecTool uses execFile (no shell), shell injection tricks
- * (backticks, pipes, subshells) are not possible — the command
- * is always a direct executable path.
+ * ExecTool runs commands through the shell (/bin/sh), so pipes,
+ * redirects, and globs are supported. The safety guard is the
+ * primary security layer — it evaluates the base command and args
+ * before execution is allowed.
  */
 
 import { resolve, relative } from 'path';

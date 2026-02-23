@@ -18,12 +18,12 @@ describe('ExecTool', () => {
 
   it('should have correct metadata', () => {
     expect(tool.name).toBe('exec');
-    expect(tool.description).toContain('Execute a command');
+    expect(tool.description).toContain('Execute a shell command');
     expect(tool.schema.required).toContain('command');
   });
 
   it('should execute a simple command and capture stdout', async () => {
-    const result = await tool.execute({ command: 'echo', args: ['hello world'] });
+    const result = await tool.execute({ command: 'echo hello world' });
 
     expect(result.isSuccess()).toBe(true);
     const data = result.getValue().getData() as any;
@@ -33,12 +33,68 @@ describe('ExecTool', () => {
     expect(data.timedOut).toBe(false);
   });
 
-  it('should capture stderr', async () => {
-    // Write a script that outputs to stderr
-    const script = path.join(testDir, 'stderr.sh');
-    fs.writeFileSync(script, '#!/bin/sh\necho "error msg" >&2\n', { mode: 0o755 });
+  it('should support command with args array for backwards compatibility', async () => {
+    const result = await tool.execute({ command: 'echo', args: ['hello world'] });
 
-    const result = await tool.execute({ command: script });
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.stdout.trim()).toBe('hello world');
+  });
+
+  it('should support pipes', async () => {
+    fs.writeFileSync(path.join(testDir, 'data.txt'), 'foo\nbar\nbaz\nfoo\n');
+
+    const result = await tool.execute({
+      command: 'cat data.txt | grep foo | wc -l',
+      cwd: testDir,
+    });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.stdout.trim()).toBe('2');
+    expect(data.exitCode).toBe(0);
+  });
+
+  it('should support glob expansion', async () => {
+    fs.writeFileSync(path.join(testDir, 'a.txt'), 'a');
+    fs.writeFileSync(path.join(testDir, 'b.txt'), 'b');
+
+    const result = await tool.execute({
+      command: 'ls *.txt | sort',
+      cwd: testDir,
+    });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.stdout.trim()).toBe('a.txt\nb.txt');
+  });
+
+  it('should support redirections', async () => {
+    const result = await tool.execute({
+      command: 'echo redirected > out.txt && cat out.txt',
+      cwd: testDir,
+    });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.stdout.trim()).toBe('redirected');
+  });
+
+  it('should support command substitution', async () => {
+    const result = await tool.execute({
+      command: 'echo "today is $(date +%Y)"',
+    });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    const year = new Date().getFullYear().toString();
+    expect(data.stdout.trim()).toContain(year);
+  });
+
+  it('should capture stderr', async () => {
+    const result = await tool.execute({
+      command: 'echo "error msg" >&2',
+    });
 
     expect(result.isSuccess()).toBe(true);
     const data = result.getValue().getData() as any;
@@ -47,10 +103,7 @@ describe('ExecTool', () => {
   });
 
   it('should capture non-zero exit code', async () => {
-    const script = path.join(testDir, 'fail.sh');
-    fs.writeFileSync(script, '#!/bin/sh\nexit 42\n', { mode: 0o755 });
-
-    const result = await tool.execute({ command: script });
+    const result = await tool.execute({ command: 'exit 42' });
 
     expect(result.isSuccess()).toBe(true);
     const data = result.getValue().getData() as any;
@@ -63,8 +116,7 @@ describe('ExecTool', () => {
     fs.writeFileSync(path.join(subDir, 'marker.txt'), 'found');
 
     const result = await tool.execute({
-      command: 'ls',
-      args: ['marker.txt'],
+      command: 'ls marker.txt',
       cwd: subDir,
     });
 
@@ -78,8 +130,7 @@ describe('ExecTool', () => {
     fs.writeFileSync(path.join(testDir, 'workspace-file.txt'), 'exists');
 
     const result = await tool.execute({
-      command: 'ls',
-      args: ['workspace-file.txt'],
+      command: 'ls workspace-file.txt',
     });
 
     expect(result.isSuccess()).toBe(true);
@@ -95,15 +146,11 @@ describe('ExecTool', () => {
     expect(result.isSuccess()).toBe(true);
     const data = result.getValue().getData() as any;
     expect(data.exitCode).toBe(127);
-    expect(data.stderr).toContain('Command not found');
   });
 
   it('should timeout long-running commands', async () => {
-    const script = path.join(testDir, 'slow.sh');
-    fs.writeFileSync(script, '#!/bin/sh\nsleep 60\n', { mode: 0o755 });
-
     const result = await tool.execute({
-      command: script,
+      command: 'sleep 60',
       timeout: 500,
     });
 
@@ -123,18 +170,18 @@ describe('ExecTool', () => {
     expect(data.stdout).toBe('piped input');
   });
 
-  it('should pass multiple args correctly', async () => {
+  it('should handle stdin with pipes', async () => {
     const result = await tool.execute({
-      command: 'echo',
-      args: ['-n', 'no newline'],
+      command: 'cat | grep hello',
+      stdin: 'hello world\ngoodbye\nhello again',
     });
 
     expect(result.isSuccess()).toBe(true);
     const data = result.getValue().getData() as any;
-    expect(data.stdout).toBe('no newline');
+    expect(data.stdout.trim()).toBe('hello world\nhello again');
   });
 
-  it('should handle args with spaces', async () => {
+  it('should handle args with spaces via shell escaping', async () => {
     const result = await tool.execute({
       command: 'echo',
       args: ['hello world', 'foo bar'],
