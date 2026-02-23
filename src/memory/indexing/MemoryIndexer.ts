@@ -101,7 +101,7 @@ export class MemoryIndexer {
     // Delete existing chunks for this file (full reindex)
     await this.db.run(
       'DELETE FROM memory_chunks WHERE source = ?',
-      [relativePath]
+      relativePath
     );
 
     // Insert chunks
@@ -115,18 +115,16 @@ export class MemoryIndexer {
       await this.db.run(
         `INSERT INTO memory_chunks (id, source, section_header, content, embedding, tags, importance, chunk_index, char_count, file_mtime)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [
-          randomUUID(),
-          relativePath,
-          chunk.header,
-          chunk.content,
-          embedding ? JSON.stringify(embedding) : null,
-          JSON.stringify(tags),
-          importance,
-          chunk.chunkIndex,
-          chunk.charCount,
-          stat.mtime.toISOString(),
-        ]
+        randomUUID(),
+        relativePath,
+        chunk.header,
+        chunk.content,
+        embedding ? JSON.stringify(embedding) : null,
+        JSON.stringify(tags),
+        importance,
+        chunk.chunkIndex,
+        chunk.charCount,
+        stat.mtime.toISOString(),
       );
       chunksCreated++;
     }
@@ -156,7 +154,7 @@ export class MemoryIndexer {
     const relativePath = path.basename(filePath);
     await this.db.run(
       'DELETE FROM memory_chunks WHERE source = ?',
-      [relativePath]
+      relativePath
     );
     
     this.logger.info('Removed file from index', {

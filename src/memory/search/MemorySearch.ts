@@ -357,7 +357,7 @@ export class MemorySearch {
           ORDER BY created_at DESC
           LIMIT 50
         `;
-        const rows = await this.db.all<any>(sql, params);
+        const rows = await this.db.all<any>(sql, ...params);
 
         for (const row of rows) {
           const createdAt = new Date(row.created_at);
