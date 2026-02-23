@@ -64,6 +64,12 @@ export class ForkableSession {
    */
   private static readonly DEFAULT_CONTEXT_DEPTH: ContextDepth = 'recent';
 
+  /**
+   * Optional callback to get parent session messages from in-memory history.
+   * Used instead of SDK getMessages() which returns raw events, not conversation messages.
+   */
+  private getParentMessagesCallback?: () => SessionMessage[];
+
   constructor(
     private readonly subAgentManager: SubAgentManager,
     private readonly modelSelector: ModelSelector,
@@ -71,6 +77,15 @@ export class ForkableSession {
     private readonly copilotClient: ICopilotClient,
     private readonly logger: ILogger
   ) {}
+
+  /**
+   * Set the callback for retrieving parent session messages from in-memory history.
+   * This is needed because the SDK's getMessages() returns raw session events,
+   * not conversation messages, and messages aren't available mid-turn.
+   */
+  setParentMessagesProvider(provider: () => SessionMessage[]): void {
+    this.getParentMessagesCallback = provider;
+  }
 
   /**
    * Fork a session with context cloning
@@ -243,7 +258,7 @@ export class ForkableSession {
     }
 
     const formatted = messages.map((msg) => {
-      const role = msg.role.toUpperCase();
+      const role = (msg.role || 'unknown').toUpperCase();
       const timestamp = msg.timestamp 
         ? ` [${msg.timestamp.toISOString()}]` 
         : '';
@@ -395,6 +410,17 @@ ${task}`;
    * @returns Array of session messages
    */
   private async getSessionMessages(sessionId: string): Promise<SessionMessage[]> {
+    // Prefer in-memory message provider (avoids SDK getMessages() which returns raw events)
+    if (this.getParentMessagesCallback) {
+      const messages = this.getParentMessagesCallback();
+      this.logger.info('Retrieved messages from in-memory provider', {
+        sessionId,
+        messageCount: messages.length,
+      });
+      return messages;
+    }
+
+    // Fallback to SDK getMessages() (may not work mid-turn)
     const result = await this.copilotClient.getMessages(sessionId);
     
     if (result.isFailure()) {

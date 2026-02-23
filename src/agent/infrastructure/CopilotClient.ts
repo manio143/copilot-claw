@@ -586,10 +586,14 @@ export class CopilotClient implements ICopilotClient {
         });
 
         // Convert SDK messages to our Message interface
-        const messages: Message[] = sdkMessages.map((msg: any) => ({
-          role: msg.role as 'user' | 'assistant' | 'system',
-          content: msg.content || '',
-        }));
+        // Note: SDK getMessages() returns raw session events, not conversation messages.
+        // The ForkableSession uses an in-memory provider instead. This is kept as fallback.
+        const messages: Message[] = sdkMessages
+          .filter((msg: any) => msg.role && msg.content != null)
+          .map((msg: any) => ({
+            role: msg.role as 'user' | 'assistant' | 'system',
+            content: typeof msg.content === 'string' ? msg.content : JSON.stringify(msg.content),
+          }));
 
         this.logger.info('Retrieved session messages', {
           sessionId,

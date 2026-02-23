@@ -92,6 +92,15 @@ class SessionsForkTool implements ITool {
     private readonly getParentSessionId?: () => string | null
   ) {}
 
+  /**
+   * Resolve the actual parent session ID.
+   * Uses getParentSessionId callback (returns real Copilot session UUID),
+   * falls back to 'main' if unavailable.
+   */
+  private resolveParentSessionId(): string {
+    return this.getParentSessionId?.() ?? 'main';
+  }
+
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
     try {
       const params = parameters as {
@@ -140,9 +149,10 @@ class SessionsForkTool implements ITool {
       }
 
       // summary mode
+      const parentSessionId = this.resolveParentSessionId();
       const result = await this.forkable.fork({
         task: params.task,
-        parentSessionId: 'main',
+        parentSessionId,
         contextMode: 'summary',
       });
 
