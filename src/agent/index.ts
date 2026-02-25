@@ -28,6 +28,7 @@ export { SessionStartedEvent } from './domain/events/SessionStartedEvent.js';
 export type { SessionStartedPayload } from './domain/events/SessionStartedEvent.js';
 export { SessionEndedEvent } from './domain/events/SessionEndedEvent.js';
 export type { SessionEndedPayload } from './domain/events/SessionEndedEvent.js';
+export type { StreamingEvent, ToolEvent } from './domain/events/StreamingEvents.js';
 
 // Export infrastructure (for DI registration)
 export { CopilotClient } from './infrastructure/CopilotClient.js';

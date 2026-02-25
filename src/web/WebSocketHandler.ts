@@ -4,10 +4,10 @@
 
 import type { RawData } from 'ws';
 import WebSocket from 'ws';
-import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager.js';
+import { IAgentSessionManager } from '../agent/index.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { Result } from '../core/types/Result.js';
-import type { StreamingEvent, ToolEvent } from '../agent/domain/events/StreamingEvents.js';
+import type { StreamingEvent, ToolEvent } from '../agent/index.js';
 import { WebApprovalProvider } from './WebApprovalProvider.js';
 import { ClientMessage, ServerMessage, IWebSocketBroadcaster } from './types.js';
 

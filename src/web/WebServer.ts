@@ -6,7 +6,7 @@ import http, { IncomingMessage, ServerResponse } from 'http';
 import path from 'path';
 import { promises as fs } from 'fs';
 import { WebSocketServer } from 'ws';
-import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager.js';
+import { IAgentSessionManager } from '../agent/index.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { Result } from '../core/types/Result.js';
 import { WebSocketHandler } from './WebSocketHandler.js';
@@ -38,8 +38,8 @@ export class WebServer {
   private readonly handler: WebSocketHandler;
 
   constructor(
-    private readonly sessionManager: IAgentSessionManager,
-    private readonly approvalProvider: WebApprovalProvider,
+    sessionManager: IAgentSessionManager,
+    approvalProvider: WebApprovalProvider,
     private readonly logger: ILogger,
     private readonly config: WebServerConfig
   ) {
@@ -154,13 +154,15 @@ export class WebServer {
       }
 
       res.end(content);
-    } catch (error: any) {
-      if (error.code === 'ENOENT') {
+    } catch (error: unknown) {
+      const err = error as NodeJS.ErrnoException | null;
+      if (err?.code === 'ENOENT') {
         this.writeResponse(res, 404, 'Not Found');
         return;
       }
 
-      this.logger.error('Failed to serve static file', error as Error, {
+      const loggedError = error instanceof Error ? error : new Error(String(error));
+      this.logger.error('Failed to serve static file', loggedError, {
         url: req.url,
       });
       this.writeResponse(res, 500, 'Internal Server Error');
