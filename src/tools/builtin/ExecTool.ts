@@ -14,7 +14,8 @@ import { spawn } from 'child_process';
 import { ITool } from '../domain/interfaces/ITool.js';
 import { ToolResult } from '../domain/value-objects/ToolResult.js';
 import { Result } from '../../core/types/Result.js';
-import { ICommandSafetyGuard, CommandContext } from './CommandSafetyGuard.js';
+import { CommandContext } from './CommandSafetyGuard.js';
+import type { IPermissionGuard } from './IPermissionGuard.js';
 import { IUserApprovalProvider } from './IUserApprovalProvider.js';
 import { containsShellMetacharacters, parseCommandLine } from './commandParsing.js';
 const DEFAULT_TIMEOUT_MS = 30_000;
@@ -59,7 +60,7 @@ export class ExecTool implements ITool {
   };
   constructor(
     private readonly workspaceRoot: string,
-    private readonly safetyGuard?: ICommandSafetyGuard,
+    private readonly safetyGuard?: IPermissionGuard,
     private readonly approvalProvider?: IUserApprovalProvider,
   ) {}
 
@@ -110,7 +111,7 @@ export class ExecTool implements ITool {
         workspacePath: this.workspaceRoot,
       };
 
-      const decision = await this.safetyGuard.evaluate(
+      const decision = await this.safetyGuard.evaluateCommand(
         parsed.command,
         parsed.args,
         safetyContext,
@@ -141,6 +142,7 @@ export class ExecTool implements ITool {
             command: approvalCommand,
             args: approvalArgs,
             reason: decision.reason,
+            kind: 'exec',
           });
           if (!approved) {
             return Result.ok(

@@ -20,6 +20,7 @@ import {
   parseCommandLine,
   splitShellSegments,
 } from './commandParsing.js';
+import type { IPermissionGuard, SDKPermissionRequest } from './IPermissionGuard.js';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -117,11 +118,22 @@ const APPROVAL_COMMANDS = new Set([
 
 // ── Guard Implementation ─────────────────────────────────────────
 
-export class CommandSafetyGuard implements ICommandSafetyGuard {
+export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
+  private readonly defaultContext: CommandContext;
+  private readonly allowedMcpServers: Set<string>;
+
   constructor(
     private readonly logger: ILogger,
     private readonly llmEvaluator?: ILLMCommandEvaluator,
-  ) {}
+    defaultContext?: CommandContext,
+    allowedMcpServers?: string[],
+  ) {
+    this.defaultContext = defaultContext ?? {
+      workingDirectory: process.cwd(),
+      workspacePath: process.cwd(),
+    };
+    this.allowedMcpServers = new Set(allowedMcpServers ?? []);
+  }
 
   async evaluate(
     command: string,
@@ -160,6 +172,100 @@ export class CommandSafetyGuard implements ICommandSafetyGuard {
     }
 
     return this.evaluateSingleCommand(command, args, context);
+  }
+
+  async evaluateCommand(
+    command: string,
+    args: string[],
+    context: CommandContext,
+    options?: CommandEvaluationOptions,
+  ): Promise<SafetyDecision> {
+    return this.evaluate(command, args, context, options);
+  }
+
+  async evaluateSDKRequest(request: SDKPermissionRequest): Promise<SafetyDecision> {
+    switch (request.kind) {
+      case 'shell':
+        return this.evaluateShellPermission(request);
+      case 'read':
+        return this.evaluateReadPermission(request);
+      case 'write':
+        return this.evaluateWritePermission(request);
+      case 'url':
+        return this.evaluateUrlPermission(request);
+      case 'mcp':
+        return this.evaluateMcpPermission(request);
+      default:
+        return {
+          action: 'approve',
+          reason: `Unknown permission kind: ${request.kind}`,
+        };
+    }
+  }
+
+  private async evaluateShellPermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
+    const commandLine = typeof request.command === 'string' ? request.command : '';
+    if (!commandLine) {
+      return { action: 'approve', reason: 'Shell command missing' };
+    }
+
+    const parsed = parseCommandLine(commandLine);
+    if (!parsed.command) {
+      return { action: 'approve', reason: 'Shell command missing' };
+    }
+
+    return this.evaluateCommand(parsed.command, parsed.args, this.defaultContext, {
+      rawCommand: commandLine,
+      allowShell: true,
+    });
+  }
+
+  private async evaluateReadPermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
+    const pathValue = typeof request.path === 'string' ? request.path : '';
+    if (!pathValue) {
+      return { action: 'approve', reason: 'Read path missing' };
+    }
+
+    if (this.isSensitivePath(pathValue)) {
+      return { action: 'block', reason: `Access to sensitive path "${pathValue}" is blocked` };
+    }
+
+    if (this.isInsideWorkspace(pathValue, this.defaultContext) || this.isTmpPath(pathValue)) {
+      return { action: 'allow', reason: 'Read within allowed path' };
+    }
+
+    return { action: 'approve', reason: `Read outside workspace: ${pathValue}` };
+  }
+
+  private async evaluateWritePermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
+    const pathValue = typeof request.path === 'string' ? request.path : '';
+    if (!pathValue) {
+      return { action: 'approve', reason: 'Write path missing' };
+    }
+
+    if (this.isSystemPath(pathValue)) {
+      return { action: 'block', reason: `Write to system path "${pathValue}" is blocked` };
+    }
+
+    if (this.isInsideWorkspace(pathValue, this.defaultContext)) {
+      return { action: 'allow', reason: 'Write within workspace' };
+    }
+
+    return { action: 'approve', reason: `Write outside workspace: ${pathValue}` };
+  }
+
+  private async evaluateUrlPermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
+    const urlValue = typeof request.url === 'string' ? request.url : 'unknown url';
+    return { action: 'approve', reason: `URL access requires approval: ${urlValue}` };
+  }
+
+  private async evaluateMcpPermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
+    const serverName = typeof request.serverName === 'string' ? request.serverName : 'unknown';
+    if (this.allowedMcpServers.has(serverName)) {
+      return { action: 'allow', reason: `MCP server allowed: ${serverName}` };
+    }
+
+    return { action: 'approve', reason: `MCP server requires approval: ${serverName}` };
   }
 
   private async evaluateSegments(
@@ -354,6 +460,18 @@ export class CommandSafetyGuard implements ICommandSafetyGuard {
     return null;
   }
 
+  private isSensitivePath(pathStr: string): boolean {
+    const resolved = resolve(pathStr);
+    return SENSITIVE_PATHS.some((sensitive) =>
+      resolved === sensitive || resolved.startsWith(`${sensitive}/`)
+    );
+  }
+
+  private isTmpPath(pathStr: string): boolean {
+    const resolved = resolve(pathStr);
+    return resolved === '/tmp' || resolved.startsWith('/tmp/');
+  }
+
   private isSystemPath(pathStr: string): boolean {
     const resolved = resolve(pathStr);
     const systemPrefixes = ['/', '/usr', '/bin', '/sbin', '/etc', '/var', '/opt', '/lib', '/boot'];
@@ -376,3 +494,9 @@ export class CommandSafetyGuard implements ICommandSafetyGuard {
     return pathArgs.every((a) => this.isInsideWorkspace(a, context));
   }
 }
+
+/**
+ * Backward-compatible alias for PermissionGuard.
+ * @deprecated Use PermissionGuard instead.
+ */
+export class CommandSafetyGuard extends PermissionGuard {}

@@ -92,7 +92,15 @@ describe('CopilotClient', () => {
     mockTracer = new MockTracer();
     mockToolRegistry = new MockToolRegistry();
     mockSDK = new MockSDKClient();
-    client = new CopilotClient(mockLogger, mockTracer, mockToolRegistry, undefined, mockSDK as any);
+    client = new CopilotClient(
+      mockLogger,
+      mockTracer,
+      mockToolRegistry,
+      undefined,
+      undefined,
+      undefined,
+      mockSDK as any
+    );
   });
 
   afterEach(() => {

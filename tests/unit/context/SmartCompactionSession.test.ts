@@ -9,7 +9,8 @@ import {
   CompactionCompleteEvent,
   SessionCreatedEvent,
 } from '../../../src/agent/context/events';
-import { ICopilotClient, CopilotError } from '../../../src/agent/domain/interfaces/ICopilotClient';
+import { ICopilotClient, CopilotError, Message } from '../../../src/agent/domain/interfaces/ICopilotClient';
+import { StreamingEvent, ToolEvent } from '../../../src/agent/domain/events/StreamingEvents';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
 import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus';
 import { Result } from '../../../src/core/types/Result';
@@ -88,6 +89,20 @@ class MockCopilotClient implements ICopilotClient {
     return Result.ok(sessionId);
   }
 
+  registerStreamingCallback(
+    _sessionId: string,
+    _callback: (event: StreamingEvent | ToolEvent) => void
+  ): void {
+    // no-op
+  }
+
+  async abortSession(): Promise<Result<void, CopilotError>> {
+    return Result.ok(undefined);
+  }
+
+  async getMessages(_sessionId: string): Promise<Result<Message[], CopilotError>> {
+    return Result.ok([]);
+  }
 
   async sendMessage(_sessionId: string, _message: any): Promise<Result<any, CopilotError>> {
     return Result.ok({ content: 'response', finishReason: 'stop' });

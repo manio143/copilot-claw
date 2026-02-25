@@ -11,6 +11,7 @@ import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
 import { IEventBus } from '../../../../src/core/interfaces/IEventBus.js';
 import { Result } from '../../../../src/core/types/Result.js';
 import { ICopilotClient } from '../../../../src/agent/domain/interfaces/ICopilotClient.js';
+import { StreamingEvent, ToolEvent } from '../../../../src/agent/domain/events/StreamingEvents.js';
 
 jest.mock('fs/promises', () => ({
   readFile: jest.fn(),
@@ -81,6 +82,8 @@ describe('AgentSessionManager', () => {
         finishReason: 'stop',
         toolCalls: [],
       })),
+      abortSession: jest.fn().mockResolvedValue(Result.ok(undefined)),
+      registerStreamingCallback: jest.fn(),
     } as any;
 
     manager = new AgentSessionManager(
@@ -125,6 +128,60 @@ describe('AgentSessionManager', () => {
 
       expect(result.isSuccess()).toBe(true);
       expect(mockCopilotClient.createSession).toHaveBeenCalled();
+    });
+  });
+
+  describe('streaming callbacks', () => {
+    it('should forward streaming events', async () => {
+      let streamingCallback: ((event: StreamingEvent | ToolEvent) => void) | undefined;
+      (mockCopilotClient.registerStreamingCallback as jest.Mock).mockImplementation(
+        (_sessionId: string, cb: (event: StreamingEvent | ToolEvent) => void) => {
+          streamingCallback = cb;
+        }
+      );
+
+      await manager.initialize({ model: 'gpt-5' });
+      await manager.start();
+
+      const handler = jest.fn();
+      manager.onStreamingEvent(handler);
+
+      const event: StreamingEvent = { type: 'delta', messageId: 'msg-1', content: 'hi' };
+      streamingCallback?.(event);
+
+      expect(handler).toHaveBeenCalledWith(event);
+    });
+
+    it('should forward tool events', async () => {
+      let streamingCallback: ((event: StreamingEvent | ToolEvent) => void) | undefined;
+      (mockCopilotClient.registerStreamingCallback as jest.Mock).mockImplementation(
+        (_sessionId: string, cb: (event: StreamingEvent | ToolEvent) => void) => {
+          streamingCallback = cb;
+        }
+      );
+
+      await manager.initialize({ model: 'gpt-5' });
+      await manager.start();
+
+      const handler = jest.fn();
+      manager.onToolEvent(handler);
+
+      const event: ToolEvent = { type: 'tool_start', callId: 'call-1', name: 'exec', args: { command: 'ls' } };
+      streamingCallback?.(event);
+
+      expect(handler).toHaveBeenCalledWith(event);
+    });
+  });
+
+  describe('abort', () => {
+    it('should delegate to CopilotClient.abortSession', async () => {
+      await manager.initialize({ model: 'gpt-5' });
+      await manager.start();
+
+      const result = await manager.abort();
+
+      expect(result.isSuccess()).toBe(true);
+      expect(mockCopilotClient.abortSession).toHaveBeenCalledWith('test-session-id');
     });
   });
 });

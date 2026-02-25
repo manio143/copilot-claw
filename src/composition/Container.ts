@@ -37,6 +37,7 @@ export const Tokens = {
   // Tools slice
   ToolInvoker: Symbol.for('ToolInvoker'),
   IUserApprovalProvider: Symbol.for('IUserApprovalProvider'),
+  IPermissionGuard: Symbol.for('IPermissionGuard'),
 
   // MCP slice
   IMCPManager: Symbol.for('IMCPManager'),

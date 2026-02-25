@@ -78,7 +78,15 @@ describe('CopilotClient Safety Guard', () => {
 
       // Should NOT throw when mock SDK is injected
       expect(() => {
-        new CopilotClient(mockLogger, mockTracer, mockToolRegistry, undefined, mockSDK);
+        new CopilotClient(
+          mockLogger,
+          mockTracer,
+          mockToolRegistry,
+          undefined,
+          undefined,
+          undefined,
+          mockSDK as any
+        );
       }).not.toThrow();
     });
 

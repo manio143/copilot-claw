@@ -13,12 +13,14 @@ import { ILogger } from '../core/interfaces/ILogger.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
 import { ExecTool } from '../tools/builtin/ExecTool.js';
-import { CommandSafetyGuard } from '../tools/builtin/CommandSafetyGuard.js';
+import { PermissionGuard } from '../tools/builtin/CommandSafetyGuard.js';
 import { LLMCommandEvaluator } from '../tools/builtin/LLMCommandEvaluator.js';
 import { IUserApprovalProvider } from '../tools/builtin/IUserApprovalProvider.js';
 import { ToolOutputFileManager } from '../tools/infrastructure/ToolOutputFileManager.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
+import { IPermissionGuard } from '../tools/builtin/IPermissionGuard.js';
+import { AppConfig } from '../core/config/AppConfig.js';
 import * as path from 'path';
 
 /**
@@ -77,7 +79,21 @@ export function registerTools(): void {
     logger.debug('LLM command evaluator not available — CopilotClient not registered');
   }
 
-  const safetyGuard = new CommandSafetyGuard(logger, llmEvaluator);
+  let allowedMcpServers: string[] = [];
+  try {
+    const appConfig = Container.resolve<AppConfig>(Tokens.AppConfig);
+    allowedMcpServers = Object.keys(appConfig.mcp?.servers ?? {});
+  } catch {
+    // Config not available, leave empty
+  }
+
+  const permissionGuard = new PermissionGuard(
+    logger,
+    llmEvaluator,
+    { workingDirectory: workspaceRoot, workspacePath: workspaceRoot },
+    allowedMcpServers
+  );
+  Container.registerInstance<IPermissionGuard>(Tokens.IPermissionGuard, permissionGuard);
 
   // Try to resolve approval provider (registered by CLI layer)
   let approvalProvider: IUserApprovalProvider | undefined;
@@ -87,7 +103,7 @@ export function registerTools(): void {
     // Not registered — exec will return approval-required status instead
   }
 
-  const execTool = new ExecTool(workspaceRoot, safetyGuard, approvalProvider);
+  const execTool = new ExecTool(workspaceRoot, permissionGuard, approvalProvider);
 
   void registry.register(execTool).then(r => {
     if (r.isFailure()) logger.warn('Failed to register exec tool');

@@ -6,6 +6,7 @@
  */
 
 import { Result } from '../../../core/types/Result.js';
+import type { StreamingEvent, ToolEvent } from '../events/StreamingEvents.js';
 
 /**
  * Configuration for creating a Copilot session
@@ -231,6 +232,19 @@ export interface ICopilotClient {
     sessionId: string,
     message: Message
   ): Promise<Result<AssistantResponse, CopilotError>>;
+
+  /**
+   * Register a callback for streaming events (deltas + tool events).
+   */
+  registerStreamingCallback(
+    sessionId: string,
+    callback: (event: StreamingEvent | ToolEvent) => void
+  ): void;
+
+  /**
+   * Abort an in-flight session request.
+   */
+  abortSession(sessionId: string): Promise<Result<void, CopilotError>>;
 
   /**
    * Close a Copilot session and cleanup resources

@@ -10,6 +10,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PBI-6.1: Streaming, Abort & Unified PermissionGuard** (2026-02-25)
+  - StreamingEvent/ToolEvent types and session callbacks for deltas and tool events
+  - CopilotClient abortSession support with SDK abort routing
+  - Unified PermissionGuard handling shell/read/write/url/mcp SDK permission requests
+  - PermissionGuard registered in DI and used by ExecTool
+  - ApprovalRequest includes optional kind for UI rendering
+  - Unit tests for SDK permission kinds and streaming/abort callbacks
 - **PBI-2.5: Fork Capability (Context Cloning)** (2026-02-21)
   - Created `ForkableSession` class for session forking with context
   - Three context cloning strategies:

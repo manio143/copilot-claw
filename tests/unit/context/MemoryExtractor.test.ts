@@ -7,7 +7,8 @@ import { Message, ExtractedMemory } from '../../../src/agent/context/types';
 import { MemoryExtractedEvent } from '../../../src/agent/context/events';
 import { ModelSelector } from '../../../src/agent/model-selection/ModelSelector';
 import { TaskType } from '../../../src/agent/model-selection/types';
-import { ICopilotClient, CopilotError, AssistantResponse } from '../../../src/agent/domain/interfaces/ICopilotClient';
+import { ICopilotClient, CopilotError, AssistantResponse, Message } from '../../../src/agent/domain/interfaces/ICopilotClient';
+import { StreamingEvent, ToolEvent } from '../../../src/agent/domain/events/StreamingEvents';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
 import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus';
 import { Result } from '../../../src/core/types/Result';
@@ -92,6 +93,20 @@ class MockCopilotClient implements ICopilotClient {
     return Result.ok(sessionId);
   }
 
+  registerStreamingCallback(
+    _sessionId: string,
+    _callback: (event: StreamingEvent | ToolEvent) => void
+  ): void {
+    // no-op
+  }
+
+  async abortSession(): Promise<Result<void, CopilotError>> {
+    return Result.ok(undefined);
+  }
+
+  async getMessages(_sessionId: string): Promise<Result<Message[], CopilotError>> {
+    return Result.ok([]);
+  }
 
   async sendMessage(_sessionId: string, _message: any): Promise<Result<AssistantResponse, CopilotError>> {
     return Result.ok({

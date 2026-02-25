@@ -41,6 +41,7 @@ import { ICopilotClient, SessionConfig, Message, AssistantResponse } from '../do
 import { SessionId } from '../domain/value-objects/SessionId.js';
 import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
 import { SessionTranscript } from '../domain/value-objects/SessionTranscript.js';
+import type { StreamingEvent, ToolEvent } from '../domain/events/StreamingEvents.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IEventBus } from '../../core/interfaces/IEventBus.js';
@@ -65,6 +66,8 @@ export class AgentSessionManager implements IAgentSessionManager {
   private initialized = false;
   private config?: AgentSessionConfig;
   private asyncResponseCallbacks: Array<(response: string, source?: string) => void> = [];
+  private streamingCallbacks: Array<(event: StreamingEvent) => void> = [];
+  private toolEventCallbacks: Array<(event: ToolEvent) => void> = [];
   private processingLock = false;
   private hasRealtimeTranscript = false; // True when SDK callback handles transcript
   private messageQueue: Array<{ content: string; source?: string; resolve: (r: Result<string, Error>) => void }> = [];
@@ -364,6 +367,36 @@ export class AgentSessionManager implements IAgentSessionManager {
           this.hasRealtimeTranscript = true;
         }
 
+        if (typeof this.copilotClient.registerStreamingCallback === 'function') {
+          this.copilotClient.registerStreamingCallback(
+            this.copilotSessionId,
+            (event: StreamingEvent | ToolEvent) => {
+              if (event.type === 'tool_start' || event.type === 'tool_progress' || event.type === 'tool_complete') {
+                for (const cb of this.toolEventCallbacks) {
+                  try {
+                    cb(event);
+                  } catch (err) {
+                    this.logger.warn('Tool event callback error', {
+                      error: (err as Error).message,
+                    });
+                  }
+                }
+                return;
+              }
+
+              for (const cb of this.streamingCallbacks) {
+                try {
+                  cb(event);
+                } catch (err) {
+                  this.logger.warn('Streaming event callback error', {
+                    error: (err as Error).message,
+                  });
+                }
+              }
+            }
+          );
+        }
+
         await this.eventBus.publish<{ model: string }>({
           eventName: 'agent.started',
           occurredAt: new Date(),
@@ -655,6 +688,42 @@ export class AgentSessionManager implements IAgentSessionManager {
    */
   onAsyncResponse(callback: (response: string, source?: string) => void): void {
     this.asyncResponseCallbacks.push(callback);
+  }
+
+  /**
+   * Register a callback for streaming assistant deltas.
+   */
+  onStreamingEvent(callback: (event: StreamingEvent) => void): void {
+    this.streamingCallbacks.push(callback);
+  }
+
+  /**
+   * Register a callback for tool execution events.
+   */
+  onToolEvent(callback: (event: ToolEvent) => void): void {
+    this.toolEventCallbacks.push(callback);
+  }
+
+  /**
+   * Abort an in-flight request.
+   */
+  async abort(): Promise<Result<void, Error>> {
+    return this.tracer.span('AgentSessionManager.abort', async (span) => {
+      if (!this.copilotSessionId) {
+        const error = new Error('No Copilot session ID (cannot abort)');
+        span.setStatus('error', error.message);
+        return Result.fail(error);
+      }
+
+      const result = await this.copilotClient.abortSession(this.copilotSessionId);
+      if (result.isFailure()) {
+        span.setStatus('error', result.getError().message);
+        return Result.fail(result.getError());
+      }
+
+      span.setStatus('ok');
+      return Result.ok(undefined);
+    });
   }
 
   /**

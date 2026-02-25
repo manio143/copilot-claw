@@ -6,6 +6,7 @@ import { SmartCompactionSession } from '../../../src/agent/context/SmartCompacti
 import { Message, CompactionResult } from '../../../src/agent/context/types';
 import { CompactionTriggeredEvent } from '../../../src/agent/context/events';
 import { ICopilotClient, CopilotError } from '../../../src/agent/domain/interfaces/ICopilotClient';
+import { StreamingEvent, ToolEvent } from '../../../src/agent/domain/events/StreamingEvents';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer';
 import { IEventBus, DomainEvent } from '../../../src/core/interfaces/IEventBus';
 import { Result } from '../../../src/core/types/Result';
@@ -87,6 +88,20 @@ class MockCopilotClient implements ICopilotClient {
     return Result.ok(sessionId);
   }
 
+  registerStreamingCallback(
+    _sessionId: string,
+    _callback: (event: StreamingEvent | ToolEvent) => void
+  ): void {
+    // no-op for tests
+  }
+
+  async abortSession(): Promise<Result<void, CopilotError>> {
+    return Result.ok(undefined);
+  }
+
+  async getMessages(_sessionId: string): Promise<Result<Message[], CopilotError>> {
+    return Result.ok([]);
+  }
 
   async sendMessage(sessionId: string, message: Message): Promise<Result<any, CopilotError>> {
     const session = this.sessions.get(sessionId);

@@ -29,6 +29,7 @@ import { Result } from '../../../core/types/Result.js';
 import { DomainError } from '../../../core/errors/DomainError.js';
 import { IMessageBroker } from '../../../communication/domain/IMessageBroker.js';
 import { SessionTranscript } from '../value-objects/SessionTranscript.js';
+import type { StreamingEvent, ToolEvent } from '../events/StreamingEvents.js';
 
 /**
  * Agent session configuration
@@ -105,6 +106,21 @@ export interface IAgentSessionManager {
    * Register a callback for async responses (e.g., from injected messages).
    */
   onAsyncResponse(callback: (response: string, source?: string) => void): void;
+
+  /**
+   * Register a callback for streaming assistant deltas.
+   */
+  onStreamingEvent(callback: (event: StreamingEvent) => void): void;
+
+  /**
+   * Register a callback for tool execution events.
+   */
+  onToolEvent(callback: (event: ToolEvent) => void): void;
+
+  /**
+   * Abort an in-flight request.
+   */
+  abort(): Promise<Result<void, Error>>;
 
   /**
    * Set the MessageBroker for receiving messages from other agents/systems.

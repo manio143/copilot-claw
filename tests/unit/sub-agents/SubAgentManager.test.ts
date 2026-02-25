@@ -30,6 +30,9 @@ class MockCopilotClient implements ICopilotClient {
   closeSession = jest.fn<any>();
   cloneSession = jest.fn<any>();
   resumeSession = jest.fn<any>();
+  abortSession = jest.fn<any>();
+  registerStreamingCallback = jest.fn<any>();
+  getMessages = jest.fn<any>();
 }
 
 

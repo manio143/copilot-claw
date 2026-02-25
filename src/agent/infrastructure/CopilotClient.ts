@@ -20,6 +20,7 @@ import {
   ToolCall,
 } from '../domain/interfaces/ICopilotClient.js';
 import { TranscriptEntry } from '../domain/value-objects/SessionTranscript.js';
+import { StreamingEvent, ToolEvent } from '../domain/events/StreamingEvents.js';
 import { ICopilotAuthService } from '../domain/interfaces/ICopilotAuthService.js';
 
 /**
@@ -32,12 +33,24 @@ import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
 import { IEventBus } from '../../core/interfaces/IEventBus.js';
+import type { IPermissionGuard, SDKPermissionRequest } from '../../tools/builtin/IPermissionGuard.js';
+import type { IUserApprovalProvider } from '../../tools/builtin/IUserApprovalProvider.js';
+import { parseCommandLine } from '../../tools/builtin/commandParsing.js';
 
 /**
  * SDK types (loaded dynamically)
  */
 type SDKClient = any; // Will be properly typed after dynamic import
 type SDKSession = any;
+
+type PermissionRequestResult = {
+  kind:
+    | 'approved'
+    | 'denied-by-rules'
+    | 'denied-no-approval-rule-and-could-not-request-from-user'
+    | 'denied-interactively-by-user';
+  rules?: Array<{ reason: string }>;
+};
 
 /**
  * SDK Tool types
@@ -101,11 +114,14 @@ export class CopilotClient implements ICopilotClient {
    * the caller only sees the final response, missing all intermediate events.
    */
   private transcriptCallbacks = new Map<string, (event: TranscriptEvent) => void>();
+  private streamingCallbacks = new Map<string, (event: StreamingEvent | ToolEvent) => void>();
 
   constructor(
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
     private readonly toolRegistry: IToolRegistry,
+    private readonly permissionGuard?: IPermissionGuard,
+    private readonly approvalProvider?: IUserApprovalProvider,
     private readonly authService?: ICopilotAuthService, // Optional auth service for checking credentials
     sdkClient?: SDKClient, // Allow injection for testing
     private readonly eventBus?: IEventBus
@@ -139,6 +155,16 @@ export class CopilotClient implements ICopilotClient {
   }
 
   /**
+   * Register a callback for streaming events (deltas + tool events).
+   */
+  registerStreamingCallback(
+    sessionId: string,
+    callback: (event: StreamingEvent | ToolEvent) => void
+  ): void {
+    this.streamingCallbacks.set(sessionId, callback);
+  }
+
+  /**
    * Emit a transcript event for a session (if a callback is registered)
    */
   private emitTranscriptEvent(sessionId: string, event: TranscriptEvent): void {
@@ -151,6 +177,24 @@ export class CopilotClient implements ICopilotClient {
           sessionId, 
           eventType: event.type,
           error: (err as Error).message 
+        });
+      }
+    }
+  }
+
+  /**
+   * Emit a streaming event for a session (if a callback is registered)
+   */
+  private emitStreamingEvent(sessionId: string, event: StreamingEvent | ToolEvent): void {
+    const cb = this.streamingCallbacks.get(sessionId);
+    if (cb) {
+      try {
+        cb(event);
+      } catch (err) {
+        this.logger.warn('Streaming callback error', {
+          sessionId,
+          eventType: event.type,
+          error: (err as Error).message,
         });
       }
     }
@@ -304,6 +348,7 @@ export class CopilotClient implements ICopilotClient {
             mcpServers: config.mcpServers,
             excludedTools: config.excludedTools,
             infiniteSessions: config.infiniteSessions,
+            onPermissionRequest: this.permissionGuard ? this.buildPermissionHandler() : undefined,
           });
         });
 
@@ -349,6 +394,39 @@ export class CopilotClient implements ICopilotClient {
                 },
               }).catch(() => {});
             }
+          } else if (event.type === 'assistant.message_delta') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'delta',
+              messageId: String(event.data?.messageId ?? event.data?.id ?? 'unknown'),
+              content: String(event.data?.content ?? ''),
+            });
+          } else if (event.type === 'assistant.reasoning_delta') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'reasoning_delta',
+              reasoningId: String(event.data?.reasoningId ?? event.data?.id ?? 'unknown'),
+              content: String(event.data?.content ?? ''),
+            });
+          } else if (event.type === 'tool.execution_start') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'tool_start',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
+              args: event.data?.arguments,
+            });
+          } else if (event.type === 'tool.execution_progress') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'tool_progress',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              message: String(event.data?.message ?? ''),
+            });
+          } else if (event.type === 'tool.execution_complete') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'tool_complete',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
+              success: Boolean(event.data?.success ?? false),
+              result: event.data?.result ? String(event.data.result) : undefined,
+            });
           } else if (event.type === 'assistant.reasoning') {
             // Emit reasoning transcript event
             if (event.data?.content) {
@@ -454,6 +532,7 @@ export class CopilotClient implements ICopilotClient {
             mcpServers: config.mcpServers,
             excludedTools: config.excludedTools,
             infiniteSessions: config.infiniteSessions,
+            onPermissionRequest: this.permissionGuard ? this.buildPermissionHandler() : undefined,
           });
         });
 
@@ -482,6 +561,39 @@ export class CopilotClient implements ICopilotClient {
                 },
               }).catch(() => {});
             }
+          } else if (event.type === 'assistant.message_delta') {
+            this.emitStreamingEvent(resumedSessionId, {
+              type: 'delta',
+              messageId: String(event.data?.messageId ?? event.data?.id ?? 'unknown'),
+              content: String(event.data?.content ?? ''),
+            });
+          } else if (event.type === 'assistant.reasoning_delta') {
+            this.emitStreamingEvent(resumedSessionId, {
+              type: 'reasoning_delta',
+              reasoningId: String(event.data?.reasoningId ?? event.data?.id ?? 'unknown'),
+              content: String(event.data?.content ?? ''),
+            });
+          } else if (event.type === 'tool.execution_start') {
+            this.emitStreamingEvent(resumedSessionId, {
+              type: 'tool_start',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
+              args: event.data?.arguments,
+            });
+          } else if (event.type === 'tool.execution_progress') {
+            this.emitStreamingEvent(resumedSessionId, {
+              type: 'tool_progress',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              message: String(event.data?.message ?? ''),
+            });
+          } else if (event.type === 'tool.execution_complete') {
+            this.emitStreamingEvent(resumedSessionId, {
+              type: 'tool_complete',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
+              success: Boolean(event.data?.success ?? false),
+              result: event.data?.result ? String(event.data.result) : undefined,
+            });
           } else if (event.type === 'session.idle') {
             if (this.eventBus) {
               this.eventBus.publish({
@@ -594,6 +706,34 @@ export class CopilotClient implements ICopilotClient {
         });
         span.setAttribute('success', false);
         span.setAttribute('error', copilotError.message);
+        return Result.fail(copilotError);
+      }
+    });
+  }
+
+  /**
+   * Abort an in-flight session request
+   */
+  async abortSession(sessionId: string): Promise<Result<void, CopilotError>> {
+    const sessionMetadata = this.sessions.get(sessionId);
+    if (!sessionMetadata) {
+      const error = new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`);
+      return Result.fail(error);
+    }
+
+    return this.tracer.span('CopilotClient.abortSession', async (span) => {
+      try {
+        await sessionMetadata.session.abort();
+        this.logger.info('Copilot session aborted', { sessionId });
+        span.setStatus('ok');
+        return Result.ok(undefined);
+      } catch (error) {
+        const copilotError = this.toCopilotError(error);
+        this.logger.error('Failed to abort session', error as Error, {
+          sessionId,
+          errorCode: copilotError.code,
+        });
+        span.setStatus('error', copilotError.message);
         return Result.fail(copilotError);
       }
     });
@@ -725,6 +865,7 @@ export class CopilotClient implements ICopilotClient {
             mcpServers: config.mcpServers,
             excludedTools: config.excludedTools,
             infiniteSessions: config.infiniteSessions,
+            onPermissionRequest: this.permissionGuard ? this.buildPermissionHandler() : undefined,
           });
         });
 
@@ -737,15 +878,50 @@ export class CopilotClient implements ICopilotClient {
             timestamp: new Date().toISOString(),
           });
 
-          if (event.type === 'assistant.message' && this.eventBus) {
-            this.eventBus.publish({
-              eventName: 'assistant.message',
-              occurredAt: new Date(),
-              payload: {
-                sessionId,
-                content: event.data?.content || '',
-              },
-            }).catch(() => {});
+          if (event.type === 'assistant.message') {
+            if (this.eventBus) {
+              this.eventBus.publish({
+                eventName: 'assistant.message',
+                occurredAt: new Date(),
+                payload: {
+                  sessionId,
+                  content: event.data?.content || '',
+                },
+              }).catch(() => {});
+            }
+          } else if (event.type === 'assistant.message_delta') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'delta',
+              messageId: String(event.data?.messageId ?? event.data?.id ?? 'unknown'),
+              content: String(event.data?.content ?? ''),
+            });
+          } else if (event.type === 'assistant.reasoning_delta') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'reasoning_delta',
+              reasoningId: String(event.data?.reasoningId ?? event.data?.id ?? 'unknown'),
+              content: String(event.data?.content ?? ''),
+            });
+          } else if (event.type === 'tool.execution_start') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'tool_start',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
+              args: event.data?.arguments,
+            });
+          } else if (event.type === 'tool.execution_progress') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'tool_progress',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              message: String(event.data?.message ?? ''),
+            });
+          } else if (event.type === 'tool.execution_complete') {
+            this.emitStreamingEvent(sessionId, {
+              type: 'tool_complete',
+              callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
+              name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
+              success: Boolean(event.data?.success ?? false),
+              result: event.data?.result ? String(event.data.result) : undefined,
+            });
           } else if (event.type === 'session.idle' && this.eventBus) {
             this.eventBus.publish({
               eventName: 'session.idle',
@@ -955,6 +1131,86 @@ export class CopilotClient implements ICopilotClient {
       name: tc.name || tc.toolName || '',
       parameters: tc.arguments || tc.parameters || {},
     }));
+  }
+
+  /**
+   * Build SDK permission handler routed through PermissionGuard + approval provider.
+   */
+  private buildPermissionHandler(): (request: SDKPermissionRequest, invocation: { sessionId: string }) => Promise<PermissionRequestResult> {
+    return async (request: SDKPermissionRequest) => {
+      if (!this.permissionGuard) {
+        return {
+          kind: 'denied-no-approval-rule-and-could-not-request-from-user',
+        };
+      }
+
+      const decision = await this.permissionGuard.evaluateSDKRequest(request);
+
+      if (decision.action === 'allow') {
+        return { kind: 'approved' };
+      }
+
+      if (decision.action === 'block') {
+        return {
+          kind: 'denied-by-rules',
+          rules: [{ reason: decision.reason }],
+        };
+      }
+
+      if (!this.approvalProvider) {
+        return {
+          kind: 'denied-no-approval-rule-and-could-not-request-from-user',
+        };
+      }
+
+      const approvalDetails = this.buildApprovalDetails(request);
+      const approved = await this.approvalProvider.requestApproval({
+        command: approvalDetails.command,
+        args: approvalDetails.args,
+        reason: decision.reason,
+        kind: request.kind,
+      });
+
+      return approved
+        ? { kind: 'approved' }
+        : { kind: 'denied-interactively-by-user' };
+    };
+  }
+
+  private buildApprovalDetails(request: SDKPermissionRequest): { command: string; args: string[] } {
+    switch (request.kind) {
+      case 'shell': {
+        const commandLine = typeof request.command === 'string' ? request.command : '';
+        if (commandLine) {
+          const parsed = parseCommandLine(commandLine);
+          if (parsed.command) {
+            return { command: parsed.command, args: parsed.args };
+          }
+          return { command: 'shell', args: [commandLine] };
+        }
+        return { command: 'shell', args: [] };
+      }
+      case 'read': {
+        const pathValue = typeof request.path === 'string' ? request.path : '';
+        return { command: 'read', args: pathValue ? [pathValue] : [] };
+      }
+      case 'write': {
+        const pathValue = typeof request.path === 'string' ? request.path : '';
+        return { command: 'write', args: pathValue ? [pathValue] : [] };
+      }
+      case 'url': {
+        const urlValue = typeof request.url === 'string' ? request.url : '';
+        return { command: 'url', args: urlValue ? [urlValue] : [] };
+      }
+      case 'mcp': {
+        const serverName = typeof request.serverName === 'string' ? request.serverName : 'unknown';
+        const toolName = typeof request.toolName === 'string' ? request.toolName : undefined;
+        const args = toolName ? [serverName, toolName] : [serverName];
+        return { command: 'mcp', args };
+      }
+      default:
+        return { command: request.kind, args: [] };
+    }
   }
 
   /**

@@ -13,6 +13,7 @@ import {
   CopilotError,
   ToolCall,
 } from '../../src/agent/domain/interfaces/ICopilotClient.js';
+import { StreamingEvent, ToolEvent } from '../../src/agent/domain/events/StreamingEvents.js';
 import { Result } from '../../src/core/types/Result.js';
 
 /**
@@ -49,7 +50,7 @@ export interface MockResponseConfig {
  * Call tracking record
  */
 export interface CallRecord {
-  method: 'createSession' | 'resumeSession' | 'sendMessage' | 'closeSession';
+  method: 'createSession' | 'resumeSession' | 'sendMessage' | 'closeSession' | 'abortSession' | 'registerStreamingCallback';
   args: any[];
   timestamp: number;
 }
@@ -62,6 +63,7 @@ export class MockCopilotClient implements ICopilotClient {
   private calls: CallRecord[] = [];
   private sessions = new Set<string>();
   private sessionCounter = 0;
+  private streamingCallbacks = new Map<string, (event: StreamingEvent | ToolEvent) => void>();
 
   // Response configuration
   private responseQueue: MockResponseConfig[] = [];
@@ -108,7 +110,15 @@ export class MockCopilotClient implements ICopilotClient {
   /**
    * Get calls for a specific method
    */
-  getCallsFor(method: 'createSession' | 'resumeSession' | 'sendMessage' | 'closeSession'): CallRecord[] {
+  getCallsFor(
+    method:
+      | 'createSession'
+      | 'resumeSession'
+      | 'sendMessage'
+      | 'closeSession'
+      | 'abortSession'
+      | 'registerStreamingCallback'
+  ): CallRecord[] {
     return this.calls.filter((call) => call.method === method);
   }
 
@@ -127,6 +137,7 @@ export class MockCopilotClient implements ICopilotClient {
     this.sessions.clear();
     this.sessionCounter = 0;
     this.responseQueue = [];
+    this.streamingCallbacks.clear();
     this.defaultResponse = {
       content: 'Mock response',
       finishReason: 'stop',
@@ -220,6 +231,38 @@ export class MockCopilotClient implements ICopilotClient {
     return Result.ok(response);
   }
 
+  registerStreamingCallback(
+    sessionId: string,
+    callback: (event: StreamingEvent | ToolEvent) => void
+  ): void {
+    this.calls.push({
+      method: 'registerStreamingCallback',
+      args: [sessionId, callback],
+      timestamp: Date.now(),
+    });
+    this.streamingCallbacks.set(sessionId, callback);
+  }
+
+  async abortSession(sessionId: string): Promise<Result<void, CopilotError>> {
+    this.calls.push({
+      method: 'abortSession',
+      args: [sessionId],
+      timestamp: Date.now(),
+    });
+
+    if (!this.sessions.has(sessionId)) {
+      return Result.fail(
+        new CopilotError('SESSION_NOT_FOUND', `Session not found: ${sessionId}`)
+      );
+    }
+
+    return Result.ok(undefined);
+  }
+
+  async getMessages(_sessionId: string): Promise<Result<Message[], CopilotError>> {
+    return Result.ok([]);
+  }
+
   async closeSession(sessionId: string): Promise<Result<void, CopilotError>> {
     this.calls.push({
       method: 'closeSession',
@@ -240,11 +283,18 @@ export class MockCopilotClient implements ICopilotClient {
 
   async cloneSession(
     _sourceSessionId: string,
-    config: SessionConfig
+    _config: SessionConfig
   ): Promise<Result<string, CopilotError>> {
     const sessionId = `clone-${Date.now()}`;
-    this.sessions.set(sessionId, { config });
+    this.sessions.add(sessionId);
     return Result.ok(sessionId);
+  }
+
+  emitStreamingEvent(sessionId: string, event: StreamingEvent | ToolEvent): void {
+    const callback = this.streamingCallbacks.get(sessionId);
+    if (callback) {
+      callback(event);
+    }
   }
 
   /**

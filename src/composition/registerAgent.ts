@@ -18,6 +18,8 @@ import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { AppConfig } from '../core/config/AppConfig.js';
+import { IPermissionGuard } from '../tools/builtin/IPermissionGuard.js';
+import { IUserApprovalProvider } from '../tools/builtin/IUserApprovalProvider.js';
 
 /**
  * Register agent slice dependencies
@@ -34,7 +36,31 @@ export function registerAgent(config?: AppConfig): void {
 
   // Create and register CopilotClient with auth service (singleton)
   const copilotEventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
-  const copilotClient = new CopilotClient(logger, tracer, toolRegistry, authService, undefined, copilotEventBus);
+
+  let permissionGuard: IPermissionGuard | undefined;
+  try {
+    permissionGuard = Container.resolve<IPermissionGuard>(Tokens.IPermissionGuard);
+  } catch {
+    logger.warn('PermissionGuard not registered; SDK permissions will be denied');
+  }
+
+  let approvalProvider: IUserApprovalProvider | undefined;
+  try {
+    approvalProvider = Container.resolve<IUserApprovalProvider>(Tokens.IUserApprovalProvider);
+  } catch {
+    logger.debug('Approval provider not registered; SDK approvals will be denied');
+  }
+
+  const copilotClient = new CopilotClient(
+    logger,
+    tracer,
+    toolRegistry,
+    permissionGuard,
+    approvalProvider,
+    authService,
+    undefined,
+    copilotEventBus
+  );
   Container.registerInstance<ICopilotClient>(Tokens.ICopilotClient, copilotClient);
 
   // Register AgentSessionManager (singleton)

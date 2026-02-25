@@ -10,6 +10,7 @@ export interface ApprovalRequest {
   readonly command: string;
   readonly args: string[];
   readonly reason: string;
+  readonly kind?: 'exec' | 'shell' | 'write' | 'read' | 'url' | 'mcp';
 }
 
 export interface IUserApprovalProvider {
