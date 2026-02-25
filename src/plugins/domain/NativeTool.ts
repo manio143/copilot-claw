@@ -9,10 +9,11 @@
  * const tool = new NativeTool(
  *   'calculator',
  *   'Perform calculations',
- *   '/path/to/plugin/tools/calculator.js',
+ *   'tools/calculator.js',
  *   'calculate',
  *   { type: 'object', properties: { expression: { type: 'string' } } },
- *   PluginId.create('math-plugin')
+ *   PluginId.create('math-plugin'),
+ *   '/path/to/plugin'
  * );
  * 
  * const result = await tool.execute({ expression: '2 + 2' });
@@ -26,6 +27,7 @@ import { PluginId } from './value-objects/PluginId.js';
 import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
 import * as path from 'path';
 import { pathToFileURL } from 'url';
+import { IUserApprovalProvider } from '../../tools/builtin/IUserApprovalProvider.js';
 
 /**
  * Type for native tool function
@@ -41,6 +43,8 @@ export class NativeTool implements ITool {
   
   private readonly modulePath: string;
   private readonly exportName: string;
+  private readonly pluginRoot: string;
+  private readonly approvalProvider?: IUserApprovalProvider;
   private toolFunction: NativeToolFunction | null = null;
 
   constructor(
@@ -49,7 +53,9 @@ export class NativeTool implements ITool {
     modulePath: string,
     exportName: string,
     schema: JSONSchema,
-    pluginId: PluginId
+    pluginId: PluginId,
+    pluginRoot: string,
+    approvalProvider?: IUserApprovalProvider
   ) {
     this.name = name;
     this.description = description;
@@ -57,6 +63,8 @@ export class NativeTool implements ITool {
     this.exportName = exportName;
     this.schema = schema;
     this.pluginId = pluginId;
+    this.pluginRoot = pluginRoot;
+    this.approvalProvider = approvalProvider;
   }
 
   /**
@@ -69,10 +77,13 @@ export class NativeTool implements ITool {
     }
 
     try {
-      // Resolve absolute path
-      const absolutePath = path.isAbsolute(this.modulePath)
-        ? this.modulePath
-        : path.resolve(process.cwd(), this.modulePath);
+      const absolutePath = path.resolve(this.pluginRoot, this.modulePath);
+
+      if (!this.isPathWithinRoot(absolutePath, this.pluginRoot)) {
+        return Result.fail(
+          new Error(`Native tool module path must be within plugin directory: ${this.modulePath}`)
+        );
+      }
 
       // Convert to file URL for dynamic import
       const moduleUrl = pathToFileURL(absolutePath).href;
@@ -108,6 +119,11 @@ export class NativeTool implements ITool {
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
     try {
+      const approvalResult = await this.ensureApproved();
+      if (approvalResult) {
+        return approvalResult;
+      }
+
       // Load module if not already loaded
       const loadResult = await this.loadModule();
       if (loadResult.isFailure()) {
@@ -129,5 +145,45 @@ export class NativeTool implements ITool {
       const err = error as Error;
       return Result.fail(new Error(`Unexpected error executing native tool: ${err.message}`));
     }
+  }
+
+  private isPathWithinRoot(targetPath: string, rootPath: string): boolean {
+    const normalizedRoot = path.resolve(rootPath);
+    const normalizedTarget = path.resolve(targetPath);
+    return normalizedTarget === normalizedRoot
+      ? true
+      : normalizedTarget.startsWith(normalizedRoot + path.sep);
+  }
+
+  private async ensureApproved(): Promise<Result<ToolResult, Error> | null> {
+    const reason = `Plugin tool "${this.name}" from "${this.pluginId.value}" requires approval`;
+
+    if (!this.approvalProvider) {
+      return Result.ok(ToolResult.success({
+        stdout: '',
+        stderr: `APPROVAL REQUIRED: ${reason}`,
+        exitCode: 126,
+        timedOut: false,
+        approvalRequired: true,
+      }));
+    }
+
+    const approved = await this.approvalProvider.requestApproval({
+      command: this.name,
+      args: [],
+      reason,
+    });
+
+    if (!approved) {
+      return Result.ok(ToolResult.success({
+        stdout: '',
+        stderr: `DENIED: User denied approval for "${this.name}"`,
+        exitCode: 126,
+        timedOut: false,
+        denied: true,
+      }));
+    }
+
+    return null;
   }
 }

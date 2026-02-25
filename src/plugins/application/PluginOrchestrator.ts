@@ -32,6 +32,7 @@ import { PluginWatcher } from './PluginWatcher.js';
 import { IPlatformPaths } from '../../core/interfaces/IPlatformPaths.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
 import { ITool } from '../../tools/domain/interfaces/ITool.js';
+import { IUserApprovalProvider } from '../../tools/builtin/IUserApprovalProvider.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 
@@ -81,7 +82,9 @@ export class PluginOrchestrator implements IPluginOrchestrator {
     private readonly tracer?: ITracer,
     private readonly eventBus?: IEventBus,
     private readonly platformPaths?: IPlatformPaths,
-    private readonly toolRegistry?: IToolRegistry
+    private readonly toolRegistry?: IToolRegistry,
+    private readonly approvalProvider?: IUserApprovalProvider,
+    private readonly trustedPluginRoots: string[] = []
   ) {}
 
   /**
@@ -281,6 +284,12 @@ export class PluginOrchestrator implements IPluginOrchestrator {
       span.setAttribute('plugin.path', discovered.path);
 
       try {
+        if (!this.isTrustedPluginPath(discovered.path)) {
+          return Result.fail(new Error(
+            `Plugin path "${discovered.path}" is not within trusted plugin directories`
+          ));
+        }
+
         let manifest: PluginManifest;
 
         if (discovered.manifestPath) {
@@ -363,7 +372,12 @@ export class PluginOrchestrator implements IPluginOrchestrator {
         if (manifest.tools.length > 0) {
           // Import PluginToolFactory dynamically to avoid circular dependency
           const { PluginToolFactory } = await import('./PluginToolFactory.js');
-          const toolFactory = new PluginToolFactory(this.logger!, this.tracer!);
+          const toolFactory = new PluginToolFactory(
+            this.logger!,
+            this.tracer!,
+            this.approvalProvider,
+            this.trustedPluginRoots
+          );
           
           const toolsResult = await toolFactory.createTools(
             manifest.tools,
@@ -959,6 +973,24 @@ export class PluginOrchestrator implements IPluginOrchestrator {
       tool.pluginId !== undefined &&
       typeof tool.execute === 'function'
     );
+  }
+
+  private isTrustedPluginPath(pluginPath: string): boolean {
+    if (this.trustedPluginRoots.length === 0) {
+      return false;
+    }
+
+    return this.trustedPluginRoots.some((root) => {
+      return this.isPathWithinRoot(pluginPath, root);
+    });
+  }
+
+  private isPathWithinRoot(targetPath: string, rootPath: string): boolean {
+    const normalizedRoot = path.resolve(rootPath);
+    const normalizedTarget = path.resolve(targetPath);
+    return normalizedTarget === normalizedRoot
+      ? true
+      : normalizedTarget.startsWith(normalizedRoot + path.sep);
   }
 
   /**

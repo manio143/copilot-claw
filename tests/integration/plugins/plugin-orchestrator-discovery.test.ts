@@ -71,6 +71,7 @@ describe('PluginOrchestrator Discovery Integration', () => {
   let mockTracer: ReturnType<typeof createMockTracer>;
   let mockEventBus: ReturnType<typeof createMockEventBus>;
   let mockPlatformPaths: ReturnType<typeof createMockPlatformPaths>;
+  let fixturesDir: string;
 
   beforeEach(() => {
     repository = new InMemoryPluginRepository();
@@ -80,7 +81,7 @@ describe('PluginOrchestrator Discovery Integration', () => {
     mockPlatformPaths = createMockPlatformPaths();
 
     // Point to test fixtures
-    const fixturesDir = path.join(__dirname, '../../fixtures/plugins-discovery');
+    fixturesDir = path.join(__dirname, '../../fixtures/plugins-discovery');
     mockPlatformPaths.getSkillsDir.mockReturnValue(fixturesDir);
     mockPlatformPaths.getWorkspaceDir.mockReturnValue('/tmp/workspace');
 
@@ -114,7 +115,11 @@ describe('PluginOrchestrator Discovery Integration', () => {
       conflictDetector,
       mockLogger,
       mockTracer,
-      mockEventBus
+      mockEventBus,
+      mockPlatformPaths,
+      undefined,
+      undefined,
+      [fixturesDir]
     );
   });
 
@@ -227,7 +232,11 @@ describe('PluginOrchestrator Discovery Integration', () => {
         conflictDetector,
         mockLogger,
         mockTracer,
-        mockEventBus
+        mockEventBus,
+        mockPlatformPaths,
+        undefined,
+        undefined,
+        ['/nonexistent/path', '/tmp/workspace']
       );
 
       const result = await testOrchestrator.discoverAndLoadAll();

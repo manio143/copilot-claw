@@ -130,7 +130,10 @@ describe('PluginOrchestrator - State Preservation', () => {
       mockLogger,
       mockTracer,
       mockEventBus,
-      mockPlatformPaths
+      mockPlatformPaths,
+      undefined,
+      undefined,
+      [testDir]
     );
   });
 

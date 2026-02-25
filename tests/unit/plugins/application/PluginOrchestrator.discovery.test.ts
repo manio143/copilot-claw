@@ -86,6 +86,8 @@ describe('PluginOrchestrator - Discovery Integration', () => {
       mockTracer
     );
 
+    const trustedRoots = ['/path', '/valid', '/invalid', '/plugin', '/plugin1', '/plugin2'];
+
     orchestrator = new PluginOrchestrator(
       mockLoadHandler,
       mockListHandler,
@@ -96,7 +98,11 @@ describe('PluginOrchestrator - Discovery Integration', () => {
       mockConflictDetector,
       mockLogger,
       mockTracer,
-      mockEventBus
+      mockEventBus,
+      undefined,
+      undefined,
+      undefined,
+      trustedRoots
     );
   });
 
@@ -209,6 +215,29 @@ describe('PluginOrchestrator - Discovery Integration', () => {
 
       expect(result.isFailure()).toBe(true);
       expect(result.getError().message).toContain('Discovery failed');
+    });
+
+    it('should reject plugins outside trusted directories', async () => {
+      const discovered: DiscoveredPlugin[] = [
+        { path: '/untrusted/plugin', manifestPath: '/untrusted/plugin/skill.json' },
+      ];
+      mockDiscoveryService.discoverFromConfig.mockResolvedValue(Result.ok(discovered));
+
+      const fs = require('fs/promises');
+      jest.spyOn(fs, 'readFile').mockResolvedValue('{"name":"plugin","version":"1.0.0","type":"skill"}');
+
+      mockConflictDetector.detectConflicts.mockResolvedValue(Result.ok([]));
+
+      const result = await orchestrator.discoverAndLoadAll();
+
+      expect(result.isSuccess()).toBe(true);
+      expect(result.getValue()).toHaveLength(0);
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.stringContaining('Failed to load plugin'),
+        expect.objectContaining({
+          error: expect.stringContaining('trusted plugin directories'),
+        })
+      );
     });
 
     it('should fail when discovery services are not configured', async () => {

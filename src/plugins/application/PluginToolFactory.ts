@@ -20,12 +20,15 @@ import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
 import { Result } from '../../core/types/Result.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
+import { IUserApprovalProvider } from '../../tools/builtin/IUserApprovalProvider.js';
 import * as path from 'path';
 
 export class PluginToolFactory {
   constructor(
     private readonly logger: ILogger,
-    private readonly tracer: ITracer
+    private readonly tracer: ITracer,
+    private readonly approvalProvider?: IUserApprovalProvider,
+    private readonly trustedPluginRoots: string[] = []
   ) {}
 
   /**
@@ -48,6 +51,12 @@ export class PluginToolFactory {
       try {
         const tools: ITool[] = [];
         const errors: Array<{ toolName: string; error: string }> = [];
+
+        if (!this.isTrustedPluginPath(pluginPath)) {
+          return Result.fail(new Error(
+            `Plugin path "${pluginPath}" is not within trusted plugin directories`
+          ));
+        }
 
         for (const toolDef of toolDefinitions) {
           const toolResult = await this.createTool(toolDef, pluginId, pluginPath);
@@ -149,6 +158,7 @@ export class PluginToolFactory {
         input: toolDef.input,
         output: toolDef.output,
         cwd: pluginPath, // Execute in plugin directory
+        approvalProvider: this.approvalProvider,
       }
     );
 
@@ -174,10 +184,20 @@ export class PluginToolFactory {
 
     const exportName = toolDef.export || 'default';
 
-    // Resolve module path relative to plugin directory
-    const modulePath = path.isAbsolute(toolDef.module)
-      ? toolDef.module
-      : path.join(pluginPath, toolDef.module);
+    if (path.isAbsolute(toolDef.module)) {
+      return Result.fail(
+        new Error(`Native tool '${name}' module path must be relative to the plugin directory`)
+      );
+    }
+
+    const modulePath = toolDef.module;
+    const resolvedModulePath = path.resolve(pluginPath, modulePath);
+
+    if (!this.isPathWithinRoot(resolvedModulePath, pluginPath)) {
+      return Result.fail(
+        new Error(`Native tool '${name}' module path must be within the plugin directory`)
+      );
+    }
 
     const tool = new NativeTool(
       name,
@@ -185,7 +205,9 @@ export class PluginToolFactory {
       modulePath,
       exportName,
       schema,
-      pluginId
+      pluginId,
+      pluginPath,
+      this.approvalProvider
     );
 
     return Result.ok(tool);
@@ -215,5 +237,23 @@ export class PluginToolFactory {
       type: 'object',
       properties: {},
     };
+  }
+
+  private isTrustedPluginPath(pluginPath: string): boolean {
+    if (this.trustedPluginRoots.length === 0) {
+      return false;
+    }
+
+    return this.trustedPluginRoots.some((root) => {
+      return this.isPathWithinRoot(pluginPath, root);
+    });
+  }
+
+  private isPathWithinRoot(targetPath: string, rootPath: string): boolean {
+    const normalizedRoot = path.resolve(rootPath);
+    const normalizedTarget = path.resolve(targetPath);
+    return normalizedTarget === normalizedRoot
+      ? true
+      : normalizedTarget.startsWith(normalizedRoot + path.sep);
   }
 }

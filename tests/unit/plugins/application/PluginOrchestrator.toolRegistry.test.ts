@@ -102,7 +102,9 @@ describe('PluginOrchestrator - Tool Registry Integration', () => {
       mockTracer,
       undefined, // event bus
       undefined, // platform paths
-      mockToolRegistry
+      mockToolRegistry,
+      undefined,
+      ['/test']
     );
   });
 

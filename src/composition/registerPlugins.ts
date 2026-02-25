@@ -18,11 +18,23 @@ import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
+import { IUserApprovalProvider } from '../tools/builtin/IUserApprovalProvider.js';
 import { AppConfig } from '../core/config/AppConfig.js';
+import * as path from 'path';
 
 /**
  * Register plugin slice dependencies
  */
+const parseEnvSkillDirs = (): string[] => {
+  const envVar = process.env.OPENCLAW_LITE_SKILL_DIRS;
+  if (!envVar || envVar.trim() === '') {
+    return [];
+  }
+
+  const separator = process.platform === 'win32' ? ';' : ':';
+  return envVar.split(separator).filter((dir) => dir.trim().length > 0);
+};
+
 export async function registerPlugins(): Promise<void> {
   // Resolve configuration and dependencies
   const config = Container.resolve<AppConfig>(Tokens.AppConfig);
@@ -102,6 +114,22 @@ export async function registerPlugins(): Promise<void> {
     logger.debug('Tool registry not available during plugin registration');
   }
 
+  // Try to resolve approval provider (registered by CLI layer)
+  let approvalProvider: IUserApprovalProvider | undefined;
+  try {
+    approvalProvider = Container.resolve<IUserApprovalProvider>(Tokens.IUserApprovalProvider);
+  } catch {
+    // Not registered — plugin tools will return approval-required status instead
+  }
+
+  const envSkillDirs = parseEnvSkillDirs();
+  const defaultSkillDir = platformPaths.getSkillsDir();
+  const workspaceSkillDir = path.join(platformPaths.getWorkspaceDir(), 'skills');
+  const trustedPluginRoots = (config.plugins?.searchPaths?.length
+    ? config.plugins.searchPaths
+    : [defaultSkillDir, workspaceSkillDir]
+  ).concat(envSkillDirs);
+
   // Register PluginOrchestrator (main facade) - with discovery services (PBI-1.2, Task 2.8)
   const orchestrator = new PluginOrchestrator(
     loadPluginHandler,
@@ -115,7 +143,9 @@ export async function registerPlugins(): Promise<void> {
     tracer,
     eventBus,
     platformPaths,
-    toolRegistry
+    toolRegistry,
+    approvalProvider,
+    trustedPluginRoots
   );
 
   Container.registerInstance<IPluginOrchestrator>(

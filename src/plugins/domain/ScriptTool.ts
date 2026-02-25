@@ -25,6 +25,7 @@ import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
 import { PluginId } from './value-objects/PluginId.js';
 import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
 import { spawn } from 'child_process';
+import { IUserApprovalProvider } from '../../tools/builtin/IUserApprovalProvider.js';
 
 export interface ScriptToolOptions {
   /** How to pass input: 'stdin' or 'args' */
@@ -41,6 +42,9 @@ export interface ScriptToolOptions {
   
   /** Timeout in milliseconds (default: 30000) */
   timeoutMs?: number;
+
+  /** Optional approval provider for gated execution */
+  approvalProvider?: IUserApprovalProvider;
 }
 
 export class ScriptTool implements ITool {
@@ -51,6 +55,7 @@ export class ScriptTool implements ITool {
   
   private readonly command: string[];
   private readonly options: ScriptToolOptions;
+  private readonly approvalProvider?: IUserApprovalProvider;
 
   constructor(
     name: string,
@@ -71,7 +76,9 @@ export class ScriptTool implements ITool {
       timeoutMs: options.timeoutMs || 30000,
       cwd: options.cwd,
       env: options.env,
+      approvalProvider: options.approvalProvider,
     };
+    this.approvalProvider = options.approvalProvider;
   }
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
@@ -81,6 +88,11 @@ export class ScriptTool implements ITool {
       // Build command arguments
       const args = this.buildArguments(params);
       const [cmd, ...cmdArgs] = [...this.command, ...args];
+
+      const approvalResult = await this.ensureApproved(cmd, cmdArgs);
+      if (approvalResult) {
+        return approvalResult;
+      }
 
       return new Promise((resolve) => {
         const child = spawn(cmd, cmdArgs, {
@@ -143,6 +155,38 @@ export class ScriptTool implements ITool {
     } catch (error) {
       return Result.fail(error as Error);
     }
+  }
+
+  private async ensureApproved(command: string, args: string[]): Promise<Result<ToolResult, Error> | null> {
+    const reason = `Plugin tool "${this.name}" from "${this.pluginId.value}" requires approval`;
+
+    if (!this.approvalProvider) {
+      return Result.ok(ToolResult.success({
+        stdout: '',
+        stderr: `APPROVAL REQUIRED: ${reason}. Command: ${command} ${args.join(' ')}`,
+        exitCode: 126,
+        timedOut: false,
+        approvalRequired: true,
+      }));
+    }
+
+    const approved = await this.approvalProvider.requestApproval({
+      command,
+      args,
+      reason,
+    });
+
+    if (!approved) {
+      return Result.ok(ToolResult.success({
+        stdout: '',
+        stderr: `DENIED: User denied approval for "${command} ${args.join(' ')}"`,
+        exitCode: 126,
+        timedOut: false,
+        denied: true,
+      }));
+    }
+
+    return null;
   }
 
   /**
