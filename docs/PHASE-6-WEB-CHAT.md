@@ -2,15 +2,15 @@
 
 Localhost-only web chat UI with WebSocket communication, streaming responses, tool approval, and desktop notifications.
 
-**Reference:** [RESEARCH-web-chat.md](./RESEARCH-web-chat.md) | [DESIGN-web-ui-messages.md](./DESIGN-web-ui-messages.md)
+**Reference:** [RESEARCH-web-chat.md](./RESEARCH-web-chat.md) | [DESIGN-web-ui-messages.md](./DESIGN-web-ui-messages.md) | [DESIGN-unified-permissions.md](./DESIGN-unified-permissions.md)
 
 ---
 
-## PBI-6.1: Streaming, Tool Events & Abort on AgentSessionManager
+## PBI-6.1: Streaming, Abort & Unified Permission Guard
 
-**Goal:** Expose SDK streaming deltas, tool events, and abort through the session manager so any frontend (web, future TUI) can consume them.
+**Goal:** Expose SDK streaming deltas, tool events, and abort through the session manager. Extend the safety guard into a unified `PermissionGuard` that handles both our custom tools and SDK built-in tool permissions via `onPermissionRequest`.
 
-**Changes:**
+### Part A: Streaming & Abort
 
 1. **`CopilotClient`** — Add `registerStreamingCallback(sessionId, cb)` parallel to existing `transcriptCallbacks`. In the `session.on()` handler, emit:
    - `assistant.message_delta` → `{ type: 'delta', messageId, content }`
@@ -45,14 +45,79 @@ Localhost-only web chat UI with WebSocket communication, streaming responses, to
      | { type: 'tool_complete'; callId: string; name: string; success: boolean; result?: string };
    ```
 
+### Part B: Unified Permission Guard
+
+6. **Rename `CommandSafetyGuard` → `PermissionGuard`** (keep `CommandSafetyGuard` as deprecated alias for backward compat). New interface `IPermissionGuard`:
+   ```typescript
+   interface IPermissionGuard {
+     evaluateCommand(command, args, context, options?): Promise<SafetyDecision>;
+     evaluateSDKRequest(request: SDKPermissionRequest): Promise<SafetyDecision>;
+   }
+   
+   interface SDKPermissionRequest {
+     kind: 'shell' | 'write' | 'read' | 'mcp' | 'url';
+     command?: string;
+     path?: string;
+     url?: string;
+     serverName?: string;
+     toolName?: string;
+     [key: string]: unknown;
+   }
+   ```
+
+7. **`PermissionGuard.evaluateSDKRequest()`** — Route by `kind`:
+   - `shell` → delegate to existing `evaluateCommand()` (reuse all pattern rules)
+   - `read` → allow workspace + `/tmp`, block sensitive paths, approve rest
+   - `write` → allow workspace, block system paths, approve rest
+   - `url` → approve all (user decides)
+   - `mcp` → allow configured servers, approve unknown
+
+8. **Wire SDK `onPermissionRequest`** in `CopilotClient.createSession()` and `resumeSession()`:
+   ```typescript
+   onPermissionRequest: async (request) => {
+     const decision = await permissionGuard.evaluateSDKRequest(request);
+     if (decision.action === 'allow') return { kind: 'approved' };
+     if (decision.action === 'block') return { kind: 'denied-by-rules' };
+     // action === 'approve' → ask user
+     const approved = await approvalProvider.requestApproval({
+       command: extractDescription(request),
+       args: extractArgs(request),
+       reason: decision.reason,
+       kind: request.kind,
+     });
+     return approved
+       ? { kind: 'approved' }
+       : { kind: 'denied-interactively-by-user' };
+   }
+   ```
+   Pass `IPermissionGuard` + `IUserApprovalProvider` to `CopilotClient` constructor (or inject via `AgentSessionManager`).
+
+9. **Extend `ApprovalRequest`** — Add optional `kind` field:
+   ```typescript
+   interface ApprovalRequest {
+     readonly command: string;
+     readonly args: string[];
+     readonly reason: string;
+     readonly kind?: 'exec' | 'shell' | 'write' | 'read' | 'url' | 'mcp';
+   }
+   ```
+
+10. **Update `ExecTool`** — Use `IPermissionGuard.evaluateCommand()` instead of `ICommandSafetyGuard.evaluate()`.
+
 **Acceptance Criteria:**
 - [ ] `onStreamingEvent` fires for every delta token from the SDK
 - [ ] `onToolEvent` fires for tool start/progress/complete
 - [ ] `abort()` cancels an in-flight `sendMessage()` call
-- [ ] All existing tests still pass (no breaking changes)
-- [ ] Unit tests for new callbacks using `MockCopilotClient`
+- [ ] SDK `onPermissionRequest` routes through `PermissionGuard`
+- [ ] `PermissionGuard` handles all 5 SDK permission kinds (shell/read/write/url/mcp)
+- [ ] Shell permissions reuse existing command pattern rules
+- [ ] Read/write permissions respect workspace boundary + sensitive paths
+- [ ] `approve` decisions route to `IUserApprovalProvider` (works with both CLI and future Web)
+- [ ] All existing tests still pass (rename is backward-compatible)
+- [ ] Unit tests for new permission kinds + SDK request evaluation
+- [ ] Unit tests for streaming/abort callbacks using `MockCopilotClient`
 
-**Estimated LOC:** ~150 (impl + types) + ~200 (tests)
+**Estimated LOC:** ~300 (impl + types) + ~400 (tests)
 
 ---
 
@@ -111,7 +176,7 @@ class WebApprovalProvider implements IUserApprovalProvider {
 
 Registered in DI container by `WebCommand` (replaces `CLIApprovalProvider`).
 
-**Also wire SDK's `onPermissionRequest`:** In session creation config, add a handler that converts SDK permission requests (`kind: 'shell'|'write'|'read'|'mcp'|'url'`) into the same WS approval flow. This ensures both our custom tools and SDK built-in tools route through the web UI for approval.
+**Also wire SDK's `onPermissionRequest`:** Already handled in PBI-6.1 via the unified `PermissionGuard`. The `WebApprovalProvider` receives approval requests from the same pipeline — no SDK-specific logic needed here.
 
 **Behaviour:**
 - On WS connect: send `status` + `history` (replay from `getHistory()` / SDK `getMessages()`)
@@ -129,7 +194,7 @@ Registered in DI container by `WebCommand` (replaces `CLIApprovalProvider`).
 - [ ] Abort stops in-flight request
 - [ ] Approval requests are sent to browser and block until user responds
 - [ ] Approval timeout (60s) auto-denies
-- [ ] SDK `onPermissionRequest` routes through the same approval bridge
+- [ ] SDK `onPermissionRequest` approvals route through WS (via unified PermissionGuard from 6.1)
 - [ ] Multiple WS clients receive broadcasts; first approval response wins
 - [ ] Concurrent sends are rejected with error
 - [ ] Unit tests with mock WS client + mock session manager
@@ -232,7 +297,7 @@ openclaw-lite web --model gpt-5  # Model selection (same as start)
 1. Bootstrap application
 2. **Register `WebApprovalProvider`** in DI container (replaces `CLIApprovalProvider`)
 3. Create `AgentSessionManager` (same as `StartCommand`)
-4. Initialize + start session, passing `onPermissionRequest` handler that routes to `WebApprovalProvider`
+4. Initialize + start session (SDK `onPermissionRequest` already wired via `PermissionGuard` in 6.1)
 5. Create `WebServer` with session manager + `WebApprovalProvider`
 6. Start server, print URL to console
 7. If `--open`, launch default browser (`xdg-open` / `open` / `start`)
@@ -241,7 +306,7 @@ openclaw-lite web --model gpt-5  # Model selection (same as start)
 **Acceptance Criteria:**
 - [ ] `openclaw-lite web` starts server and prints URL
 - [ ] `WebApprovalProvider` is registered (not `CLIApprovalProvider`)
-- [ ] SDK `onPermissionRequest` is wired to approval bridge
+- [ ] SDK `onPermissionRequest` approvals appear in web UI (via PermissionGuard pipeline)
 - [ ] `--port` configures port
 - [ ] `--open` launches default browser
 - [ ] `--model` / `--temperature` / `--max-tokens` work (same as `start`)
@@ -256,11 +321,11 @@ openclaw-lite web --model gpt-5  # Model selection (same as start)
 
 | PBI | Description | Est. LOC | Dependencies |
 |-----|-------------|----------|--------------|
-| 6.1 | Streaming, tool events & abort callbacks | ~350 | None |
+| 6.1 | Streaming, abort & unified PermissionGuard | ~700 | None |
 | 6.2 | WebSocket server, protocol & approval bridge | ~750 | 6.1 |
 | 6.3 | Web UI (HTML) with rich message rendering | ~600 | 6.2 |
 | 6.4 | `web` CLI command + DI wiring | ~230 | 6.2, 6.3 |
-| **Total** | | **~1930** | |
+| **Total** | | **~2280** | |
 
 ### Execution Order
 6.1 → 6.2 → 6.3 (can parallel with 6.4) → 6.4
