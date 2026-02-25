@@ -51,6 +51,7 @@
     "reflect-metadata": "^0.1.13",
     "tsyringe": "^4.8.0",
     "uuid": "^13.0.0",
+    "ws": "^8.19.0",
     "zod": "^3.22.0"
   },
   "devDependencies": {
@@ -58,6 +59,7 @@
     "@types/jest": "^29.5.14",
     "@types/node": "^20.19.33",
     "@types/uuid": "^10.0.0",
+    "@types/ws": "^8.18.1",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@typescript-eslint/parser": "^6.21.0",
     "eslint": "^8.57.1",

@@ -30,6 +30,7 @@ import { DomainError } from '../../../core/errors/DomainError.js';
 import { IMessageBroker } from '../../../communication/domain/IMessageBroker.js';
 import { SessionTranscript } from '../value-objects/SessionTranscript.js';
 import type { StreamingEvent, ToolEvent } from '../events/StreamingEvents.js';
+import type { Message } from './ICopilotClient.js';
 
 /**
  * Agent session configuration
@@ -131,6 +132,11 @@ export interface IAgentSessionManager {
    * Get the underlying Copilot SDK session ID.
    */
   getSessionId(): string | null;
+
+  /**
+   * Get conversation history.
+   */
+  getHistory(): Promise<Result<Message[], Error>>;
 
   /**
    * Execute a tool

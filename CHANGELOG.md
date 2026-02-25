@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **PBI-6.2: WebSocket Server & Approval Bridge** (2026-02-25)
+  - HTTP server with CSP headers serving static web assets from src/web/static
+  - WebSocket protocol handler with status/history, streaming, tool events, and abort
+  - WebApprovalProvider bridging tool approvals over WebSocket with 60s timeout
+  - Broadcast mode for multi-client streaming with concurrency guard
 - **PBI-6.1: Streaming, Abort & Unified PermissionGuard** (2026-02-25)
   - StreamingEvent/ToolEvent types and session callbacks for deltas and tool events
   - CopilotClient abortSession support with SDK abort routing
