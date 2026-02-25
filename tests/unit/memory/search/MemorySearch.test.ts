@@ -271,4 +271,44 @@ describe('MemorySearch', () => {
     expect(response.method).toBe('semantic'); // Tried semantic but fell back
     expect(mockLogger.warn).toHaveBeenCalled();
   });
+
+  it('should parameterize keyword search LIKE clauses', async () => {
+    const db = {
+      run: jest.fn(),
+      all: jest.fn().mockResolvedValue([]),
+    };
+    const search = new MemorySearch(db as any, null, mockLogger as any);
+
+    const query = "alpha%' OR 1=1 --";
+    await search.search({ query, keywordOnly: true, sources: ['memory'] });
+
+    const [sql, ...params] = db.all.mock.calls[0];
+    expect(sql).toContain('LOWER(content) LIKE ?');
+    expect(sql).not.toContain(query);
+    expect(params).toContain(`%${query.toLowerCase().split(/\s+/)[0]}%`);
+  });
+
+  it('should parameterize role filters in conversation search', async () => {
+    const db = {
+      run: jest.fn(),
+      all: jest.fn().mockResolvedValue([]),
+    };
+    const provider = createMockProvider();
+    const search = new MemorySearch(db as any, provider, mockLogger as any);
+
+    await search.search({
+      query: 'test',
+      sources: ['conversation'],
+      roles: ['user', 'assistant'],
+    });
+
+    const conversationCall = db.all.mock.calls.find(
+      ([sql]: [string]) => sql.includes('conversation_messages')
+    );
+
+    expect(conversationCall).toBeDefined();
+    const [sql, ...params] = conversationCall as [string, ...any[]];
+    expect(sql).toContain('role IN (?,?)');
+    expect(params).toEqual(expect.arrayContaining(['user', 'assistant']));
+  });
 });

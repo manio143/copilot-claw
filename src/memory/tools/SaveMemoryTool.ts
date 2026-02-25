@@ -209,16 +209,17 @@ export class SaveMemoryTool implements ITool {
     if (words.length < 3) return false;
 
     // Check if any existing chunk contains most of these words
-    const likeConditions = words.slice(0, 5).map(w => `LOWER(content) LIKE '%${w}%'`);
+    const likeConditions = words.slice(0, 5).map(() => 'LOWER(content) LIKE ?');
+    const likeParams = words.slice(0, 5).map(word => `%${word}%`);
     const sql = `
       SELECT content FROM memory_chunks 
       WHERE ${likeConditions.join(' AND ')}
-      AND source = 'agent-memory'
+      AND source = ?
       LIMIT 1
     `;
 
     try {
-      const row = await this.db.get<{ content: string }>(sql);
+      const row = await this.db.get<{ content: string }>(sql, ...likeParams, 'agent-memory');
       return row !== undefined;
     } catch {
       return false; // Don't block saves on dedup errors

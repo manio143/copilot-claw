@@ -157,7 +157,8 @@ export class MemorySearch {
     // Tag filter
     if (options.tags && options.tags.length > 0) {
       for (const tag of options.tags) {
-        conditions.push(`list_contains(tags, '${tag}')`);
+        conditions.push('list_contains(tags, ?)');
+        params.push(tag);
       }
     }
 
@@ -231,8 +232,9 @@ export class MemorySearch {
       params.push(options.sessionId);
     }
     if (options.roles && options.roles.length > 0) {
-      const roleList = options.roles.map(r => `'${r}'`).join(',');
-      conditions.push(`role IN (${roleList})`);
+      const rolePlaceholders = options.roles.map(() => '?').join(',');
+      conditions.push(`role IN (${rolePlaceholders})`);
+      params.push(...options.roles);
     }
     if (options.dateFrom) {
       conditions.push('created_at >= ?');
@@ -298,7 +300,8 @@ export class MemorySearch {
     if (queryWords.length === 0) return [];
 
     // Build ILIKE conditions
-    const likeConditions = queryWords.map(w => `LOWER(content) LIKE '%${w}%'`);
+    const likeConditions = queryWords.map(() => 'LOWER(content) LIKE ?');
+    const likeParams = queryWords.map(w => `%${w}%`);
     const matchClause = likeConditions.join(' AND ');
 
     // Search memory chunks
@@ -311,7 +314,7 @@ export class MemorySearch {
           ORDER BY importance DESC
           LIMIT 50
         `;
-        const rows = await this.db.all<any>(sql);
+        const rows = await this.db.all<any>(sql, ...likeParams);
 
         for (const row of rows) {
           const createdAt = new Date(row.created_at);
@@ -343,7 +346,7 @@ export class MemorySearch {
     if (sources.includes('conversation')) {
       try {
         const conditions = [matchClause];
-        const params: any[] = [];
+        const params: any[] = [...likeParams];
 
         if (options.sessionId) {
           conditions.push('session_id = ?');

@@ -117,6 +117,30 @@ describe('SaveMemoryTool', () => {
     expect(data.reason).toContain('similar memory already exists');
   });
 
+  it('parameterizes duplicate detection query', async () => {
+    const spy = jest.spyOn(db, 'get').mockResolvedValueOnce(undefined);
+    const content = "Alpha beta%' OR 1=1 -- gamma delta";
+
+    await tool.execute({ content, category: 'decision' });
+
+    const [sql, ...params] = spy.mock.calls[0];
+    expect(sql).toContain('LOWER(content) LIKE ?');
+    expect(sql).not.toContain(content);
+    expect(params).toContain('agent-memory');
+    spy.mockRestore();
+  });
+
+  it('detects duplicates with quoted words safely', async () => {
+    const content = "O'Reilly guidelines recommend TypeScript strict mode for reliability.";
+
+    await tool.execute({ content, category: 'context' });
+    const result2 = await tool.execute({ content, category: 'context' });
+
+    const data = result2.getValue().getData();
+    expect(data.saved).toBe(false);
+    expect(data.reason).toContain('similar memory already exists');
+  });
+
   it('auto-extracts tags from content', async () => {
     const result = await tool.execute({
       content: 'The TypeScript compiler requires strict mode enabled in tsconfig.json for this project.',
