@@ -6,14 +6,20 @@
  *  2. LLM fallback for ambiguous commands (optional)
  *  3. User approval for elevated/external operations
  *
- * ExecTool runs commands through the shell (/bin/sh), so pipes,
- * redirects, and globs are supported. The safety guard is the
- * primary security layer — it evaluates the base command and args
- * before execution is allowed.
+ * ExecTool can run commands with or without a shell. When shell
+ * mode is enabled, pipes, redirects, and globs are supported. The
+ * safety guard evaluates full command strings and individual
+ * segments before execution is allowed.
  */
 
 import { resolve, relative } from 'path';
 import { ILogger } from '../../core/interfaces/ILogger.js';
+import {
+  containsCommandSubstitution,
+  containsShellMetacharacters,
+  parseCommandLine,
+  splitShellSegments,
+} from './commandParsing.js';
 
 // ── Types ────────────────────────────────────────────────────────
 
@@ -30,8 +36,18 @@ export interface CommandContext {
   readonly workspacePath: string;
 }
 
+export interface CommandEvaluationOptions {
+  readonly rawCommand?: string;
+  readonly allowShell?: boolean;
+}
+
 export interface ICommandSafetyGuard {
-  evaluate(command: string, args: string[], context: CommandContext): Promise<SafetyDecision>;
+  evaluate(
+    command: string,
+    args: string[],
+    context: CommandContext,
+    options?: CommandEvaluationOptions,
+  ): Promise<SafetyDecision>;
 }
 
 /**
@@ -108,6 +124,82 @@ export class CommandSafetyGuard implements ICommandSafetyGuard {
   ) {}
 
   async evaluate(
+    command: string,
+    args: string[],
+    context: CommandContext,
+    options?: CommandEvaluationOptions,
+  ): Promise<SafetyDecision> {
+    const rawCommand = options?.rawCommand;
+    const allowShell = options?.allowShell ?? false;
+
+    if (rawCommand) {
+      if (!allowShell && containsShellMetacharacters(rawCommand)) {
+        return {
+          action: 'block',
+          reason: 'Shell metacharacters are not allowed without shell mode',
+        };
+      }
+
+      if (allowShell && containsCommandSubstitution(rawCommand)) {
+        return {
+          action: 'block',
+          reason: 'Command substitution is not allowed in shell mode',
+        };
+      }
+
+      if (allowShell) {
+        const segments = splitShellSegments(rawCommand);
+        if (segments.length > 1) {
+          return this.evaluateSegments(segments, context);
+        }
+
+        const parsed = parseCommandLine(rawCommand);
+        command = parsed.command || command;
+        args = parsed.args.length > 0 ? parsed.args : args;
+      }
+    }
+
+    return this.evaluateSingleCommand(command, args, context);
+  }
+
+  private async evaluateSegments(
+    segments: string[],
+    context: CommandContext,
+  ): Promise<SafetyDecision> {
+    let needsApproval = false;
+
+    for (const segment of segments) {
+      const parsed = parseCommandLine(segment);
+      if (!parsed.command) {
+        continue;
+      }
+      const decision = await this.evaluateSingleCommand(parsed.command, parsed.args, context);
+      if (decision.action === 'block') {
+        return {
+          action: 'block',
+          reason: `Blocked shell segment: ${decision.reason}`,
+          suggestedAlternative: decision.suggestedAlternative,
+        };
+      }
+      if (decision.action === 'approve') {
+        needsApproval = true;
+      }
+    }
+
+    if (needsApproval) {
+      return {
+        action: 'approve',
+        reason: 'Shell command includes segments that require approval',
+      };
+    }
+
+    return {
+      action: 'allow',
+      reason: 'All shell segments are allowed',
+    };
+  }
+
+  private async evaluateSingleCommand(
     command: string,
     args: string[],
     context: CommandContext,

@@ -34,6 +34,7 @@
 import { Result } from '../../../core/types/Result.js';
 import { DomainError } from '../../../core/errors/DomainError.js';
 import { IMessageBroker } from '../../../communication/domain/IMessageBroker.js';
+import { SessionTranscript } from '../value-objects/SessionTranscript.js';
 
 /**
  * Agent session configuration
@@ -194,4 +195,9 @@ export interface IAgentSessionManager {
    * @returns List of tool names
    */
   getAvailableTools(): Promise<string[]>;
+
+  /**
+   * Get session transcript for context cloning (if supported).
+   */
+  getTranscript?(): SessionTranscript;
 }

@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ToolExecutor now logs explicit "Invoking tool X" messages
 - Tool completion messages include execution duration
 - Error messages now include tool name and timing information
+- ExecTool now defaults to non-shell execution; shell features require explicit `shell: true`
+- CommandSafetyGuard evaluates full shell command strings and blocks shell chaining by default
 
 ### Planned for Phase 1
 - MCP server integration (PBI-1.1 - 1.3)

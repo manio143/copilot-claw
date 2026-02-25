@@ -93,13 +93,13 @@ export function registerTools(): void {
 
   const execTool = new ExecTool(workspaceRoot, safetyGuard, approvalProvider);
 
-  registry.register(readFileTool).then(r => {
+  void registry.register(readFileTool).then(r => {
     if (r.isFailure()) logger.warn('Failed to register read_file tool');
   });
-  registry.register(listFilesTool).then(r => {
+  void registry.register(listFilesTool).then(r => {
     if (r.isFailure()) logger.warn('Failed to register list_files tool');
   });
-  registry.register(execTool).then(r => {
+  void registry.register(execTool).then(r => {
     if (r.isFailure()) logger.warn('Failed to register exec tool');
   });
 

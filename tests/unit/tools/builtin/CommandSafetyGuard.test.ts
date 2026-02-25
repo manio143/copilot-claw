@@ -38,6 +38,55 @@ describe('CommandSafetyGuard', () => {
     });
   });
 
+  describe('Shell metacharacters handling', () => {
+    it('should block shell metacharacters when shell mode is disabled', async () => {
+      const result = await guard.evaluate('echo', ['hello'], context, {
+        rawCommand: 'echo hello && rm -rf /',
+        allowShell: false,
+      });
+
+      expect(result.action).toBe('block');
+      expect(result.reason).toContain('Shell metacharacters');
+    });
+
+    it('should allow safe piped commands when shell mode is enabled', async () => {
+      const result = await guard.evaluate('echo', ['hello'], context, {
+        rawCommand: 'echo hello | wc -c',
+        allowShell: true,
+      });
+
+      expect(result.action).toBe('allow');
+    });
+
+    it('should require approval when a shell segment needs approval', async () => {
+      const result = await guard.evaluate('echo', ['hello'], context, {
+        rawCommand: 'echo hello | sudo ls',
+        allowShell: true,
+      });
+
+      expect(result.action).toBe('approve');
+    });
+
+    it('should block when any shell segment is blocked', async () => {
+      const result = await guard.evaluate('echo', ['hello'], context, {
+        rawCommand: 'echo hello; dd if=/dev/zero of=/dev/sda',
+        allowShell: true,
+      });
+
+      expect(result.action).toBe('block');
+    });
+
+    it('should block command substitution in shell mode', async () => {
+      const result = await guard.evaluate('echo', ['hello'], context, {
+        rawCommand: 'echo "$(rm -rf /)"',
+        allowShell: true,
+      });
+
+      expect(result.action).toBe('block');
+      expect(result.reason).toContain('Command substitution');
+    });
+  });
+
   describe('Always Allow — git operations', () => {
     const safeGitOps = ['status', 'log', 'diff', 'show', 'branch', 'add', 'commit', 'push', 'pull', 'fetch'];
 

@@ -18,7 +18,7 @@ describe('ExecTool', () => {
 
   it('should have correct metadata', () => {
     expect(tool.name).toBe('exec');
-    expect(tool.description).toContain('Execute a shell command');
+    expect(tool.description).toContain('Execute a command');
     expect(tool.schema.required).toContain('command');
   });
 
@@ -41,12 +41,22 @@ describe('ExecTool', () => {
     expect(data.stdout.trim()).toBe('hello world');
   });
 
-  it('should support pipes', async () => {
+  it('should block shell metacharacters when shell mode is disabled', async () => {
+    const result = await tool.execute({ command: 'echo hello && echo blocked' });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.blocked).toBe(true);
+    expect(data.exitCode).toBe(126);
+  });
+
+  it('should support pipes when shell mode is enabled', async () => {
     fs.writeFileSync(path.join(testDir, 'data.txt'), 'foo\nbar\nbaz\nfoo\n');
 
     const result = await tool.execute({
       command: 'cat data.txt | grep foo | wc -l',
       cwd: testDir,
+      shell: true,
     });
 
     expect(result.isSuccess()).toBe(true);
@@ -55,13 +65,14 @@ describe('ExecTool', () => {
     expect(data.exitCode).toBe(0);
   });
 
-  it('should support glob expansion', async () => {
+  it('should support glob expansion when shell mode is enabled', async () => {
     fs.writeFileSync(path.join(testDir, 'a.txt'), 'a');
     fs.writeFileSync(path.join(testDir, 'b.txt'), 'b');
 
     const result = await tool.execute({
       command: 'ls *.txt | sort',
       cwd: testDir,
+      shell: true,
     });
 
     expect(result.isSuccess()).toBe(true);
@@ -69,10 +80,11 @@ describe('ExecTool', () => {
     expect(data.stdout.trim()).toBe('a.txt\nb.txt');
   });
 
-  it('should support redirections', async () => {
+  it('should support redirections when shell mode is enabled', async () => {
     const result = await tool.execute({
       command: 'echo redirected > out.txt && cat out.txt',
       cwd: testDir,
+      shell: true,
     });
 
     expect(result.isSuccess()).toBe(true);
@@ -80,9 +92,10 @@ describe('ExecTool', () => {
     expect(data.stdout.trim()).toBe('redirected');
   });
 
-  it('should support command substitution', async () => {
+  it('should support command substitution when shell mode is enabled', async () => {
     const result = await tool.execute({
       command: 'echo "today is $(date +%Y)"',
+      shell: true,
     });
 
     expect(result.isSuccess()).toBe(true);
@@ -94,6 +107,7 @@ describe('ExecTool', () => {
   it('should capture stderr', async () => {
     const result = await tool.execute({
       command: 'echo "error msg" >&2',
+      shell: true,
     });
 
     expect(result.isSuccess()).toBe(true);
@@ -103,7 +117,7 @@ describe('ExecTool', () => {
   });
 
   it('should capture non-zero exit code', async () => {
-    const result = await tool.execute({ command: 'exit 42' });
+    const result = await tool.execute({ command: 'exit 42', shell: true });
 
     expect(result.isSuccess()).toBe(true);
     const data = result.getValue().getData() as any;
@@ -170,10 +184,11 @@ describe('ExecTool', () => {
     expect(data.stdout).toBe('piped input');
   });
 
-  it('should handle stdin with pipes', async () => {
+  it('should handle stdin with pipes when shell mode is enabled', async () => {
     const result = await tool.execute({
       command: 'cat | grep hello',
       stdin: 'hello world\ngoodbye\nhello again',
+      shell: true,
     });
 
     expect(result.isSuccess()).toBe(true);

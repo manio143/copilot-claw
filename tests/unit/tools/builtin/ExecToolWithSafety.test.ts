@@ -48,6 +48,26 @@ describe('ExecTool with SafetyGuard', () => {
     expect(data.stderr).toContain('BLOCKED');
   });
 
+  it('should block shell metacharacters when shell mode is disabled', async () => {
+    const result = await tool.execute({ command: 'echo hello && echo nope' });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.blocked).toBe(true);
+    expect(data.exitCode).toBe(126);
+  });
+
+  it('should block command substitution in shell mode', async () => {
+    const result = await tool.execute({
+      command: 'echo "$(whoami)"',
+      shell: true,
+    });
+
+    expect(result.isSuccess()).toBe(true);
+    const data = result.getValue().getData() as any;
+    expect(data.blocked).toBe(true);
+  });
+
   it('should require approval for sudo commands', async () => {
     const result = await tool.execute({ command: 'sudo', args: ['ls'] });
 

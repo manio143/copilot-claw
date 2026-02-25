@@ -130,7 +130,7 @@ export async function registerSubAgents(): Promise<void> {
 
   // 5b. Wire parent messages provider (in-memory transcript, not SDK events)
   forkableSession.setParentMessagesProvider(() => {
-    const transcript = (sessionManager as any).getTranscript();
+    const transcript = sessionManager.getTranscript?.();
     if (!transcript) return [];
     return transcript.forContext();
   });

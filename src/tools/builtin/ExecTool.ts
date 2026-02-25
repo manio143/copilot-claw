@@ -1,24 +1,23 @@
 /**
  * ExecTool - Execute shell commands
  *
- * Built-in tool that allows agents to run shell commands and capture
- * stdout, stderr, and exit code. Uses shell execution via /bin/sh
- * so pipes, redirects, globs, and subshells all work.
+ * Built-in tool that allows agents to run commands and capture
+ * stdout, stderr, and exit code. Shell execution is optional and
+ * must be enabled explicitly for pipes, redirects, or globs.
  *
  * Safety is enforced by the CommandSafetyGuard (pattern rules + LLM
- * fallback + user approval), not by restricting shell features.
+ * fallback + user approval), and shell metacharacters are blocked
+ * unless shell mode is enabled.
  */
 
-import { exec as execCb, ExecException, spawn } from 'child_process';
-import { promisify } from 'util';
+import { spawn } from 'child_process';
 import { ITool } from '../domain/interfaces/ITool.js';
 import { ToolResult } from '../domain/value-objects/ToolResult.js';
 import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { Result } from '../../core/types/Result.js';
 import { ICommandSafetyGuard, CommandContext } from './CommandSafetyGuard.js';
 import { IUserApprovalProvider } from './IUserApprovalProvider.js';
-
-const execAsync = promisify(execCb);
+import { containsShellMetacharacters, parseCommandLine } from './commandParsing.js';
 const BUILTIN_PLUGIN_ID = PluginId.create('builtin');
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_BYTES = 1_048_576; // 1MB
@@ -26,9 +25,9 @@ const MAX_OUTPUT_BYTES = 1_048_576; // 1MB
 export class ExecTool implements ITool {
   readonly name = 'exec';
   readonly description =
-    'Execute a shell command and return stdout, stderr, and exit code. ' +
-    'Supports pipes, redirects, globs, and subshells. ' +
-    'Pass the full command line as a single string.';
+    'Execute a command and return stdout, stderr, and exit code. ' +
+    'Shell features (pipes, redirects, globs) are disabled by default; ' +
+    'enable shell mode explicitly when needed.';
   readonly schema = {
     type: 'object' as const,
     properties: {
@@ -53,6 +52,10 @@ export class ExecTool implements ITool {
         type: 'string' as const,
         description: 'Optional string to pipe to stdin',
       },
+      shell: {
+        type: 'boolean' as const,
+        description: 'Enable shell features like pipes or redirects (default: false)',
+      },
     },
     required: ['command'] as string[],
   };
@@ -71,17 +74,38 @@ export class ExecTool implements ITool {
       cwd?: string;
       timeout?: number;
       stdin?: string;
+      shell?: boolean;
     };
 
-    const command = params.command;
-    const args = params.args ?? [];
     const cwd = params.cwd ?? this.workspaceRoot;
     const timeout = params.timeout ?? DEFAULT_TIMEOUT_MS;
+    const shell = params.shell ?? false;
+    const providedArgs = params.args ?? [];
 
-    // Build full command line for shell execution
-    const fullCommand = args.length > 0
-      ? `${command} ${args.map(a => this.shellEscape(a)).join(' ')}`
-      : command;
+    const hasExplicitArgs = providedArgs.length > 0;
+    const parsed = hasExplicitArgs
+      ? { command: params.command, args: providedArgs }
+      : parseCommandLine(params.command);
+
+    if (!parsed.command) {
+      return Result.fail(new Error('Command is required'));
+    }
+
+    const fullCommand = hasExplicitArgs
+      ? `${params.command} ${providedArgs.map(a => this.shellEscape(a)).join(' ')}`.trim()
+      : params.command;
+
+    if (!shell && !hasExplicitArgs && containsShellMetacharacters(params.command)) {
+      return Result.ok(
+        ToolResult.success({
+          stdout: '',
+          stderr: 'BLOCKED: Shell metacharacters require shell mode',
+          exitCode: 126,
+          timedOut: false,
+          blocked: true,
+        })
+      );
+    }
 
     // Safety guard check — evaluate the full command line
     if (this.safetyGuard) {
@@ -89,12 +113,16 @@ export class ExecTool implements ITool {
         workingDirectory: cwd,
         workspacePath: this.workspaceRoot,
       };
-      // Extract base command for pattern matching
-      const baseCommand = command.split(/\s+/)[0];
-      const effectiveArgs = args.length > 0
-        ? args
-        : command.split(/\s+/).slice(1);
-      const decision = await this.safetyGuard.evaluate(baseCommand, effectiveArgs, safetyContext);
+
+      const decision = await this.safetyGuard.evaluate(
+        parsed.command,
+        parsed.args,
+        safetyContext,
+        {
+          rawCommand: hasExplicitArgs && !shell ? undefined : fullCommand,
+          allowShell: shell,
+        }
+      );
 
       if (decision.action === 'block') {
         return Result.ok(
@@ -111,16 +139,18 @@ export class ExecTool implements ITool {
 
       if (decision.action === 'approve') {
         if (this.approvalProvider) {
+          const approvalCommand = shell ? fullCommand : parsed.command;
+          const approvalArgs = shell ? [] : parsed.args;
           const approved = await this.approvalProvider.requestApproval({
-            command,
-            args,
+            command: approvalCommand,
+            args: approvalArgs,
             reason: decision.reason,
           });
           if (!approved) {
             return Result.ok(
               ToolResult.success({
                 stdout: '',
-                stderr: `DENIED: User denied approval for "${command} ${args.join(' ')}"`,
+                stderr: `DENIED: User denied approval for "${approvalCommand} ${approvalArgs.join(' ')}"`,
                 exitCode: 126,
                 timedOut: false,
                 denied: true,
@@ -129,12 +159,14 @@ export class ExecTool implements ITool {
           }
           // User approved — fall through to execution
         } else {
+          const approvalCommand = shell ? fullCommand : parsed.command;
+          const approvalArgs = shell ? [] : parsed.args;
           // No approval provider — return approval-required status
           return Result.ok(
             ToolResult.success({
               stdout: '',
               stderr: `APPROVAL REQUIRED: ${decision.reason}. ` +
-                `Command: ${command} ${args.join(' ')}`,
+                `Command: ${approvalCommand} ${approvalArgs.join(' ')}`,
               exitCode: 126,
               timedOut: false,
               approvalRequired: true,
@@ -144,59 +176,14 @@ export class ExecTool implements ITool {
       }
     }
 
-    try {
-      if (params.stdin !== undefined) {
-        // Use spawn with shell for stdin piping
-        return await this.executeWithStdin(fullCommand, cwd, timeout, params.stdin);
-      }
-
-      const options = {
-        cwd,
-        timeout,
-        maxBuffer: MAX_OUTPUT_BYTES,
-        env: { ...process.env },
-        shell: '/bin/sh',
-      };
-
-      const { stdout, stderr } = await execAsync(fullCommand, options);
-
-      return Result.ok(
-        ToolResult.success({
-          stdout: stdout ?? '',
-          stderr: stderr ?? '',
-          exitCode: 0,
-          timedOut: false,
-        })
-      );
-    } catch (error) {
-      const err = error as ExecException & { stdout?: string; stderr?: string };
-
-      // Command ran but exited with non-zero code
-      if (err.code !== undefined && typeof err.code === 'number' || err.killed !== undefined) {
-        return Result.ok(
-          ToolResult.success({
-            stdout: err.stdout ?? '',
-            stderr: err.stderr ?? '',
-            exitCode: typeof err.code === 'number' ? err.code : 1,
-            timedOut: err.killed === true,
-          })
-        );
-      }
-
-      // Command not found or other OS error
-      if (err.code === 'ENOENT') {
-        return Result.ok(
-          ToolResult.success({
-            stdout: '',
-            stderr: `Command not found: ${command}`,
-            exitCode: 127,
-            timedOut: false,
-          })
-        );
-      }
-
-      return Result.fail(err);
-    }
+    return await this.executeCommand({
+      command: shell ? fullCommand : parsed.command,
+      args: shell ? [] : parsed.args,
+      cwd,
+      timeout,
+      stdin: params.stdin,
+      shell,
+    });
   }
 
   /**
@@ -211,37 +198,57 @@ export class ExecTool implements ITool {
     return `'${arg.replace(/'/g, "'\\''")}'`;
   }
 
-  private executeWithStdin(
-    fullCommand: string,
-    cwd: string,
-    timeout: number,
-    stdin: string,
-  ): Promise<Result<ToolResult, Error>> {
+  private executeCommand(options: {
+    command: string;
+    args: string[];
+    cwd: string;
+    timeout: number;
+    stdin?: string;
+    shell: boolean;
+  }): Promise<Result<ToolResult, Error>> {
     return new Promise((resolve) => {
-      const child = spawn(fullCommand, {
-        cwd,
-        timeout,
-        env: { ...process.env },
-        shell: '/bin/sh',
-      });
+      const child = options.shell
+        ? spawn(options.command, {
+            cwd: options.cwd,
+            env: { ...process.env },
+            shell: '/bin/sh',
+          })
+        : spawn(options.command, options.args, {
+            cwd: options.cwd,
+            env: { ...process.env },
+            shell: false,
+          });
 
       let stdout = '';
       let stderr = '';
       let timedOut = false;
+      let outputSize = 0;
+
+      const timeoutId = setTimeout(() => {
+        timedOut = true;
+        child.kill('SIGTERM');
+      }, options.timeout);
 
       child.stdout.on('data', (chunk: Buffer) => {
-        stdout += chunk.toString();
+        outputSize += chunk.length;
+        if (outputSize <= MAX_OUTPUT_BYTES) {
+          stdout += chunk.toString();
+        }
       });
 
       child.stderr.on('data', (chunk: Buffer) => {
-        stderr += chunk.toString();
+        outputSize += chunk.length;
+        if (outputSize <= MAX_OUTPUT_BYTES) {
+          stderr += chunk.toString();
+        }
       });
 
       child.on('error', (err: NodeJS.ErrnoException) => {
+        clearTimeout(timeoutId);
         if (err.code === 'ENOENT') {
           resolve(Result.ok(ToolResult.success({
             stdout: '',
-            stderr: `Command not found: ${fullCommand}`,
+            stderr: `Command not found: ${options.command}`,
             exitCode: 127,
             timedOut: false,
           })));
@@ -251,6 +258,7 @@ export class ExecTool implements ITool {
       });
 
       child.on('close', (code: number | null, signal: string | null) => {
+        clearTimeout(timeoutId);
         if (signal === 'SIGTERM') {
           timedOut = true;
         }
@@ -262,8 +270,10 @@ export class ExecTool implements ITool {
         })));
       });
 
-      child.stdin.write(stdin);
-      child.stdin.end();
+      if (options.stdin !== undefined) {
+        child.stdin.write(options.stdin);
+        child.stdin.end();
+      }
     });
   }
 }
