@@ -216,6 +216,8 @@ describe('Session Fork End-to-End', () => {
       expect(result.status).toBe('running');
       expect(result.sessionId).toMatch(/^session-/);
       expect(result.agentId).toBeDefined();
+
+      await subAgentManager.waitForCompletion(result.agentId, 2000);
     });
 
     it('should complete and capture response via events', async () => {
@@ -224,11 +226,8 @@ describe('Session Fork End-to-End', () => {
         'main'
       );
 
-      // Wait for async event chain
-      await new Promise(r => setTimeout(r, 200));
+      const agent = await subAgentManager.waitForCompletion(result.agentId, 2000);
 
-      const agents = await subAgentManager.listAgents();
-      const agent = agents.find(a => a.agentId === result.agentId);
       expect(agent).toBeDefined();
       expect(agent!.status).toBe('completed');
       expect(agent!.response).toContain('Calculate something');
@@ -276,6 +275,8 @@ describe('Session Fork End-to-End', () => {
       const clonedEvents = fs.readFileSync(path.join(cloneDir, 'events.jsonl'), 'utf-8');
       expect(clonedEvents).toContain('quantum computing');
       expect(clonedEvents).toContain('user.message');
+
+      await subAgentManager.waitForCompletion(result.agentId, 2000);
     });
 
     it('should fail gracefully if source session state missing', async () => {
@@ -295,13 +296,13 @@ describe('Session Fork End-to-End', () => {
         receivedMessages.push(msg);
       });
 
-      await subAgentManager.spawn(
+      const result = await subAgentManager.spawn(
         { task: 'Quick analysis' },
         'main'
       );
 
       // Wait for: sendMessage → assistant.message → session.idle → broker notify
-      await new Promise(r => setTimeout(r, 300));
+      await subAgentManager.waitForCompletion(result.agentId, 2000);
 
       // Sub-agent should have sent completion to parent
       expect(receivedMessages.length).toBeGreaterThanOrEqual(1);
@@ -324,12 +325,12 @@ describe('Session Fork End-to-End', () => {
       fs.writeFileSync(path.join(parentDir, 'workspace.yaml'), `id: ${parentId}\n`);
       fs.writeFileSync(path.join(parentDir, 'events.jsonl'), '');
 
-      await subAgentManager.spawn(
+      const result = await subAgentManager.spawn(
         { task: 'Cloned task', cloneFromSessionId: parentId },
         'main'
       );
 
-      await new Promise(r => setTimeout(r, 300));
+      await subAgentManager.waitForCompletion(result.agentId, 2000);
 
       expect(receivedMessages.length).toBeGreaterThanOrEqual(1);
     });
@@ -360,11 +361,8 @@ describe('Session Fork End-to-End', () => {
       expect(regular.agentId).not.toBe(exact.agentId);
 
       // Both complete successfully
-      await new Promise(r => setTimeout(r, 300));
-
-      const agents = await subAgentManager.listAgents();
-      const regularAgent = agents.find(a => a.agentId === regular.agentId);
-      const exactAgent = agents.find(a => a.agentId === exact.agentId);
+      const regularAgent = await subAgentManager.waitForCompletion(regular.agentId, 2000);
+      const exactAgent = await subAgentManager.waitForCompletion(exact.agentId, 2000);
 
       expect(regularAgent?.status).toBe('completed');
       expect(exactAgent?.status).toBe('completed');
@@ -401,6 +399,8 @@ describe('Session Fork End-to-End', () => {
       expect(result.success).toBe(true);
       expect(result.contextMode).toBe('exact');
       expect(result.forkId).toBeDefined();
+
+      await subAgentManager.waitForCompletion(result.forkId, 2000);
     });
 
     it('should fork with summary mode through ForkableSession', async () => {
@@ -421,6 +421,8 @@ describe('Session Fork End-to-End', () => {
       expect(result.success).toBe(true);
       expect(result.contextMode).toBe('summary');
       expect(result.forkId).toBeDefined();
+
+      await subAgentManager.waitForCompletion(result.forkId, 2000);
     });
 
     it('should fail exact fork without sourceSessionId', async () => {

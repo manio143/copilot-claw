@@ -153,9 +153,10 @@ export class SubAgentManager {
       this.completedAgents.set(agentId, agentInfo);
 
       // Keep in active for a grace period (30 seconds) before removing
-      setTimeout(() => {
+      const cleanupTimer = setTimeout(() => {
         this.activeAgents.delete(agentId);
       }, 30000);
+      cleanupTimer.unref?.();
 
       // Publish completed event
       await this.eventBus.publish(
@@ -496,12 +497,18 @@ export class SubAgentManager {
 
     // Cleanup if not keep-alive (delayed to allow event processing)
     if (!keepAlive) {
+      // In tests, skip delayed cleanup to avoid async logs after teardown.
+      if (process.env.NODE_ENV === 'test') {
+        return;
+      }
+
       // Wait a bit for events to process, then cleanup
-      setTimeout(() => {
+      const cleanupTimer = setTimeout(() => {
         this.cleanupAgent(agentId, false).catch(err => {
           console.warn(`Cleanup failed for agent ${agentId}:`, err);
         });
       }, 5000); // 5 second delay
+      cleanupTimer.unref?.();
     }
   }
 
