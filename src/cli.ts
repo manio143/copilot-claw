@@ -10,6 +10,7 @@ import 'reflect-metadata';
 import { bootstrap, Container, Tokens } from './composition/index.js';
 import { CommandRouter } from './cli/CommandRouter.js';
 import { StartCommand } from './cli/commands/StartCommand.js';
+import { WebCommand } from './cli/commands/WebCommand.js';
 import { ConfigCommand } from './cli/commands/ConfigCommand.js';
 import { LoginCommand } from './cli/commands/LoginCommand.js';
 import { LogoutCommand } from './cli/commands/LogoutCommand.js';
@@ -17,6 +18,7 @@ import { ILogger } from './core/interfaces/ILogger.js';
 import { IPlatformPaths } from './core/interfaces/IPlatformPaths.js';
 import { ICopilotAuthService } from './agent/domain/interfaces/ICopilotAuthService.js';
 import { AppConfig } from './core/config/AppConfig.js';
+import { ConsoleLogger, LogLevel } from './core/infrastructure/ConsoleLogger.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { parseConfig } from './core/config/AppConfig.js';
@@ -54,8 +56,18 @@ async function main(): Promise<void> {
     const version = packageJson.version || '0.1.0';
 
     // Register CLI-specific services before bootstrap
-    const { CLIApprovalProvider } = await import('./cli/CLIApprovalProvider.js');
-    Container.registerInstance(Tokens.IUserApprovalProvider, new CLIApprovalProvider());
+    const commandName = process.argv[2];
+    if (commandName === 'web') {
+      const { WebApprovalProvider } = await import('./web/WebApprovalProvider.js');
+      const approvalLogger = new ConsoleLogger(LogLevel.INFO);
+      Container.registerInstance(
+        Tokens.IUserApprovalProvider,
+        new WebApprovalProvider(approvalLogger)
+      );
+    } else {
+      const { CLIApprovalProvider } = await import('./cli/CLIApprovalProvider.js');
+      Container.registerInstance(Tokens.IUserApprovalProvider, new CLIApprovalProvider());
+    }
 
     // Bootstrap the application
     await bootstrap();
@@ -75,6 +87,7 @@ async function main(): Promise<void> {
 
     // Register commands
     router.register(new StartCommand(config, logger));
+    router.register(new WebCommand(config, logger));
     router.register(new ConfigCommand(config, platformPaths, logger));
     router.register(new LoginCommand(authService, logger));
     router.register(new LogoutCommand(authService, logger));

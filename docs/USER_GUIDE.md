@@ -180,6 +180,19 @@ node dist/cli.js start --temperature 0.3
 node dist/cli.js start --max-tokens 8192
 ```
 
+### Web Chat UI
+
+Launch the browser-based chat interface (localhost only):
+
+```bash
+node dist/cli.js web
+node dist/cli.js web --port 8080
+node dist/cli.js web --open
+node dist/cli.js web --model gpt-5 --temperature 0.7 --max-tokens 4096
+```
+
+The server binds to `127.0.0.1` and prints the URL when ready.
+
 ### What Happens on Startup
 
 1. **Bootstrap** — DI container, logging, tracing initialized
