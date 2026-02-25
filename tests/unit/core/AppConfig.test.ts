@@ -163,17 +163,6 @@ describe('AppConfig', () => {
       expect(config.tracing.serviceName).toBe('my-service');
     });
 
-    it('should load plugins config', () => {
-      const config = parseConfig({
-        plugins: {
-          searchPaths: ['/path/to/plugins'],
-          autoDiscover: false,
-        },
-      });
-
-      expect(config.plugins.searchPaths).toEqual(['/path/to/plugins']);
-      expect(config.plugins.autoDiscover).toBe(false);
-    });
   });
 
   describe('defaultConfig', () => {
@@ -185,7 +174,8 @@ describe('AppConfig', () => {
       expect(config.agent.model.temperature).toBe(0.7);
       expect(config.agent.model.maxTokens).toBe(4096);
       expect(config.tracing.enabled).toBe(true);
-      expect(config.plugins.autoDiscover).toBe(true);
+      expect(config.agent.skillDirectories).toEqual([]);
+      expect(config.agent.excludedTools).toEqual([]);
     });
   });
 
@@ -245,10 +235,8 @@ describe('AppConfig', () => {
             availableModels: ['gpt-5', 'claude-opus-4', 'claude-sonnet-4.5'],
           },
           systemPromptPath: '/etc/openclaw/system-prompt.txt',
-        },
-        plugins: {
-          searchPaths: ['/usr/local/lib/openclaw/plugins', '~/.openclaw/plugins'],
-          autoDiscover: true,
+          skillDirectories: ['/usr/local/share/openclaw/skills'],
+          excludedTools: ['bash'],
         },
         tracing: {
           enabled: true,
@@ -264,10 +252,8 @@ describe('AppConfig', () => {
       expect(config.agent.model.defaultModel).toBe('claude-opus-4');
       expect(config.agent.model.temperature).toBe(0.8);
       expect(config.agent.systemPromptPath).toBe('/etc/openclaw/system-prompt.txt');
-      expect(config.plugins.searchPaths).toEqual([
-        '/usr/local/lib/openclaw/plugins',
-        '~/.openclaw/plugins',
-      ]);
+      expect(config.agent.skillDirectories).toEqual(['/usr/local/share/openclaw/skills']);
+      expect(config.agent.excludedTools).toEqual(['bash']);
       expect(config.tracing.serviceName).toBe('openclaw-production');
     });
   });

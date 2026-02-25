@@ -16,15 +16,6 @@ export {
   type ContextWarningPayload,
   type ContextMonitorOptions,
 } from './ContextMonitor.js';
-export {
-  CheckpointManager,
-  CheckpointSavedEvent,
-  CheckpointRestoredEvent,
-  type SessionState,
-  type CheckpointSavedPayload,
-  type CheckpointRestoredPayload,
-  type CheckpointOptions,
-} from './CheckpointManager.js';
 
 export {
   SessionConfig,

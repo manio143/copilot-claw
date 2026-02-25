@@ -32,11 +32,8 @@ describe('Agent Session - E2E Supplementary', () => {
           temperature: 0.7,
           maxTokens: 4096,
           availableModels: ['gpt-5']
-        }
-      },
-      plugins: {
-        searchPaths: [testDir],
-        autoDiscover: true
+        },
+        skillDirectories: [testDir]
       },
       tracing: {
         enabled: false,
@@ -66,7 +63,6 @@ describe('Agent Session - E2E Supplementary', () => {
     // Initialize
     const initResult = await manager.initialize({
       model: 'gpt-4',
-      enableHotReload: false
     });
 
     expect(initResult.isSuccess()).toBe(true);

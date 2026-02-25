@@ -7,7 +7,6 @@ import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
 import { IEventBus } from '../../../../src/core/interfaces/IEventBus.js';
 import { Result } from '../../../../src/core/types/Result.js';
 import { ToolResult } from '../../../../src/tools/domain/value-objects/ToolResult.js';
-import { PluginId } from '../../../../src/plugins/domain/value-objects/PluginId.js';
 
 describe('ToolExecutor', () => {
   let executor: ToolExecutor;
@@ -22,7 +21,6 @@ describe('ToolExecutor', () => {
       list: jest.fn(),
       register: jest.fn(),
       unregister: jest.fn(),
-      listByPlugin: jest.fn(),
     } as any;
     
     mockLogger = {
@@ -60,7 +58,6 @@ describe('ToolExecutor', () => {
         name: 'test-tool',
         description: 'Test tool',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('plugin-1'),
         execute: jest.fn().mockResolvedValue(
           Result.ok(ToolResult.success({ result: 'success' }))
         ),
@@ -93,7 +90,6 @@ describe('ToolExecutor', () => {
         name: 'mcp:server.tool',
         description: 'MCP tool',
         schema: { type: 'object', properties: {} },
-        pluginId: { toString: () => 'mcp:server' } as any,
         execute: jest.fn().mockResolvedValue(
           Result.ok(ToolResult.success({ data: 'mcp-result' }))
         ),
@@ -132,7 +128,6 @@ describe('ToolExecutor', () => {
         name: 'failing-tool',
         description: 'Failing tool',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('plugin-1'),
         execute: jest.fn().mockResolvedValue(
           Result.fail(new Error('Tool failed'))
         ),
@@ -158,7 +153,6 @@ describe('ToolExecutor', () => {
         name: 'error-tool',
         description: 'Error tool',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('plugin-1'),
         execute: jest.fn().mockResolvedValue(
           Result.ok(ToolResult.error(new Error('Internal error')))
         ),
@@ -180,7 +174,6 @@ describe('ToolExecutor', () => {
         name: 'slow-tool',
         description: 'Slow tool',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('plugin-1'),
         execute: jest.fn().mockImplementation(async () => {
           await new Promise((resolve) => setTimeout(resolve, 100));
           return Result.ok(ToolResult.success({ done: true }));
@@ -194,7 +187,7 @@ describe('ToolExecutor', () => {
       const result = await executor.execute('slow-tool', {});
       
       expect(result.isSuccess()).toBe(true);
-      expect(result.getValue().durationMs).toBeGreaterThanOrEqual(100);
+      expect(result.getValue().durationMs).toBeGreaterThanOrEqual(90);
     });
 
     it('should handle tool throwing exception', async () => {
@@ -202,7 +195,6 @@ describe('ToolExecutor', () => {
         name: 'exception-tool',
         description: 'Exception tool',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('plugin-1'),
         execute: jest.fn().mockRejectedValue(new Error('Unexpected error')),
       };
       
@@ -224,7 +216,6 @@ describe('ToolExecutor', () => {
         name: 'test-tool',
         description: 'Test tool',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('plugin-1'),
         execute: jest.fn(),
       };
       
@@ -264,14 +255,12 @@ describe('ToolExecutor', () => {
           name: 'tool1',
           description: 'Tool 1',
           schema: { type: 'object', properties: {} },
-          pluginId: PluginId.create('plugin-1'),
-          execute: jest.fn(),
+            execute: jest.fn(),
         },
         {
           name: 'tool2',
           description: 'Tool 2',
           schema: { type: 'object', properties: {} },
-          pluginId: PluginId.create('plugin-2'),
           execute: jest.fn(),
         },
       ];

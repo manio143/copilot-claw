@@ -102,9 +102,6 @@ class MockToolRegistry implements IToolRegistry {
     return Result.ok(Array.from(this.tools.values()));
   }
 
-  async listByPlugin(): Promise<Result<ITool[], Error>> {
-    return Result.ok([]);
-  }
 }
 
 describe('ToolInvoker Logging', () => {

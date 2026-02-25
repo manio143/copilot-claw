@@ -82,6 +82,11 @@ class MockCopilotClient implements ICopilotClient {
     this.sessions.set(sessionId, { config, messages: [] });
     return Result.ok(sessionId);
   }
+  async resumeSession(sessionId: string, _config: any): Promise<Result<string, CopilotError>> {
+    this.sessions.set(sessionId, { config: _config, messages: [] });
+    return Result.ok(sessionId);
+  }
+
 
   async sendMessage(sessionId: string, message: Message): Promise<Result<any, CopilotError>> {
     const session = this.sessions.get(sessionId);

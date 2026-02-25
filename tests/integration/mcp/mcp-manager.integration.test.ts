@@ -30,7 +30,6 @@ describe('MCP Manager Integration', () => {
             availableModels: ['gpt-5']
           }
         },
-        plugins: { searchPaths: [], autoDiscover: false },
         tracing: { enabled: false, serviceName: 'test' }
       };
 
@@ -53,7 +52,6 @@ describe('MCP Manager Integration', () => {
             availableModels: ['gpt-5']
           }
         },
-        plugins: { searchPaths: [], autoDiscover: false },
         tracing: { enabled: false, serviceName: 'test' }
       };
 
@@ -78,7 +76,6 @@ describe('MCP Manager Integration', () => {
             availableModels: ['gpt-5']
           }
         },
-        plugins: { searchPaths: [], autoDiscover: false },
         tracing: { enabled: false, serviceName: 'test' }
         // No mcp config
       };

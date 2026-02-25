@@ -11,7 +11,6 @@
 import { bootstrap, shutdown } from '../../src/composition/bootstrap.js';
 import { AppConfig } from '../../src/core/config/AppConfig.js';
 // Use public APIs from slices
-import { PluginId } from '../../src/plugins/index.js';
 import { ITool } from '../../src/tools/index.js';
 import { Result } from '../../src/core/types/Result.js';
 import { ToolResult } from '../../src/tools/index.js';
@@ -90,10 +89,8 @@ export async function setupE2ETest(
         maxTokens: 4096,
         availableModels: ['gpt-5', 'claude-sonnet-4.5', 'claude-opus-4'],
       },
-    },
-    plugins: {
-      searchPaths: [path.join(tempDir, 'plugins')],
-      autoDiscover: true,
+      skillDirectories: [path.join(tempDir, 'skills')],
+      excludedTools: [],
     },
     tracing: {
       enabled: false, // Disable tracing in tests for speed
@@ -193,10 +190,8 @@ export class TestEchoTool implements ITool {
     },
     required: ['message'],
   };
-  readonly pluginId: PluginId;
 
-  constructor(pluginId: string = 'test-plugin') {
-    this.pluginId = PluginId.create(pluginId);
+  constructor() {
   }
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
@@ -224,13 +219,11 @@ export class TestWeatherTool implements ITool {
     },
     required: ['location'],
   };
-  readonly pluginId: PluginId;
 
   // Track calls for testing
   public callHistory: Array<{ location: string }> = [];
 
-  constructor(pluginId: string = 'weather-plugin') {
-    this.pluginId = PluginId.create(pluginId);
+  constructor() {
   }
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
@@ -271,10 +264,8 @@ export class TestCalculatorTool implements ITool {
     },
     required: ['operation', 'a', 'b'],
   };
-  readonly pluginId: PluginId;
 
-  constructor(pluginId: string = 'math-plugin') {
-    this.pluginId = PluginId.create(pluginId);
+  constructor() {
   }
 
   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
@@ -325,10 +316,8 @@ export class TestErrorTool implements ITool {
     type: 'object',
     properties: {},
   };
-  readonly pluginId: PluginId;
 
-  constructor(pluginId: string = 'test-plugin') {
-    this.pluginId = PluginId.create(pluginId);
+  constructor() {
   }
 
   async execute(_parameters: unknown): Promise<Result<ToolResult, Error>> {

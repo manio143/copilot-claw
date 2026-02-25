@@ -14,7 +14,6 @@ import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistr
 import { ITool } from '../../../src/tools/domain/interfaces/ITool.js';
 import { ToolResult } from '../../../src/tools/domain/value-objects/ToolResult.js';
 import { Result } from '../../../src/core/types/Result.js';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
 import {
   MockSDKClient,
   MockCopilotSession,
@@ -69,11 +68,6 @@ class MockToolRegistry implements IToolRegistry {
     return Result.ok(this.tools);
   });
 
-  listByPlugin = jest.fn().mockImplementation(async (pluginId: PluginId) => {
-    const filtered = this.tools.filter((t) => t.pluginId.equals(pluginId));
-    return Result.ok(filtered);
-  });
-
   // Helper to add tools for testing
   addTool(tool: ITool): void {
     this.tools.push(tool);
@@ -123,7 +117,6 @@ describe('CopilotClient', () => {
           },
           required: ['input'],
         },
-        pluginId: PluginId.create('test-plugin'),
         execute: jest.fn().mockResolvedValue(Result.ok(ToolResult.success('test result'))),
       };
       mockToolRegistry.addTool(testTool);
@@ -528,7 +521,6 @@ describe('CopilotClient', () => {
           },
           required: ['location'],
         },
-        pluginId: PluginId.create('weather-plugin'),
         execute: jest.fn().mockResolvedValue(Result.ok(ToolResult.success({ temp: 20 }))),
       };
       mockToolRegistry.addTool(testTool);
@@ -564,7 +556,6 @@ describe('CopilotClient', () => {
         name: 'test_action',
         description: 'Perform a test action',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('test-plugin'),
         execute: mockExecute,
       };
       mockToolRegistry.addTool(testTool);
@@ -614,7 +605,6 @@ describe('CopilotClient', () => {
         name: 'failing_tool',
         description: 'A tool that fails',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('test-plugin'),
         execute: mockExecute,
       };
       mockToolRegistry.addTool(testTool);
@@ -661,7 +651,6 @@ describe('CopilotClient', () => {
         name: 'exception_tool',
         description: 'A tool that throws',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('test-plugin'),
         execute: mockExecute,
       };
       mockToolRegistry.addTool(testTool);
@@ -710,7 +699,6 @@ describe('CopilotClient', () => {
         name: 'weather_tool',
         description: 'Get weather',
         schema: { type: 'object', properties: {} },
-        pluginId: PluginId.create('test-plugin'),
         execute: mockExecute,
       };
       mockToolRegistry.addTool(testTool);

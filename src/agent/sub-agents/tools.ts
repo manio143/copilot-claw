@@ -11,7 +11,6 @@
 import { ITool } from '../../tools/domain/interfaces/ITool.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
 import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
-import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { Result } from '../../core/types/Result.js';
 import { OpenClawStyleOrchestrator } from './OpenClawStyleOrchestrator.js';
 import { ForkableSession } from './ForkableSession.js';
@@ -26,11 +25,6 @@ import {
   SessionsStatusToolSchema,
 } from './tool-schemas.js';
 
-/**
- * Plugin ID for sub-agent tools
- * All sub-agent tools are provided by this logical plugin
- */
-const SUB_AGENT_PLUGIN_ID = PluginId.create('sub-agents');
 
 /**
  * SessionsSpawnTool - Spawns a new sub-agent to handle a task
@@ -39,7 +33,6 @@ class SessionsSpawnTool implements ITool {
   readonly name = SessionsSpawnToolSchema.name;
   readonly description = SessionsSpawnToolSchema.description;
   readonly schema = SessionsSpawnToolSchema.parameters;
-  readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
   constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
 
@@ -85,7 +78,6 @@ class SessionsForkTool implements ITool {
   readonly name = SessionsForkToolSchema.name;
   readonly description = SessionsForkToolSchema.description;
   readonly schema = SessionsForkToolSchema.parameters;
-  readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
   constructor(
     private readonly forkable: ForkableSession,
@@ -179,7 +171,6 @@ class SessionsListTool implements ITool {
   readonly name = SessionsListToolSchema.name;
   readonly description = SessionsListToolSchema.description;
   readonly schema = SessionsListToolSchema.parameters;
-  readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
   constructor(private readonly orchestrator: OpenClawStyleOrchestrator) {}
 
@@ -207,7 +198,6 @@ class SessionsSendTool implements ITool {
   readonly name = SessionsSendToolSchema.name;
   readonly description = SessionsSendToolSchema.description;
   readonly schema = SessionsSendToolSchema.parameters;
-  readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
   constructor(
     private readonly orchestrator: OpenClawStyleOrchestrator,
@@ -275,7 +265,6 @@ class SessionsStatusTool implements ITool {
   readonly name = SessionsStatusToolSchema.name;
   readonly description = SessionsStatusToolSchema.description;
   readonly schema = SessionsStatusToolSchema.parameters;
-  readonly pluginId = SUB_AGENT_PLUGIN_ID;
 
   constructor(
     private readonly orchestrator: OpenClawStyleOrchestrator,

@@ -46,10 +46,10 @@ describe('ConfigLoader', () => {
     });
 
     it('should expand {SKILLS_DIR} template variable', async () => {
-      const testData = { plugins: { searchPaths: ['{SKILLS_DIR}'] } };
+      const testData = { agent: { skillDirectories: ['{SKILLS_DIR}'] } };
       const expanded = (loader as any).expandTemplates(testData);
       
-      expect(expanded.plugins.searchPaths[0]).toBe('/test/base/skills');
+      expect(expanded.agent.skillDirectories[0]).toBe('/test/base/skills');
     });
 
     it('should expand {TRACES_DIR} template variable', async () => {
@@ -401,7 +401,7 @@ describe('ConfigLoader', () => {
       expect(result.isSuccess()).toBe(true);
       const config = result.getValue();
       expect(config.logging.file).toContain('/test/base/config/logs/app.log');
-      expect(config.plugins.searchPaths[0]).toBe('/test/base/skills');
+      expect(config.agent.skillDirectories[0]).toBe('/test/base/skills');
     });
 
     it('should expand environment variables in loaded config', async () => {
@@ -457,11 +457,9 @@ describe('ConfigLoader', () => {
             temperature: 0.7,
             maxTokens: 4096,
             availableModels: ['gpt-5']
-          }
-        },
-        plugins: {
-          searchPaths: [],
-          autoDiscover: true
+          },
+          skillDirectories: [],
+          excludedTools: []
         },
         tracing: {
           enabled: true,
@@ -489,11 +487,9 @@ describe('ConfigLoader', () => {
             temperature: 0.7,
             maxTokens: 4096,
             availableModels: ['gpt-5']
-          }
-        },
-        plugins: {
-          searchPaths: [],
-          autoDiscover: true
+          },
+          skillDirectories: [],
+          excludedTools: []
         },
         tracing: {
           enabled: true,
@@ -520,11 +516,9 @@ describe('ConfigLoader', () => {
             temperature: 0.7,
             maxTokens: 4096,
             availableModels: ['gpt-5']
-          }
-        },
-        plugins: {
-          searchPaths: [],
-          autoDiscover: true
+          },
+          skillDirectories: [],
+          excludedTools: []
         },
         tracing: {
           enabled: true,

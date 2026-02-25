@@ -61,11 +61,8 @@ describe('ConfigLoader Integration Tests', () => {
             temperature: 0.7,
             maxTokens: 4096,
             availableModels: ['gpt-5', 'claude-sonnet-4.5']
-          }
-        },
-        plugins: {
-          searchPaths: ['{SKILLS_DIR}', '{HOME}/custom-skills'],
-          autoDiscover: true
+          },
+          skillDirectories: ['{SKILLS_DIR}', '{HOME}/custom-skills']
         },
         tracing: {
           enabled: true,
@@ -92,8 +89,8 @@ describe('ConfigLoader Integration Tests', () => {
       // With new PlatformPaths, CONFIG_DIR on Linux is ~/.config/openclaw-lite
       expect(config.logging.file).toContain('logs/app.log');
       expect(config.logging.file).toContain('openclaw-lite');
-      expect(config.plugins.searchPaths[0]).toContain('/skills');
-      expect(config.plugins.searchPaths[1]).toContain(os.homedir());
+      expect(config.agent.skillDirectories[0]).toContain('/skills');
+      expect(config.agent.skillDirectories[1]).toContain(os.homedir());
       expect(config.tracing.outputDir).toContain('/traces');
 
       // Verify env var expansion
@@ -130,11 +127,9 @@ describe('ConfigLoader Integration Tests', () => {
             maxTokens: 8192,
             availableModels: ['claude-sonnet-4.5']
           },
-          systemPromptPath: '/custom/prompt.md'
-        },
-        plugins: {
-          searchPaths: ['/custom/skills'],
-          autoDiscover: false
+          systemPromptPath: '/custom/prompt.md',
+          skillDirectories: ['/custom/skills'],
+          excludedTools: ['bash']
         },
         tracing: {
           enabled: false,
@@ -158,7 +153,7 @@ describe('ConfigLoader Integration Tests', () => {
       expect(reloadedConfig.agent.model.defaultModel).toBe('claude-sonnet-4.5');
       expect(reloadedConfig.agent.model.temperature).toBe(0.8);
       expect(reloadedConfig.agent.systemPromptPath).toBe('/custom/prompt.md');
-      expect(reloadedConfig.plugins.autoDiscover).toBe(false);
+      expect(reloadedConfig.agent.excludedTools).toContain('bash');
       expect(reloadedConfig.tracing.enabled).toBe(false);
     });
 
@@ -189,8 +184,8 @@ describe('ConfigLoader Integration Tests', () => {
     it('should handle paths with forward slashes', async () => {
       const configPath = path.join(tempDir, 'paths.json');
       const configContent = {
-        plugins: {
-          searchPaths: ['{SKILLS_DIR}/plugin1', '{SKILLS_DIR}/plugin2']
+        agent: {
+          skillDirectories: ['{SKILLS_DIR}/plugin1', '{SKILLS_DIR}/plugin2']
         }
       };
 
@@ -202,8 +197,8 @@ describe('ConfigLoader Integration Tests', () => {
       const config = result.getValue();
       
       // Paths should be expanded correctly
-      expect(config.plugins.searchPaths[0]).toContain('skills');
-      expect(config.plugins.searchPaths[1]).toContain('skills');
+      expect(config.agent.skillDirectories[0]).toContain('skills');
+      expect(config.agent.skillDirectories[1]).toContain('skills');
     });
 
     it('should expand HOME consistently across platforms', async () => {
@@ -240,11 +235,8 @@ describe('ConfigLoader Integration Tests', () => {
             temperature: 0.7,
             maxTokens: 4096,
             availableModels: Array.from({ length: 100 }, (_, i) => `model-${i}`)
-          }
-        },
-        plugins: {
-          searchPaths: Array.from({ length: 100 }, (_, i) => `/path/to/plugin-${i}`),
-          autoDiscover: true
+          },
+          skillDirectories: Array.from({ length: 100 }, (_, i) => `/path/to/skill-${i}`)
         },
         tracing: {
           enabled: true,

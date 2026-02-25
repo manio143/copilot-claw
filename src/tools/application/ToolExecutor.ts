@@ -69,6 +69,8 @@ export function validateParameters(
   const ajv = new Ajv({
     allErrors: true, // Collect all errors, not just the first
     strict: false, // Allow additional keywords (flexibility)
+    coerceTypes: false,
+    useDefaults: false,
   });
 
   // Compile schema
@@ -190,7 +192,6 @@ export class ToolInvoker {
         }
 
         span.setAttribute('tool.found', true);
-        span.setAttribute('tool.pluginId', tool.pluginId.toString());
 
         // Step 2: Validate parameters
         const validationResult = validateParameters(parameters, tool.schema);

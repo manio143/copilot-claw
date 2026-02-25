@@ -12,8 +12,6 @@ import { ToolInvoker } from '../tools/application/ToolExecutor.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
-import { ReadFileTool } from '../tools/builtin/ReadFileTool.js';
-import { ListFilesTool } from '../tools/builtin/ListFilesTool.js';
 import { ExecTool } from '../tools/builtin/ExecTool.js';
 import { CommandSafetyGuard } from '../tools/builtin/CommandSafetyGuard.js';
 import { LLMCommandEvaluator } from '../tools/builtin/LLMCommandEvaluator.js';
@@ -68,10 +66,8 @@ export function registerTools(): void {
     new ToolInvoker(registry, logger, tracer, outputFileManager)
   );
 
-  // Register built-in tools (read_file, list_files, exec)
+  // Register built-in tools (exec only; SDK provides file tools)
   const workspaceRoot = process.cwd();
-  const readFileTool = new ReadFileTool(workspaceRoot);
-  const listFilesTool = new ListFilesTool(workspaceRoot);
   // Set up LLM command evaluator (optional — needs CopilotClient)
   let llmEvaluator: LLMCommandEvaluator | undefined;
   try {
@@ -93,15 +89,9 @@ export function registerTools(): void {
 
   const execTool = new ExecTool(workspaceRoot, safetyGuard, approvalProvider);
 
-  void registry.register(readFileTool).then(r => {
-    if (r.isFailure()) logger.warn('Failed to register read_file tool');
-  });
-  void registry.register(listFilesTool).then(r => {
-    if (r.isFailure()) logger.warn('Failed to register list_files tool');
-  });
   void registry.register(execTool).then(r => {
     if (r.isFailure()) logger.warn('Failed to register exec tool');
   });
 
-  logger.debug('Built-in tools registered: read_file, list_files, exec');
+  logger.debug('Built-in tools registered: exec');
 }

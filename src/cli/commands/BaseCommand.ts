@@ -40,7 +40,7 @@ import { Result } from '../../core/types/Result.js';
  */
 export abstract class BaseCommand {
   /**
-   * Unique command name (e.g., 'start', 'plugins', 'config')
+   * Unique command name (e.g., 'start', 'config')
    */
   abstract readonly name: string;
 

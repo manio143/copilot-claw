@@ -90,7 +90,6 @@ describe('MCPManager', () => {
       mockConfigLoader.load.mockResolvedValue(Result.ok({
         logging: { level: 'info' },
         agent: { model: {} },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
         mcp: {
           servers: {
@@ -118,7 +117,6 @@ describe('MCPManager', () => {
       mockConfigLoader.load.mockResolvedValue(Result.ok({
         logging: { level: 'info' },
         agent: { model: {} },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' }
       } as any));
       
@@ -145,7 +143,6 @@ describe('MCPManager', () => {
       mockConfigLoader.load.mockResolvedValue(Result.ok({
         logging: { level: 'info' },
         agent: { model: {} },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
         mcp: {
           servers: {
@@ -190,7 +187,6 @@ describe('MCPManager', () => {
       mockConfigLoader.load.mockResolvedValue(Result.ok({
         logging: { level: 'info' },
         agent: { model: {} },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
         mcp: {
           servers: {
@@ -229,7 +225,6 @@ describe('MCPManager', () => {
       mockConfigLoader.load.mockResolvedValue(Result.ok({
         logging: { level: 'info' },
         agent: { model: {} },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
         mcp: {
           servers: {
@@ -260,7 +255,6 @@ describe('MCPManager', () => {
       mockConfigLoader.load.mockResolvedValue(Result.ok({
         logging: { level: 'info' },
         agent: { model: {} },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
         mcp: {
           servers: {
@@ -296,7 +290,6 @@ describe('MCPManager', () => {
       mockConfigLoader.load.mockResolvedValue(Result.ok({
         logging: { level: 'info' },
         agent: { model: {} },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
         mcp: {
           servers: {

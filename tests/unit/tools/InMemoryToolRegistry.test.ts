@@ -12,7 +12,6 @@ import {
   MockMultiplyTool,
   MockEchoTool,
 } from '../../helpers/MockTools.js';
-import { PluginId } from '../../../src/plugins/domain/value-objects/PluginId.js';
 
 // Mock logger (silent)
 class MockLogger implements ILogger {
@@ -121,20 +120,6 @@ describe('InMemoryToolRegistry', () => {
 
       // Verify three events published
       expect(eventBus.getEvents()).toHaveLength(3);
-    });
-
-    it('should handle tool registration from different plugins', async () => {
-      const pluginA = PluginId.create('plugin-a');
-      const pluginB = PluginId.create('plugin-b');
-
-      const tool1 = new MockAddTool(pluginA);
-      const tool2 = new MockMultiplyTool(pluginB);
-
-      await registry.register(tool1);
-      await registry.register(tool2);
-
-      const listResult = await registry.list();
-      expect(listResult.getValue()).toHaveLength(2);
     });
   });
 
@@ -270,58 +255,6 @@ describe('InMemoryToolRegistry', () => {
     });
   });
 
-  describe('listByPlugin', () => {
-    it('should filter tools by plugin', async () => {
-      const pluginA = PluginId.create('plugin-a');
-      const pluginB = PluginId.create('plugin-b');
-
-      await registry.register(new MockAddTool(pluginA));
-      await registry.register(new MockMultiplyTool(pluginA));
-      await registry.register(new MockEchoTool(pluginB));
-
-      const result = await registry.listByPlugin(pluginA);
-
-      expect(result.isSuccess()).toBe(true);
-      const tools = result.getValue();
-      expect(tools).toHaveLength(2);
-      expect(tools.map((t) => t.name).sort()).toEqual(['add', 'multiply']);
-    });
-
-    it('should return empty array when plugin has no tools', async () => {
-      const pluginA = PluginId.create('plugin-a');
-      const pluginB = PluginId.create('plugin-b');
-
-      await registry.register(new MockAddTool(pluginA));
-
-      const result = await registry.listByPlugin(pluginB);
-
-      expect(result.isSuccess()).toBe(true);
-      expect(result.getValue()).toEqual([]);
-    });
-
-    it('should return empty array when no tools registered', async () => {
-      const pluginA = PluginId.create('plugin-a');
-
-      const result = await registry.listByPlugin(pluginA);
-
-      expect(result.isSuccess()).toBe(true);
-      expect(result.getValue()).toEqual([]);
-    });
-
-    it('should handle single-plugin scenario', async () => {
-      const plugin = PluginId.create('test-plugin');
-
-      await registry.register(new MockAddTool(plugin));
-      await registry.register(new MockMultiplyTool(plugin));
-      await registry.register(new MockEchoTool(plugin));
-
-      const result = await registry.listByPlugin(plugin);
-
-      expect(result.isSuccess()).toBe(true);
-      expect(result.getValue()).toHaveLength(3);
-    });
-  });
-
   describe('event publishing', () => {
     it('should publish correct event data on registration', async () => {
       const tool = new MockAddTool();
@@ -335,7 +268,6 @@ describe('InMemoryToolRegistry', () => {
       expect((event?.payload as any).description).toBe(
         'Add two numbers together'
       );
-      expect((event?.payload as any).pluginId).toBeDefined();
     });
 
     it('should publish correct event data on unregistration', async () => {

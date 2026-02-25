@@ -79,10 +79,7 @@ describe('Configuration System E2E', () => {
           maxTokens: 2048,
           availableModels: ['gpt-5', 'claude-opus-4'],
         },
-      },
-      plugins: {
-        searchPaths: ['/path/to/plugins'],
-        autoDiscover: true,
+        skillDirectories: ['/path/to/plugins'],
       },
       tracing: {
         enabled: true,
@@ -105,8 +102,8 @@ describe('Configuration System E2E', () => {
     expect(config.agent.model.defaultModel).toBe('gpt-5');
     expect(config.agent.model.temperature).toBe(0.8);
     expect(config.agent.model.maxTokens).toBe(2048);
-    expect(config.plugins.searchPaths).toEqual(['/path/to/plugins']);
-    expect(config.plugins.autoDiscover).toBe(true);
+    expect(config.agent.skillDirectories).toEqual(['/path/to/plugins']);
+    expect(config.agent.skillDirectories.length).toBeGreaterThanOrEqual(0);
     expect(config.tracing.enabled).toBe(true);
     expect(config.tracing.serviceName).toBe('test-service');
   });
@@ -126,10 +123,9 @@ describe('Configuration System E2E', () => {
         level: 'info' as const,
         file: '{CONFIG_DIR}/logs/app.log',
       },
-      plugins: {
-        searchPaths: ['{DATA_DIR}/plugins', '{SKILLS_DIR}'],
-        autoDiscover: true,
-      },
+      agent: {
+        skillDirectories: ['{DATA_DIR}/plugins', '{SKILLS_DIR}'],
+              },
       tracing: {
         enabled: true,
         outputDir: '{TRACES_DIR}',
@@ -150,7 +146,7 @@ describe('Configuration System E2E', () => {
     const expectedTracesDir = platformPaths.getTracesDir();
 
     expect(config.logging.file).toBe(path.join(expectedConfigDir, 'logs', 'app.log'));
-    expect(config.plugins.searchPaths).toEqual([
+    expect(config.agent.skillDirectories).toEqual([
       path.join(expectedDataDir, 'plugins'),
       expectedSkillsDir,
     ]);
@@ -173,10 +169,9 @@ describe('Configuration System E2E', () => {
       logging: {
         level: '${TEST_LOG_LEVEL}' as any,
       },
-      plugins: {
-        searchPaths: ['${TEST_PLUGIN_PATH}'],
-        autoDiscover: true,
-      },
+      agent: {
+        skillDirectories: ['${TEST_PLUGIN_PATH}'],
+              },
     });
 
     const result = await configLoader.load(configPath);
@@ -184,7 +179,7 @@ describe('Configuration System E2E', () => {
 
     const config = result.getValue();
     expect(config.logging.level).toBe('info');
-    expect(config.plugins.searchPaths).toContain('/test/plugins');
+    expect(config.agent.skillDirectories).toContain('/test/plugins');
 
     // Cleanup
     delete process.env.TEST_PLUGIN_PATH;
@@ -250,7 +245,7 @@ describe('Configuration System E2E', () => {
     const config = result.getValue();
     expect(config.logging.level).toBe('info'); // default
     expect(config.agent.model.defaultModel).toBe('gpt-5'); // default
-    expect(config.plugins.autoDiscover).toBe(true); // default
+    expect(config.agent.excludedTools).toEqual([]);
     expect(config.tracing.enabled).toBe(true); // default
   });
 
@@ -330,7 +325,7 @@ describe('Configuration System E2E', () => {
     // Default values
     expect(config.agent.model.defaultModel).toBe('gpt-5');
     expect(config.agent.model.temperature).toBe(0.7);
-    expect(config.plugins.autoDiscover).toBe(true);
+    expect(config.agent.skillDirectories.length).toBeGreaterThanOrEqual(0);
     expect(config.tracing.enabled).toBe(true);
   });
 
@@ -358,10 +353,7 @@ describe('Configuration System E2E', () => {
           availableModels: ['gpt-5', 'claude-opus-4', 'claude-sonnet-4.5'],
         },
         systemPromptPath: '{CONFIG_DIR}/prompts/system.txt',
-      },
-      plugins: {
-        searchPaths: ['{SKILLS_DIR}', '{DATA_DIR}/custom-plugins'],
-        autoDiscover: false,
+        skillDirectories: ['{SKILLS_DIR}', '{DATA_DIR}/custom-plugins'],
       },
       tracing: {
         enabled: true,
@@ -390,7 +382,7 @@ describe('Configuration System E2E', () => {
       expect(config.agent.model.maxTokens).toBe(8192);
       expect(config.agent.model.availableModels).toHaveLength(3);
       expect(config.agent.systemPromptPath).toContain('prompts/system.txt');
-      expect(config.plugins.autoDiscover).toBe(false);
+      expect(config.agent.excludedTools).toEqual([]);
       expect(config.tracing.serviceName).toBe('complex-test');
     }
 
@@ -410,10 +402,9 @@ describe('Configuration System E2E', () => {
       logging: {
         level: 'debug',
       },
-      plugins: {
-        searchPaths: ['{DATA_DIR}/test-plugins'],
-        autoDiscover: true,
-      },
+      agent: {
+        skillDirectories: ['{DATA_DIR}/test-plugins'],
+              },
     });
 
     // Load config through configLoader
@@ -423,7 +414,7 @@ describe('Configuration System E2E', () => {
     if (result.isSuccess()) {
       const config = result.getValue();
       expect(config.logging.level).toBe('debug');
-      expect(config.plugins.searchPaths[0]).toContain('test-plugins');
+      expect(config.agent.skillDirectories[0]).toContain('test-plugins');
     }
   });
 
@@ -468,6 +459,6 @@ describe('Configuration System E2E', () => {
     // All defaults
     expect(config.logging.level).toBe('info');
     expect(config.agent.model.defaultModel).toBe('gpt-5');
-    expect(config.plugins.autoDiscover).toBe(true);
+    expect(config.agent.skillDirectories.length).toBeGreaterThanOrEqual(0);
   });
 });

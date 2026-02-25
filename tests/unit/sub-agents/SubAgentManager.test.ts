@@ -11,7 +11,7 @@ import { SubAgentManager } from '../../../src/agent/sub-agents/SubAgentManager.j
 import { ICopilotClient, CopilotError } from '../../../src/agent/domain/interfaces/ICopilotClient.js';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
 import { IEventBus } from '../../../src/core/interfaces/IEventBus.js';
-import { ISystemPromptBuilder } from '../../../src/agent/domain/interfaces/ISystemPromptBuilder.js';
+import { IWorkspaceInstructionLoader } from '../../../src/agent/domain/interfaces/IWorkspaceInstructionLoader.js';
 import { ModelSelector } from '../../../src/agent/model-selection/ModelSelector.js';
 import { SmartCompactionSession } from '../../../src/agent/context/SmartCompactionSession.js';
 import { Result } from '../../../src/core/types/Result.js';
@@ -29,7 +29,9 @@ class MockCopilotClient implements ICopilotClient {
   sendMessage = jest.fn<any>();
   closeSession = jest.fn<any>();
   cloneSession = jest.fn<any>();
+  resumeSession = jest.fn<any>();
 }
+
 
 class MockSpan implements ISpan {
   setAttribute = jest.fn();
@@ -81,11 +83,10 @@ class MockEventBus implements IEventBus {
   }
 }
 
-class MockSystemPromptBuilder implements ISystemPromptBuilder {
-  buildSystemPrompt = jest.fn<any>().mockResolvedValue(
-    '# Base System Prompt\n\nThis is a test system prompt with tool definitions.\n\nTools:\n- sessions_send\n- sessions_status'
+class MockWorkspaceInstructionLoader implements IWorkspaceInstructionLoader {
+  loadInstructions = jest.fn<any>().mockResolvedValue(
+    '# Workspace Context\n\n## SOUL.md\n\nTest instructions'
   );
-  getPluginInstructions = jest.fn<any>().mockResolvedValue(null);
 }
 
 class MockModelSelector {
@@ -102,9 +103,11 @@ class MockModelSelector {
 class MockSmartCompactionSession {
   createSession = jest.fn<any>();
   closeSession = jest.fn<any>();
+  cloneSession = jest.fn<any>();
   compactManually = jest.fn<any>();
   cleanup = jest.fn<any>();
 }
+
 
 describe('SubAgentManager', () => {
   let manager: SubAgentManager;
@@ -113,7 +116,7 @@ describe('SubAgentManager', () => {
   let mockEventBus: MockEventBus;
   let mockModelSelector: MockModelSelector;
   let mockContextManager: MockSmartCompactionSession;
-  let mockSystemPromptBuilder: MockSystemPromptBuilder;
+  let mockWorkspaceInstructionLoader: MockWorkspaceInstructionLoader;
 
   beforeEach(() => {
     mockClient = new MockCopilotClient();
@@ -127,7 +130,7 @@ describe('SubAgentManager', () => {
     mockContextManager.createSession.mockResolvedValue(
       Result.ok('default-test-session')
     );
-    mockSystemPromptBuilder = new MockSystemPromptBuilder();
+    mockWorkspaceInstructionLoader = new MockWorkspaceInstructionLoader();
 
     manager = new SubAgentManager(
       mockClient,
@@ -135,7 +138,12 @@ describe('SubAgentManager', () => {
       mockEventBus,
       mockModelSelector as any,
       mockContextManager as any,
-      mockSystemPromptBuilder
+      mockWorkspaceInstructionLoader,
+      '/workspace',
+      ['SOUL.md'],
+      [],
+      [],
+      undefined
     );
   });
 
@@ -266,7 +274,7 @@ describe('SubAgentManager', () => {
 
       expect(mockContextManager.createSession).toHaveBeenCalledWith(
         expect.objectContaining({
-          infiniteSessions: true,
+          infiniteSessions: expect.objectContaining({ enabled: true }),
         })
       );
     });
@@ -680,7 +688,12 @@ describe('SubAgentManager', () => {
         mockEventBus,
         mockModelSelector as any,
         mockContextManager as any,
-        mockSystemPromptBuilder,
+        mockWorkspaceInstructionLoader,
+        '/workspace',
+        ['SOUL.md'],
+        [],
+        [],
+        undefined,
         mockBroker as any,
         mockStateManager as any
       );
@@ -804,7 +817,12 @@ describe('SubAgentManager', () => {
         mockEventBus,
         mockModelSelector as any,
         mockContextManager as any,
-        mockSystemPromptBuilder,
+        mockWorkspaceInstructionLoader,
+        '/workspace',
+        ['SOUL.md'],
+        [],
+        [],
+        undefined,
         undefined,
         mockStateManager as any
       );

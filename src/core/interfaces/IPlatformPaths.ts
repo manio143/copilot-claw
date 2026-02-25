@@ -43,7 +43,7 @@ export interface IPlatformPaths {
   getWorkspaceDir(): string;
 
   /**
-   * Get the skills/plugins directory path
+   * Get the skills directory path
    * 
    * @returns Absolute path to skills directory
    * @example

@@ -26,30 +26,17 @@ export const Tokens = {
   // Configuration
   AppConfig: Symbol.for('AppConfig'),
 
-  // Plugins slice
-  IPluginRepository: Symbol.for('IPluginRepository'),
-  IPluginDiscoveryService: Symbol.for('IPluginDiscoveryService'),
-  IPluginManifestValidator: Symbol.for('IPluginManifestValidator'),
-  ISkillMdParser: Symbol.for('ISkillMdParser'),
-  IPluginConflictDetector: Symbol.for('IPluginConflictDetector'),
-  IPluginOrchestrator: Symbol.for('IPluginOrchestrator'),
-  PluginOrchestrator: Symbol.for('PluginOrchestrator'),
-
   // Agent slice
   ICopilotClient: Symbol.for('ICopilotClient'),
   ICopilotAuthService: Symbol.for('ICopilotAuthService'),
   IAgentSession: Symbol.for('IAgentSession'),
   IAgentSessionManager: Symbol.for('IAgentSessionManager'),
-  ISystemPromptBuilder: Symbol.for('ISystemPromptBuilder'),
+  IWorkspaceInstructionLoader: Symbol.for('IWorkspaceInstructionLoader'),
   AgentOrchestrator: Symbol.for('AgentOrchestrator'),
 
   // Tools slice
   ToolInvoker: Symbol.for('ToolInvoker'),
   IUserApprovalProvider: Symbol.for('IUserApprovalProvider'),
-
-  // Plugin handlers
-  LoadPluginHandler: Symbol.for('LoadPluginHandler'),
-  ListPluginsHandler: Symbol.for('ListPluginsHandler'),
 
   // MCP slice
   IMCPManager: Symbol.for('IMCPManager'),

@@ -10,7 +10,6 @@ import 'reflect-metadata';
 import { bootstrap, Container, Tokens } from './composition/index.js';
 import { CommandRouter } from './cli/CommandRouter.js';
 import { StartCommand } from './cli/commands/StartCommand.js';
-import { PluginsCommand } from './cli/commands/PluginsCommand.js';
 import { ConfigCommand } from './cli/commands/ConfigCommand.js';
 import { LoginCommand } from './cli/commands/LoginCommand.js';
 import { LogoutCommand } from './cli/commands/LogoutCommand.js';
@@ -18,9 +17,6 @@ import { ILogger } from './core/interfaces/ILogger.js';
 import { IPlatformPaths } from './core/interfaces/IPlatformPaths.js';
 import { ICopilotAuthService } from './agent/domain/interfaces/ICopilotAuthService.js';
 import { AppConfig } from './core/config/AppConfig.js';
-import { ListPluginsHandler } from './plugins/application/queries/ListPluginsHandler.js';
-import { LoadPluginHandler } from './plugins/application/commands/LoadPluginHandler.js';
-import { IPluginOrchestrator } from './plugins/domain/IPluginOrchestrator.js';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { parseConfig } from './core/config/AppConfig.js';
@@ -72,9 +68,6 @@ async function main(): Promise<void> {
     const config = await loadConfig(platformPaths);
 
     // Resolve command dependencies
-    const listPluginsHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
-    const loadPluginHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
-    const pluginOrchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
     const authService = Container.resolve<ICopilotAuthService>(Tokens.ICopilotAuthService);
 
     // Create command router
@@ -82,7 +75,6 @@ async function main(): Promise<void> {
 
     // Register commands
     router.register(new StartCommand(config, logger));
-    router.register(new PluginsCommand(listPluginsHandler, loadPluginHandler, pluginOrchestrator, logger));
     router.register(new ConfigCommand(config, platformPaths, logger));
     router.register(new LoginCommand(authService, logger));
     router.register(new LogoutCommand(authService, logger));

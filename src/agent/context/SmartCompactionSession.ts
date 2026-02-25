@@ -69,13 +69,13 @@ export class SmartCompactionSession {
   async createSession(config: SessionConfig): Promise<Result<string, CopilotError>> {
     return this.tracer.span('context.session.create', async (span) => {
       span.setAttribute('model', config.model);
-      span.setAttribute('infiniteSessions', config.infiniteSessions ?? true);
+      span.setAttribute('infiniteSessions', config.infiniteSessions?.enabled ?? true);
       span.setAttribute('hasSystemPrompt', !!config.systemPrompt);
 
       // Ensure infinite sessions are enabled (default: true)
       const sessionConfig = {
         ...config,
-        infiniteSessions: config.infiniteSessions ?? true,
+        infiniteSessions: config.infiniteSessions ?? { enabled: true },
       };
 
       // Create the underlying session
@@ -84,6 +84,11 @@ export class SmartCompactionSession {
         temperature: sessionConfig.temperature,
         maxTokens: sessionConfig.maxTokens,
         systemPrompt: sessionConfig.systemPrompt,
+        workingDirectory: sessionConfig.workingDirectory,
+        skillDirectories: sessionConfig.skillDirectories,
+        mcpServers: sessionConfig.mcpServers,
+        excludedTools: sessionConfig.excludedTools,
+        infiniteSessions: sessionConfig.infiniteSessions,
       });
 
       if (result.isFailure()) {
@@ -102,7 +107,7 @@ export class SmartCompactionSession {
         new SessionCreatedEvent(
           sessionId,
           sessionConfig.model,
-          sessionConfig.infiniteSessions
+          sessionConfig.infiniteSessions?.enabled ?? true
         )
       );
 

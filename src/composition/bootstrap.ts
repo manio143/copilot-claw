@@ -5,7 +5,6 @@
 import { Container, Tokens } from './Container.js';
 import { registerCore, registerCoreWithTracing } from './registerCore.js';
 import { registerTracing } from './registerTracing.js';
-import { registerPlugins } from './registerPlugins.js';
 import { registerAgent } from './registerAgent.js';
 import { registerTools } from './registerTools.js';
 import { registerMCP } from './registerMCP.js';
@@ -18,7 +17,7 @@ import { PlatformPaths } from '../core/infrastructure/PlatformPaths.js';
 import { Platform } from '../core/infrastructure/Platform.js';
 import { ConfigLoader } from '../core/config/ConfigLoader.js';
 
-import { AppConfig } from '../core/config/AppConfig.js';
+import { AppConfig, parseConfig } from '../core/config/AppConfig.js';
 import { SessionCleaner } from '../tracing/application/SessionCleaner.js';
 import { SessionDirectory } from '../tracing/domain/SessionDirectory.js';
 import { installGlobalErrorHandlers } from '../core/infrastructure/ErrorHandlers.js';
@@ -82,8 +81,8 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
     }
     appConfig = result.getValue();
   } else if (config) {
-    // Use provided config directly
-    appConfig = config as AppConfig;
+    // Parse provided config (apply defaults)
+    appConfig = parseConfig(config);
   } else {
     // Load from default location
     const result = await configLoader.load();
@@ -133,7 +132,6 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
 
   // 3. Register slices
   registerTools();
-  await registerPlugins();
   registerMCP();
   await registerMemory();
   registerAgent(appConfig);

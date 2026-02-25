@@ -43,7 +43,6 @@ describe('ModelSelector', () => {
       const mockConfig: AppConfig = {
         logging: { level: 'info' },
         agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -74,7 +73,6 @@ describe('ModelSelector', () => {
             },
           },
         },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -103,7 +101,6 @@ describe('ModelSelector', () => {
       const mockConfig: AppConfig = {
         logging: { level: 'info' },
         agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -151,7 +148,6 @@ describe('ModelSelector', () => {
             defaultModel: 'fallback-model',
           },
         },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -169,7 +165,6 @@ describe('ModelSelector', () => {
       const mockConfig: AppConfig = {
         logging: { level: 'info' },
         agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -244,7 +239,6 @@ describe('ModelSelector', () => {
             defaultModel: 'fallback-model',
           },
         },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -273,7 +267,6 @@ describe('ModelSelector', () => {
       const mockConfig: AppConfig = {
         logging: { level: 'info' },
         agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -296,7 +289,6 @@ describe('ModelSelector', () => {
       const mockConfig: AppConfig = {
         logging: { level: 'info' },
         agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -320,7 +312,6 @@ describe('ModelSelector', () => {
       const mockConfig: AppConfig = {
         logging: { level: 'info' },
         agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 
@@ -420,7 +411,6 @@ describe('ModelSelector', () => {
       const mockConfig: AppConfig = {
         logging: { level: 'info' },
         agent: { model: { defaultModel: 'gpt-5', temperature: 0.7, maxTokens: 4096, availableModels: [] } },
-        plugins: { searchPaths: [], autoDiscover: true },
         tracing: { enabled: true, serviceName: 'openclaw-lite' },
       };
 

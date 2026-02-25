@@ -11,7 +11,6 @@
 import { ITool } from '../../tools/domain/interfaces/ITool.js';
 import { Result } from '../../core/types/Result.js';
 import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
-import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
 import { DuckDBConnection } from '../database/DuckDBConnection.js';
 import { TagExtractor } from '../indexing/TagExtractor.js';
@@ -80,7 +79,6 @@ export class SaveMemoryTool implements ITool {
     required: ['content', 'category'],
   };
 
-  readonly pluginId = PluginId.create('memory');
 
   constructor(
     private readonly db: DuckDBConnection,

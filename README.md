@@ -16,7 +16,7 @@ A lightweight, production-ready AI agent platform built on GitHub Copilot SDK wi
 ## Features
 
 - 🤖 **AI Agent** - Conversational agent powered by GitHub Copilot SDK
-- 🔌 **Plugin System** - Discover and load extensions from filesystem with hot-reload
+- 🧩 **Skills (SDK)** - Auto-discover skills via `skillDirectories` (no custom plugin system)
 - 🛠️ **Dynamic Tools** - Agents can invoke tools dynamically with JSON schema validation
 - 🧠 **Semantic Memory** - DuckDB + local embeddings for long-term recall
   - `all-MiniLM-L6-v2` embeddings (runs locally, no API calls)
@@ -37,7 +37,7 @@ A lightweight, production-ready AI agent platform built on GitHub Copilot SDK wi
   - Global tool registry with namespacing
   - See: [MCP Module README](src/mcp/README.md)
 - 📊 **OpenTelemetry Tracing** - Full observability across all operations
-  - Plugin discovery, MCP operations, platform services instrumented
+  - MCP operations, platform services instrumented
   - Rich span attributes following semantic conventions
   - Milestone events for debugging
   - JSONL trace export for analysis
@@ -176,7 +176,6 @@ openclaw-lite/
 ├── src/
 │   ├── core/           # Shared abstractions (Result, Option, ILogger, ITracer, IEventBus)
 │   ├── tracing/        # OpenTelemetry tracing
-│   ├── plugins/        # Plugin discovery & management
 │   ├── agent/          # Agent session management
 │   ├── tools/          # Tool registry & execution
 │   ├── cli/            # Command-line interface

@@ -227,15 +227,21 @@ export class MemoryExtractor {
       }
 
       // Validate confidence
-      const validConfidence = ['high', 'medium', 'low'];
-      if (!validConfidence.includes(confidence.toLowerCase())) {
+      const confidenceMap: Record<string, number> = {
+        high: 0.9,
+        medium: 0.6,
+        low: 0.3,
+      };
+      const normalizedConfidence = confidence.toLowerCase();
+      const confidenceScore = confidenceMap[normalizedConfidence];
+      if (confidenceScore === undefined) {
         continue;
       }
 
       memories.push({
         content: content.trim(),
         type: type.toLowerCase() as ExtractedMemory['type'],
-        confidence: confidence.toLowerCase() as ExtractedMemory['confidence'],
+        confidence: confidenceScore,
         timestamp: new Date(),
       });
     }

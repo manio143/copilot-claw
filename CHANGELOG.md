@@ -46,6 +46,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Updated documentation with logging examples
 
 ### Changed
+- **SDK-native feature usage** (2026-02-25)
+  - Removed custom plugin system and CheckpointManager
+  - Workspace instructions now loaded via WorkspaceInstructionLoader (append mode)
+  - SDK skillDirectories/mcpServers/infiniteSessions enabled
+  - SDK built-in file tools used; custom bash excluded in favor of ExecTool
 - ToolExecutor now logs explicit "Invoking tool X" messages
 - Tool completion messages include execution duration
 - Error messages now include tool name and timing information

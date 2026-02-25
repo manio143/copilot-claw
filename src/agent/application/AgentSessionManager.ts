@@ -1,22 +1,26 @@
 /**
  * AgentSessionManager - Orchestrates agent session lifecycle
  * 
- * Integrates all Phase 1 components:
- * - Plugin discovery and loading
- * - MCP server connections
- * - Tool registry (plugin + MCP tools)
+ * Integrates core components:
+ * - Workspace instruction loading
+ * - Tool registry (custom tools)
  * - Tracing instrumentation
  * - Event coordination
  * 
  * @example
  * ```typescript
  * const manager = new AgentSessionManager(
- *   pluginOrchestrator,
- *   mcpManager,
+ *   copilotClient,
  *   toolRegistry,
+ *   workspaceInstructionLoader,
+ *   toolExecutor,
  *   logger,
  *   tracer,
- *   eventBus
+ *   eventBus,
+ *   workspaceRoot,
+ *   instructionFiles,
+ *   skillDirectories,
+ *   excludedTools
  * );
  * 
  * await manager.initialize({ model: 'gpt-4' });
@@ -30,27 +34,24 @@ import {
   IAgentSessionManager,
   AgentSessionConfig,
 } from '../domain/interfaces/IAgentSessionManager.js';
-import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder.js';
+import { IWorkspaceInstructionLoader } from '../domain/interfaces/IWorkspaceInstructionLoader.js';
 import { IToolExecutor } from '../domain/interfaces/IToolExecutor.js';
-import { IPluginOrchestrator } from '../../plugins/domain/IPluginOrchestrator.js';
-import { IMCPManager } from '../../mcp/domain/IMCPManager.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
-import { ITool } from '../../tools/domain/interfaces/ITool.js';
-import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
-import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
-import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { ICopilotClient, SessionConfig, Message, AssistantResponse } from '../domain/interfaces/ICopilotClient.js';
 import { SessionId } from '../domain/value-objects/SessionId.js';
 import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
 import { SessionTranscript } from '../domain/value-objects/SessionTranscript.js';
 import { ILogger } from '../../core/interfaces/ILogger.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
-import { IEventBus, DomainEvent } from '../../core/interfaces/IEventBus.js';
+import { IEventBus } from '../../core/interfaces/IEventBus.js';
 import { Result } from '../../core/types/Result.js';
 import { DomainError } from '../../core/errors/DomainError.js';
 import { SessionError } from '../../core/errors/SessionError.js';
 import { ToolExecutionError } from '../../core/errors/ToolExecutionError.js';
 import { IMessageBroker } from '../../communication/domain/IMessageBroker.js';
+import { MCPServerConfigType } from '../../core/config/AppConfig.js';
+import * as fs from 'fs/promises';
+import * as path from 'path';
 
 /**
  /**
@@ -63,7 +64,6 @@ export class AgentSessionManager implements IAgentSessionManager {
   private running = false;
   private initialized = false;
   private config?: AgentSessionConfig;
-  private eventSubscriptions: Array<() => void> = []; // Track subscriptions for cleanup
   private asyncResponseCallbacks: Array<(response: string, source?: string) => void> = [];
   private processingLock = false;
   private hasRealtimeTranscript = false; // True when SDK callback handles transcript
@@ -78,22 +78,23 @@ export class AgentSessionManager implements IAgentSessionManager {
 
   constructor(
     private readonly copilotClient: ICopilotClient,
-    private readonly pluginOrchestrator: IPluginOrchestrator,
-    private readonly mcpManager: IMCPManager,
     private readonly toolRegistry: IToolRegistry,
-    private readonly systemPromptBuilder: ISystemPromptBuilder,
+    private readonly workspaceInstructionLoader: IWorkspaceInstructionLoader,
     private readonly toolExecutor: IToolExecutor,
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
     private readonly eventBus: IEventBus,
+    private readonly workspaceRoot: string,
+    private readonly instructionFiles: string[],
+    private readonly skillDirectories: string[],
+    private readonly excludedTools: string[],
+    private readonly mcpServers?: Record<string, MCPServerConfigType>,
     private messageBroker?: IMessageBroker
   ) {
     this.sessionId = SessionId.create();
     this.history = ConversationHistory.empty();
     this.transcript = SessionTranscript.empty();
     this.logger.debug('AgentSessionManager constructed');
-    // Subscribe to plugin reload events
-    this.setupEventHandlers();
     // Self-register with MessageBroker if available at construction time
     this.setupMessageBrokerSubscription();
   }
@@ -109,10 +110,7 @@ export class AgentSessionManager implements IAgentSessionManager {
     this.logger.info('MessageBroker subscription set up for main agent');
   }
 
-  /**
-   * Setup event handlers for plugin lifecycle
-   */
-  /**
+    /**
    * Subscribe to MessageBroker as 'main' agent.
    * Any message sent to 'main' (sub-agent completions, external events, etc.)
    * will be injected into this session as a new agent turn.
@@ -163,97 +161,13 @@ export class AgentSessionManager implements IAgentSessionManager {
     return messages;
   }
 
-  private setupEventHandlers(): void {
-    // Handle plugin reload
-    const reloadHandler = (event: DomainEvent<any>) => {
-      this.handlePluginReloaded(event.payload as { pluginId: string; pluginName: string });
-    };
-    this.eventBus.subscribe('plugin.reloaded', reloadHandler);
-    this.eventSubscriptions.push(() => this.eventBus.unsubscribe('plugin.reloaded', reloadHandler));
-
-    // Handle plugin loaded (for initial discovery)
-    const loadedHandler = (event: DomainEvent<any>) => {
-      this.handlePluginLoaded(event.payload as { pluginId: string; pluginName: string });
-    };
-    this.eventBus.subscribe('plugin.loaded', loadedHandler);
-    this.eventSubscriptions.push(() => this.eventBus.unsubscribe('plugin.loaded', loadedHandler));
-
-    // Handle plugin unloaded
-    const unloadedHandler = (event: DomainEvent<any>) => {
-      this.handlePluginUnloaded(event.payload as { pluginId: string; pluginName: string });
-    };
-    this.eventBus.subscribe('plugin.unloaded', unloadedHandler);
-    this.eventSubscriptions.push(() => this.eventBus.unsubscribe('plugin.unloaded', unloadedHandler));
-  }
-
   /**
-   * Handle plugin reloaded event
-   */
-  private handlePluginReloaded(payload: { pluginId: string; pluginName: string }): void {
-    // Use void return type for event handlers - don't await tracer.span
-    void this.tracer.span('AgentSessionManager.handlePluginReloaded', async (span) => {
-      try {
-        span.setAttribute('plugin.id', payload.pluginId);
-        span.setAttribute('plugin.name', payload.pluginName);
-
-        this.logger.info('Plugin reloaded, updating system prompt', {
-          pluginId: payload.pluginId,
-          pluginName: payload.pluginName,
-        });
-
-        // Rebuild system prompt with updated plugin
-        span.addEvent('system_prompt.rebuilding');
-        const newSystemPrompt = await this.systemPromptBuilder.buildSystemPrompt();
-
-        if (this.config) {
-          this.config.systemPrompt = newSystemPrompt;
-          span.setAttribute('system_prompt.length', newSystemPrompt.length);
-
-          this.logger.info('System prompt updated', { length: newSystemPrompt.length });
-        }
-
-        // Tools are automatically re-registered by PluginOrchestrator + ToolRegistry
-
-        span.addEvent('plugin.reload_handled', {
-          'plugin.id': payload.pluginId,
-        });
-
-        span.setStatus('ok');
-      } catch (error: any) {
-        this.logger.error('Failed to handle plugin reload', error);
-        span.setStatus('error', error.message);
-      }
-    });
-  }
-
-  /**
-   * Handle plugin loaded event
-   */
-  private handlePluginLoaded(payload: { pluginId: string; pluginName: string }): void {
-    this.logger.debug('Plugin loaded', {
-      pluginId: payload.pluginId,
-      pluginName: payload.pluginName,
-    });
-  }
-
-  /**
-   * Handle plugin unloaded event
-   */
-  private handlePluginUnloaded(payload: { pluginId: string; pluginName: string }): void {
-    this.logger.debug('Plugin unloaded', {
-      pluginId: payload.pluginId,
-      pluginName: payload.pluginName,
-    });
-  }
-
-  /**
-   * Initialize agent session with all Phase 1 components
+   * Initialize agent session with workspace instructions
    * 
    * Orchestrates:
-   * 1. Plugin discovery and loading
-   * 2. MCP server initialization
-   * 3. Tool registration (plugins + MCP)
-   * 4. System prompt aggregation
+   * 1. Workspace instruction loading
+   * 2. Tool registry inspection
+   * 3. System message preparation
    */
   async initialize(config: AgentSessionConfig): Promise<Result<void, Error>> {
     return await this.tracer.span('AgentSessionManager.initialize', async (span) => {
@@ -284,203 +198,51 @@ export class AgentSessionManager implements IAgentSessionManager {
           },
         });
 
-        // 1. Discover and load all plugins
-        span.addEvent('plugins.discovering');
-        this.logger.debug('Discovering and loading plugins...');
+        // Load workspace instructions (SOUL.md, AGENTS.md, USER.md, TOOLS.md)
+        const workspaceInstructions = await this.workspaceInstructionLoader.loadInstructions(
+          this.workspaceRoot,
+          this.instructionFiles
+        );
 
-        const pluginsResult = await this.pluginOrchestrator.discoverAndLoadAll();
-        if (pluginsResult.isFailure()) {
-          this.logger.error('Plugin discovery failed', pluginsResult.getError());
-          await this.eventBus.publish<{ reason: string; error: string }>({
-            eventName: 'agent.init_failed',
-            occurredAt: new Date(),
-            payload: {
-              reason: 'plugin_discovery_failed',
-              error: pluginsResult.getError().message,
-            },
-          });
-          span.setStatus('error', pluginsResult.getError().message);
-          return Result.fail(pluginsResult.getError());
+        const systemPrompt = config.systemPrompt
+          ? [config.systemPrompt, workspaceInstructions].filter(Boolean).join('\n\n')
+          : workspaceInstructions;
+
+        if (!this.config.systemPrompt) {
+          this.config.systemPrompt = systemPrompt;
+        } else if (workspaceInstructions) {
+          this.config.systemPrompt = [this.config.systemPrompt, workspaceInstructions]
+            .filter(Boolean)
+            .join('\n\n');
         }
 
-        const plugins = pluginsResult.getValue();
-        span.setAttribute('plugins.count', plugins.length);
-        span.addEvent('plugins.loaded', { count: plugins.length });
-
-        this.logger.info('Plugins discovered and loaded', {
-          count: plugins.length,
-          plugins: plugins.map((p) => p.id.toString()),
+        span.setAttribute('system_prompt.length', this.config.systemPrompt?.length ?? 0);
+        this.logger.info('Workspace instructions loaded', {
+          length: this.config.systemPrompt?.length ?? 0,
         });
 
-        // 2. Initialize MCP servers
-        span.addEvent('mcp.initializing');
-        this.logger.debug('Initializing MCP servers...');
+        // Log current custom tool count
+        const toolsResult = await this.toolRegistry.list();
+        const customToolCount = toolsResult.isSuccess() ? toolsResult.getValue().length : 0;
+        span.setAttribute('tools.custom.count', customToolCount);
 
-        const mcpResult = await this.mcpManager.initialize();
-        if (mcpResult.isFailure()) {
-          this.logger.warn('MCP initialization failed (non-fatal)', {
-            error: mcpResult.getError().message,
-          });
-          // Non-fatal: continue without MCP
-          span.addEvent('mcp.initialization_failed', {
-            error: mcpResult.getError().message,
-          });
-        } else {
-          // Connect to all configured servers
-          const connectResult = await this.mcpManager.connectAll();
-          if (connectResult.isFailure()) {
-            this.logger.warn('MCP connection failed (non-fatal)', {
-              error: connectResult.getError().message,
-            });
-            span.addEvent('mcp.connection_failed', {
-              error: connectResult.getError().message,
-            });
-          }
-
-          const connections = this.mcpManager.getAllConnections();
-          span.setAttribute('mcp.servers.count', connections.length);
-          span.addEvent('mcp.initialized', { count: connections.length });
-
-          this.logger.info('MCP servers initialized', {
-            count: connections.length,
-          });
-        }
-
-        // 3. Count plugin tools (registration is handled by PluginOrchestrator
-        //    during discoverAndLoadAll via PluginToolFactory + toolRegistry)
-        let pluginToolCount = 0;
-        for (const plugin of plugins) {
-          if (plugin.tools && Array.isArray(plugin.tools)) {
-            pluginToolCount += plugin.tools.length;
-          }
-        }
-
-        span.setAttribute('tools.plugin.count', pluginToolCount);
-        this.logger.info('Plugin tools registered by PluginOrchestrator', { count: pluginToolCount });
-
-        // 4. Register tools from MCP servers
-        span.addEvent('tools.registering_mcp');
-        this.logger.debug('Registering tools from MCP servers...');
-
-        let mcpToolCount = 0;
-
-        const toolsResult = await this.mcpManager.discoverTools();
-        if (toolsResult.isSuccess()) {
-          const mcpTools = toolsResult.getValue();
-          for (const mcpTool of mcpTools) {
-            // Create a proper ITool-compatible MCP tool wrapper
-            const mcpPluginId = PluginId.create(`mcp:${mcpTool.serverId}`);
-            const mcpToolInstance: ITool = {
-              name: `mcp:${mcpTool.serverId}.${mcpTool.name}`,
-              description: mcpTool.description,
-              schema: (mcpTool.schema && typeof mcpTool.schema === 'object' && 'type' in mcpTool.schema && 'properties' in mcpTool.schema)
-                ? mcpTool.schema as unknown as JSONSchema
-                : { type: 'object' as const, properties: {} },
-              pluginId: mcpPluginId,
-              execute: async (args: unknown): Promise<Result<ToolResult, Error>> => {
-                try {
-                  const conn = this.mcpManager.getConnection(mcpTool.serverId);
-                  if (conn.isNone()) {
-                    return Result.fail(new Error(`MCP server ${mcpTool.serverId} not connected`));
-                  }
-                  const execResult = await conn.unwrap().callTool(mcpTool.name, args as Record<string, unknown>);
-                  if (execResult.isFailure()) {
-                    return Result.fail(execResult.getError());
-                  }
-                  return Result.ok(ToolResult.success(execResult.getValue()));
-                } catch (error) {
-                  return Result.fail(error as Error);
-                }
-              },
-            };
-
-            const registerResult = await this.toolRegistry.register(mcpToolInstance);
-
-            if (registerResult.isSuccess()) {
-              mcpToolCount++;
-            } else {
-              this.logger.warn('Failed to register MCP tool', {
-                serverId: mcpTool.serverId,
-                toolName: mcpTool.name,
-                error: registerResult.getError().message,
-              });
-            }
-          }
-        }
-
-        span.setAttribute('tools.mcp.count', mcpToolCount);
-        this.logger.info('MCP tools registered', { count: mcpToolCount });
-
-        // 5. Enable hot-reload if configured
-        const enableHotReload = config.enableHotReload ?? true; // Default: enabled
-
-        if (enableHotReload) {
-          span.addEvent('hot_reload.enabling');
-
-          const hotReloadResult = await this.pluginOrchestrator.enableHotReload();
-
-          if (hotReloadResult.isSuccess()) {
-            this.logger.info('Hot-reload enabled');
-            span.setAttribute('hot_reload.enabled', true);
-          } else {
-            this.logger.warn('Failed to enable hot-reload', {
-              error: hotReloadResult.getError().message
-            });
-            span.setAttribute('hot_reload.enabled', false);
-            // Non-fatal: continue without hot-reload
-          }
-        } else {
-          span.setAttribute('hot_reload.enabled', false);
-          this.logger.info('Hot-reload disabled by configuration');
-        }
-
-        // 6. Build system prompt
-        span.addEvent('system_prompt.building');
-        const systemPrompt = await this.systemPromptBuilder.buildSystemPrompt();
-
-        // Update config with system prompt (use provided one if exists, otherwise use built one)
-        if (!this.config!.systemPrompt) {
-          this.config!.systemPrompt = systemPrompt;
-        }
-
-        span.setAttribute('system_prompt.length', systemPrompt.length);
-        this.logger.info('System prompt built', { length: systemPrompt.length });
-        this.logger.debug('System prompt content:', { systemPrompt });
-
-        // 7. Mark as initialized
+        // Mark as initialized
         this.initialized = true;
 
-        const mcpConnections = this.mcpManager.getAllConnections();
-        
-        span.addEvent('initialization.complete', {
-          'plugins.count': plugins.length,
-          'mcp.servers.count': mcpConnections.length,
-          'tools.total': pluginToolCount + mcpToolCount,
-        });
-
-        // Publish initialized event
         await this.eventBus.publish<{
-          plugins: number;
-          mcpServers: number;
           tools: number;
         }>({
           eventName: 'agent.initialized',
           occurredAt: new Date(),
           payload: {
-            plugins: plugins.length,
-            mcpServers: mcpConnections.length,
-            tools: pluginToolCount + mcpToolCount,
+            tools: customToolCount,
           },
         });
 
         span.setStatus('ok');
 
         this.logger.info('Agent session initialized successfully', {
-          plugins: plugins.length,
-          mcpServers: mcpConnections.length,
-          pluginTools: pluginToolCount,
-          mcpTools: mcpToolCount,
-          totalTools: pluginToolCount + mcpToolCount,
+          tools: customToolCount,
         });
 
         return Result.ok(undefined);
@@ -497,6 +259,7 @@ export class AgentSessionManager implements IAgentSessionManager {
         });
 
         span.setStatus('error', error.message);
+
         return Result.fail(error);
       }
     });
@@ -528,17 +291,48 @@ export class AgentSessionManager implements IAgentSessionManager {
           model: this.config!.model,
         });
 
-        // Create SDK session configuration with built system prompt
+        const skillDirectories = [
+          this.resolveWorkspaceSkillsDir(),
+          ...this.skillDirectories,
+        ].filter(Boolean);
+
+        const excludedTools = Array.from(new Set(['bash', ...this.excludedTools]));
+
         const sessionConfig: SessionConfig = {
           model: this.config!.model,
           temperature: this.config!.temperature,
           maxTokens: this.config!.maxTokens,
-          messageTimeout: 180000, // Default 3 minutes (AgentSessionConfig doesn't have this field)
-          systemPrompt: this.config!.systemPrompt, // Built during initialize()
+          messageTimeout: 180000,
+          systemPrompt: this.config!.systemPrompt,
+          workingDirectory: this.workspaceRoot,
+          skillDirectories,
+          excludedTools,
+          mcpServers: this.buildMcpServersConfig(),
+          infiniteSessions: {
+            enabled: true,
+            backgroundCompactionThreshold: 0.8,
+            bufferExhaustionThreshold: 0.95,
+          },
         };
 
-        // Create Copilot SDK session
-        const result = await this.copilotClient.createSession(sessionConfig);
+        const persistedSessionId = await this.loadPersistedSessionId();
+        let result;
+
+        if (persistedSessionId) {
+          this.logger.info('Attempting to resume previous session', {
+            persistedSessionId,
+          });
+          result = await this.copilotClient.resumeSession(persistedSessionId, sessionConfig);
+          if (result.isFailure()) {
+            this.logger.warn('Failed to resume previous session, creating new', {
+              error: result.getError().message,
+            });
+          }
+        }
+
+        if (!result || result.isFailure()) {
+          result = await this.copilotClient.createSession(sessionConfig);
+        }
 
         if (result.isFailure()) {
           this.logger.error('Failed to create Copilot session', result.getError(), {
@@ -548,14 +342,11 @@ export class AgentSessionManager implements IAgentSessionManager {
           return Result.fail(result.getError());
         }
 
-        // Store Copilot session ID and mark as running
         this.copilotSessionId = result.getValue();
         this.running = true;
 
-        // Register real-time transcript callback with CopilotClient.
-        // The SDK handles the tool loop internally via sendAndWait(), so
-        // our sendMessageToCopilot never sees intermediate events.
-        // This callback captures them as they happen.
+        await this.persistSessionId(this.copilotSessionId);
+
         if (typeof (this.copilotClient as any).registerTranscriptCallback === 'function') {
           (this.copilotClient as any).registerTranscriptCallback(
             this.copilotSessionId,
@@ -573,7 +364,6 @@ export class AgentSessionManager implements IAgentSessionManager {
           this.hasRealtimeTranscript = true;
         }
 
-        // Publish started event
         await this.eventBus.publish<{ model: string }>({
           eventName: 'agent.started',
           occurredAt: new Date(),
@@ -681,19 +471,6 @@ export class AgentSessionManager implements IAgentSessionManager {
         this.running = false;
         span.addEvent('shutdown.marked_stopped');
 
-        // 2. Unsubscribe from events (prevent new event handling)
-        span.addEvent('shutdown.unsubscribing_events');
-        try {
-          for (const unsubscribe of this.eventSubscriptions) {
-            unsubscribe();
-          }
-          this.eventSubscriptions = [];
-          this.logger.debug('Event subscriptions cleaned up');
-        } catch (error: any) {
-          this.logger.warn('Failed to unsubscribe from events', error);
-          errors.push(error);
-        }
-
         // 3. Close Copilot SDK session
         span.addEvent('shutdown.closing_copilot_session');
         if (this.copilotSessionId) {
@@ -711,40 +488,6 @@ export class AgentSessionManager implements IAgentSessionManager {
             this.logger.warn('Error closing Copilot session', error);
             errors.push(error);
           }
-        }
-
-        // 4. Disable hot-reload (stop file watching)
-        span.addEvent('shutdown.disabling_hot_reload');
-        if (this.pluginOrchestrator.isHotReloadEnabled()) {
-          try {
-            const result = await this.pluginOrchestrator.disableHotReload();
-            if (result.isFailure()) {
-              const error = result.getError();
-              this.logger.warn('Failed to disable hot-reload', { error: error.message });
-              errors.push(new Error(error.message));
-            } else {
-              this.logger.debug('Hot-reload disabled');
-            }
-          } catch (error: any) {
-            this.logger.warn('Error disabling hot-reload', error);
-            errors.push(error);
-          }
-        }
-
-        // 5. Disconnect MCP servers (close connections)
-        span.addEvent('shutdown.disconnecting_mcp');
-        try {
-          const result = await this.mcpManager.disconnectAll();
-          if (result.isFailure()) {
-            const error = result.getError();
-            this.logger.warn('Failed to disconnect MCP servers', { error: error.message });
-            errors.push(new Error(error.message));
-          } else {
-            this.logger.debug('MCP servers disconnected');
-          }
-        } catch (error: any) {
-          this.logger.warn('Error disconnecting MCP servers', error);
-          errors.push(error);
         }
 
         // 6. Clear agent state
@@ -1092,4 +835,74 @@ export class AgentSessionManager implements IAgentSessionManager {
   getTranscript(): SessionTranscript {
     return this.transcript;
   }
+  private resolveWorkspaceSkillsDir(): string {
+    return path.join(this.workspaceRoot, 'skills');
+  }
+
+  private buildMcpServersConfig(): Record<string, unknown> | undefined {
+    if (!this.mcpServers || Object.keys(this.mcpServers).length === 0) {
+      return undefined;
+    }
+
+    const mapped: Record<string, any> = {};
+
+    for (const [name, server] of Object.entries(this.mcpServers)) {
+      const tools = server.tools && server.tools.length > 0 ? server.tools : ['*'];
+
+      if (server.transport === 'stdio') {
+        if (!server.command) {
+          this.logger.warn('Skipping MCP server missing command', { name });
+          continue;
+        }
+        mapped[name] = {
+          type: 'local',
+          command: server.command,
+          args: server.args ?? [],
+          env: server.env,
+          cwd: server.cwd,
+          timeout: server.timeout,
+          tools,
+        };
+      } else {
+        if (!server.url) {
+          this.logger.warn('Skipping MCP server missing url', { name });
+          continue;
+        }
+        mapped[name] = {
+          type: 'http',
+          url: server.url,
+          headers: server.headers,
+          timeout: server.timeout,
+          tools,
+        };
+      }
+    }
+
+    return Object.keys(mapped).length > 0 ? mapped : undefined;
+  }
+
+  private getSessionMetadataPath(): string {
+    return path.join(this.workspaceRoot, '.openclaw', 'session.json');
+  }
+
+  private async loadPersistedSessionId(): Promise<string | null> {
+    try {
+      const metadataPath = this.getSessionMetadataPath();
+      const content = await fs.readFile(metadataPath, 'utf-8');
+      const parsed = JSON.parse(content) as { sessionId?: string };
+      return parsed.sessionId || null;
+    } catch (error: any) {
+      if (error.code !== 'ENOENT') {
+        this.logger.debug('Failed to read session metadata', { error: error.message });
+      }
+      return null;
+    }
+  }
+
+  private async persistSessionId(sessionId: string): Promise<void> {
+    const metadataPath = this.getSessionMetadataPath();
+    await fs.mkdir(path.dirname(metadataPath), { recursive: true });
+    await fs.writeFile(metadataPath, JSON.stringify({ sessionId }, null, 2), 'utf-8');
+  }
+
 }

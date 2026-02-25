@@ -22,3 +22,4 @@ export type {
   DeviceFlowData,
 } from './ICopilotAuthService.js';
 export { AuthError } from './ICopilotAuthService.js';
+export type { IWorkspaceInstructionLoader } from './IWorkspaceInstructionLoader.js';

@@ -60,33 +60,6 @@ describe('Sub-Agent Tool Registration Integration', () => {
         expect(tool!.description.length).toBeGreaterThan(20);
         expect(tool!.schema).toBeDefined();
         expect(tool!.schema.type).toBe('object');
-        expect(tool!.pluginId).toBeDefined();
-      }
-    });
-
-    it('should have proper plugin ID for all sub-agent tools', async () => {
-      const toolRegistry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
-
-      const spawnResult = await toolRegistry.get('sessions_spawn');
-      const spawn = spawnResult.getValue();
-      expect(spawn).not.toBeNull();
-
-      const pluginId = spawn!.pluginId.value;
-      expect(pluginId).toBe('sub-agents');
-
-      // All tools should have the same plugin ID
-      const toolNames = [
-        'sessions_spawn',
-        'sessions_fork',
-        'sessions_list',
-        'sessions_send',
-        'sessions_status',
-      ];
-
-      for (const toolName of toolNames) {
-        const result = await toolRegistry.get(toolName);
-        const tool = result.getValue();
-        expect(tool!.pluginId.value).toBe(pluginId);
       }
     });
   });

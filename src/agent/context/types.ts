@@ -28,9 +28,32 @@ export interface SessionConfig {
 
   /**
    * Enable infinite sessions (context auto-compaction)
-   * @default true
    */
-  infiniteSessions?: boolean;
+  infiniteSessions?: {
+    enabled?: boolean;
+    backgroundCompactionThreshold?: number;
+    bufferExhaustionThreshold?: number;
+  };
+
+  /**
+   * Working directory for the session
+   */
+  workingDirectory?: string;
+
+  /**
+   * Skill directories to load
+   */
+  skillDirectories?: string[];
+
+  /**
+   * MCP server configurations
+   */
+  mcpServers?: Record<string, unknown>;
+
+  /**
+   * Tool names to exclude
+   */
+  excludedTools?: string[];
 
   /**
    * Session ID for tracking
@@ -118,11 +141,11 @@ export interface ExtractedMemory {
   /**
    * Confidence level
    */
-  confidence: 'high' | 'medium' | 'low';
+  confidence: number;
 }
 
 /**
- * Result of manual compaction operation
+ * Result of compaction process
  */
 export interface CompactionResult {
   /**
@@ -131,7 +154,7 @@ export interface CompactionResult {
   success: boolean;
 
   /**
-   * New session ID after compaction
+   * New session ID created for the compacted context
    */
   newSessionId: string;
 
@@ -141,12 +164,12 @@ export interface CompactionResult {
   messagesBefore: number;
 
   /**
-   * Number of messages after compaction (summary + recent messages)
+   * Number of messages after compaction
    */
   messagesAfter: number;
 
   /**
-   * Generated summary of conversation history
+   * Summary generated for the compacted session
    */
   summary: string;
 }

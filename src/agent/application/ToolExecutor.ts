@@ -69,19 +69,16 @@ export class ToolExecutor implements IToolExecutor {
           return Result.fail(error);
         }
         
-        // Determine source from pluginId (mcp: prefix means MCP tool)
-        const pluginIdStr = tool.pluginId.toString();
-        const source = pluginIdStr.startsWith('mcp:') ? 'mcp' : 'plugin';
+        const source = toolName.startsWith('mcp:') || tool.name.startsWith('mcp:')
+          ? 'mcp'
+          : 'custom';
         
         span.setAttribute('tool.source', source);
-        span.setAttribute('tool.plugin_id', pluginIdStr);
         span.setAttribute('tool.found', true);
         
-        // Log tool invocation at INFO level for visibility
         this.logger.info('Invoking tool', {
           toolName,
           source,
-          pluginId: pluginIdStr,
           parametersProvided: Object.keys(args),
         });
         
@@ -98,7 +95,6 @@ export class ToolExecutor implements IToolExecutor {
           payload: {
             toolName,
             source,
-            pluginId: pluginIdStr,
             args,
           },
         });
@@ -131,7 +127,6 @@ export class ToolExecutor implements IToolExecutor {
               payload: {
                 toolName,
                 source,
-                pluginId: pluginIdStr,
                 error: executeError.message,
                 durationMs,
               },
@@ -170,7 +165,6 @@ export class ToolExecutor implements IToolExecutor {
               payload: {
                 toolName,
                 source,
-                pluginId: pluginIdStr,
                 error: toolError.message,
                 durationMs,
               },
@@ -208,8 +202,7 @@ export class ToolExecutor implements IToolExecutor {
             payload: {
               toolName,
               source,
-              pluginId: pluginIdStr,
-              error: executeError.message,
+                error: executeError.message,
               durationMs,
             },
           });
@@ -258,7 +251,6 @@ export class ToolExecutor implements IToolExecutor {
           payload: {
             toolName,
             source,
-            pluginId: pluginIdStr,
             durationMs,
             success: true,
           },

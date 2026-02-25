@@ -7,7 +7,6 @@
 import { ITool } from '../../tools/domain/interfaces/ITool.js';
 import { Result } from '../../core/types/Result.js';
 import { ToolResult } from '../../tools/domain/value-objects/ToolResult.js';
-import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { JSONSchema } from '../../tools/domain/types/JSONSchema.js';
 import { MemorySearch } from '../search/MemorySearch.js';
 import type { SearchSource } from '../search/SearchOptions.js';
@@ -55,7 +54,6 @@ export class SearchMemoryTool implements ITool {
     required: ['query'],
   };
 
-  readonly pluginId = PluginId.create('memory');
 
   constructor(
     private readonly memorySearch: MemorySearch

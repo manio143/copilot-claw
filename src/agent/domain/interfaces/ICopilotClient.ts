@@ -48,6 +48,35 @@ export interface SessionConfig {
    * @optional
    */
   tools?: ToolDefinition[];
+
+  /**
+   * Working directory for the session
+   */
+  workingDirectory?: string;
+
+  /**
+   * Skill directories to load
+   */
+  skillDirectories?: string[];
+
+  /**
+   * MCP server configurations
+   */
+  mcpServers?: Record<string, unknown>;
+
+  /**
+   * Tool names to exclude
+   */
+  excludedTools?: string[];
+
+  /**
+   * Infinite session configuration
+   */
+  infiniteSessions?: {
+    enabled?: boolean;
+    backgroundCompactionThreshold?: number;
+    bufferExhaustionThreshold?: number;
+  };
 }
 
 /**
@@ -224,6 +253,14 @@ export interface ICopilotClient {
    */
   cloneSession(
     sourceSessionId: string,
+    config: SessionConfig
+  ): Promise<Result<string, CopilotError>>;
+
+  /**
+   * Resume a previous session by ID.
+   */
+  resumeSession(
+    sessionId: string,
     config: SessionConfig
   ): Promise<Result<string, CopilotError>>;
 

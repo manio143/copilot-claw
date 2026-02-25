@@ -83,6 +83,11 @@ class MockCopilotClient implements ICopilotClient {
     this.sessions.add(sessionId);
     return Result.ok(sessionId);
   }
+  async resumeSession(sessionId: string, _config: any): Promise<Result<string, CopilotError>> {
+    this.sessions.add(sessionId);
+    return Result.ok(sessionId);
+  }
+
 
   async sendMessage(_sessionId: string, _message: any): Promise<Result<any, CopilotError>> {
     return Result.ok({ content: 'response', finishReason: 'stop' });
@@ -135,7 +140,7 @@ describe('SmartCompactionSession', () => {
     it('should create session with explicit infinite sessions flag', async () => {
       const config: SessionConfig = {
         model: 'gpt-5',
-        infiniteSessions: true,
+        infiniteSessions: { enabled: true },
       };
 
       const result = await session.createSession(config);
@@ -147,7 +152,7 @@ describe('SmartCompactionSession', () => {
       const config: SessionConfig = {
         model: 'gpt-5',
         systemPrompt: 'Test prompt',
-        infiniteSessions: true,
+        infiniteSessions: { enabled: true },
       };
 
       await session.createSession(config);
@@ -164,7 +169,7 @@ describe('SmartCompactionSession', () => {
     it('should publish SessionCreatedEvent to event bus', async () => {
       const config: SessionConfig = {
         model: 'gpt-5',
-        infiniteSessions: true,
+        infiniteSessions: { enabled: true },
       };
 
       await session.createSession(config);

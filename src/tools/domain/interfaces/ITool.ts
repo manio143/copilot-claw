@@ -19,7 +19,6 @@
  *     },
  *     required: ['location'],
  *   };
- *   readonly pluginId = PluginId.create('weather-plugin');
  * 
  *   async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
  *     const { location } = parameters as { location: string };
@@ -31,7 +30,6 @@
  */
 
 import { Result } from '../../../core/types/Result.js';
-import { PluginId } from '../../../plugins/domain/value-objects/PluginId.js';
 import { JSONSchema } from '../types/JSONSchema.js';
 import { ToolResult } from '../value-objects/ToolResult.js';
 
@@ -61,36 +59,10 @@ export interface ITool {
   readonly schema: JSONSchema;
 
   /**
-   * ID of the plugin that provides this tool
-   * 
-   * Used for tracking tool provenance and filtering tools by plugin.
-   */
-  readonly pluginId: PluginId;
-
-  /**
    * Execute the tool with given parameters
    * 
    * Parameters are pre-validated against the schema before this method is called.
    * The tool should perform its action and return a result.
-   * 
-   * @param parameters - Validated parameters (matches schema)
-   * @returns Result containing ToolResult on success, or Error on failure
-   * 
-   * Error handling:
-   * - Return Result.fail for expected errors (e.g., API rate limit, invalid input)
-   * - Throw exceptions only for programming errors (bugs)
-   * 
-   * @example
-   * ```typescript
-   * async execute(parameters: unknown): Promise<Result<ToolResult, Error>> {
-   *   try {
-   *     const result = await performAction(parameters);
-   *     return Result.ok(ToolResult.success(result));
-   *   } catch (error) {
-   *     return Result.fail(error as Error);
-   *   }
-   * }
-   * ```
    */
   execute(parameters: unknown): Promise<Result<ToolResult, Error>>;
 }

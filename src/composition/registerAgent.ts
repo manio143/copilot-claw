@@ -7,17 +7,16 @@ import { Container, Tokens } from './Container.js';
 import { CopilotClient } from '../agent/infrastructure/CopilotClient.js';
 import { CopilotAuthService } from '../agent/infrastructure/CopilotAuthService.js';
 import { AgentSessionManager } from '../agent/application/AgentSessionManager.js';
-import { SystemPromptBuilder } from '../agent/application/SystemPromptBuilder.js';
+import { WorkspaceInstructionLoader } from '../agent/application/WorkspaceInstructionLoader.js';
 import { ToolExecutor } from '../agent/application/ToolExecutor.js';
 import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
 import { ICopilotAuthService } from '../agent/domain/interfaces/ICopilotAuthService.js';
 import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager.js';
-import { IPluginOrchestrator } from '../plugins/domain/IPluginOrchestrator.js';
-import { IMCPManager } from '../mcp/domain/IMCPManager.js';
 import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
+import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { AppConfig } from '../core/config/AppConfig.js';
 
 /**
@@ -40,26 +39,17 @@ export function registerAgent(config?: AppConfig): void {
 
   // Register AgentSessionManager (singleton)
   // This orchestrates all Phase 1 components
-  const pluginOrchestrator = Container.resolve<IPluginOrchestrator>(
-    Tokens.IPluginOrchestrator
-  );
-  const mcpManager = Container.resolve<IMCPManager>(Tokens.IMCPManager);
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
 
-  // Create SystemPromptBuilder
-  const workspacePath = config?.agent?.workspacePath ?? process.cwd();
-  const instructionFiles = config?.agent?.instructionFiles;
-  
-  const systemPromptBuilder = new SystemPromptBuilder(
-    pluginOrchestrator,
-    mcpManager,
-    toolRegistry,
-    logger,
-    tracer,
-    workspacePath,
-    instructionFiles
-  );
-  Container.registerInstance(Tokens.ISystemPromptBuilder, systemPromptBuilder);
+  const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+  const workspacePath = config?.agent?.workspacePath ?? platformPaths.getWorkspaceDir();
+  const instructionFiles = config?.agent?.instructionFiles ?? ['SOUL.md', 'AGENTS.md', 'USER.md', 'TOOLS.md'];
+  const skillDirectories = config?.agent?.skillDirectories ?? [];
+  const excludedTools = config?.agent?.excludedTools ?? [];
+  const mcpServers = config?.mcp?.servers;
+
+  const workspaceInstructionLoader = new WorkspaceInstructionLoader(logger, tracer);
+  Container.registerInstance(Tokens.IWorkspaceInstructionLoader, workspaceInstructionLoader);
 
   // Create ToolExecutor
   const toolExecutor = new ToolExecutor(
@@ -72,14 +62,17 @@ export function registerAgent(config?: AppConfig): void {
   // Use existing copilotClient instance
   const agentSessionManager = new AgentSessionManager(
     copilotClient,
-    pluginOrchestrator,
-    mcpManager,
     toolRegistry,
-    systemPromptBuilder,
+    workspaceInstructionLoader,
     toolExecutor,
     logger,
     tracer,
-    eventBus
+    eventBus,
+    workspacePath,
+    instructionFiles,
+    skillDirectories,
+    excludedTools,
+    mcpServers
   );
 
   Container.registerInstance<IAgentSessionManager>(

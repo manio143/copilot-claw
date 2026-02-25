@@ -15,10 +15,11 @@ import { OpenClawStyleOrchestrator } from '../agent/sub-agents/OpenClawStyleOrch
 import { ForkableSession } from '../agent/sub-agents/ForkableSession.js';
 import { registerSubAgentTools } from '../agent/sub-agents/tools.js';
 import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
-import { ISystemPromptBuilder } from '../agent/domain/interfaces/ISystemPromptBuilder.js';
+import { IWorkspaceInstructionLoader } from '../agent/domain/interfaces/IWorkspaceInstructionLoader.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
+import { AppConfig } from '../core/config/AppConfig.js';
 import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
 import { IAgentSessionManager } from '../agent/domain/interfaces/IAgentSessionManager.js';
@@ -96,7 +97,14 @@ export async function registerSubAgents(): Promise<void> {
   logger.debug('MessageBroker wired into parent session manager');
 
   // 4. Register SubAgentManager (singleton, with communication layer)
-  const systemPromptBuilder = Container.resolve<ISystemPromptBuilder>(Tokens.ISystemPromptBuilder);
+  const workspaceInstructionLoader = Container.resolve<IWorkspaceInstructionLoader>(Tokens.IWorkspaceInstructionLoader);
+  const appConfig = Container.resolve<AppConfig>(Tokens.AppConfig);
+
+  const workspaceRoot = appConfig.agent.workspacePath ?? platformPaths.getWorkspaceDir();
+  const instructionFiles = appConfig.agent.instructionFiles;
+  const skillDirectories = appConfig.agent.skillDirectories;
+  const excludedTools = appConfig.agent.excludedTools;
+  const mcpServers = appConfig.mcp?.servers;
 
   const subAgentManager = new SubAgentManager(
     copilotClient,
@@ -104,7 +112,12 @@ export async function registerSubAgents(): Promise<void> {
     eventBus,
     modelSelector,
     smartCompactionSession,
-    systemPromptBuilder,
+    workspaceInstructionLoader,
+    workspaceRoot,
+    instructionFiles,
+    skillDirectories,
+    excludedTools,
+    mcpServers,
     messageBroker,
     agentStateManager
   );

@@ -10,11 +10,9 @@
       "maxTokens": 8192,
       "availableModels": ["gpt-5", "claude-sonnet-4.5", "claude-opus-4"]
     },
-    "systemPromptPath": "{CONFIG_DIR}/prompts/system.md"
-  },
-  "plugins": {
-    "searchPaths": ["{SKILLS_DIR}", "{HOME}/custom-skills"],
-    "autoDiscover": true
+    "systemPromptPath": "{CONFIG_DIR}/prompts/system.md",
+    "skillDirectories": ["{SKILLS_DIR}", "{HOME}/custom-skills"],
+    "excludedTools": ["bash"]
   },
   "tracing": {
     "enabled": true,

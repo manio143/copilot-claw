@@ -11,7 +11,7 @@ A practical guide to installing, configuring, and using OpenClaw Lite as your AI
 3. [Configuration](#configuration)
 4. [Starting the Agent](#starting-the-agent)
 5. [Built-in Tools](#built-in-tools)
-6. [Plugins](#plugins)
+6. [Skills (SDK)](#skills-sdk)
 7. [MCP Servers](#mcp-servers)
 8. [Instruction Files](#instruction-files)
 9. [Memory System](#memory-system)
@@ -114,21 +114,9 @@ node dist/cli.js config init
       "AGENTS.md",
       "USER.md",
       "TOOLS.md"
-    ]
-  },
-
-  // Plugin discovery
-  "plugins": {
-    "searchPaths": [                    // Where to look for plugins
-      "~/.local/share/openclaw-lite/skills",
-      "./skills"
     ],
-    "autoDiscover": true,               // Scan searchPaths on startup
-    "hotReload": {
-      "enabled": false,                 // Watch for plugin changes
-      "debounceMs": 500,                // Debounce delay
-      "watchPatterns": ["skill.json", "SKILL.md", "*.ts", "*.js"]
-    }
+    "skillDirectories": ["/path/to/workspace/skills"],
+    "excludedTools": ["bash"]
   },
 
   // Tracing & observability
@@ -174,7 +162,7 @@ Use these in string values:
 node dist/cli.js start
 ```
 
-This launches an interactive REPL session. You'll see the agent initialize, connect to MCP servers, load plugins, and build its system prompt.
+This launches an interactive REPL session. You'll see the agent initialize, connect to MCP servers, load skills, and build its system message.
 
 ### REPL Commands
 
@@ -195,13 +183,13 @@ node dist/cli.js start --max-tokens 8192
 ### What Happens on Startup
 
 1. **Bootstrap** — DI container, logging, tracing initialized
-2. **Plugins** — Discovered from `searchPaths`, tools registered
-3. **MCP** — Configured servers connected, remote tools discovered and registered
+2. **Skills** — Discovered via `skillDirectories` (SDK-managed)
+3. **MCP** — Configured servers connected via SDK `mcpServers`
 4. **Memory** — DuckDB database opened, `search_memory` and `save_memory` tools available
 5. **Sub-agents** — Spawn/fork/list/send/status tools registered
-6. **Instruction files** — `SOUL.md`, `AGENTS.md`, etc. loaded into system prompt
-7. **System prompt** — Built from base prompt + instructions + tool descriptions
-8. **Copilot session** — Created with all tools, ready for conversation
+6. **Instruction files** — `SOUL.md`, `AGENTS.md`, etc. loaded into system message append
+7. **System message** — Workspace instructions appended; SDK injects tool schemas
+8. **Copilot session** — Created with SDK tools, ready for conversation
 
 ---
 
@@ -241,74 +229,33 @@ Check status of a spawned sub-agent.
 
 ---
 
-## Plugins
+## Skills (SDK)
 
-Plugins extend the agent with custom tools. Each plugin lives in a directory with a `skill.json` manifest.
+Skills are discovered by the Copilot SDK from the directories listed in `agent.skillDirectories`.
+Place skill folders under your workspace (e.g., `/path/to/workspace/skills`) with a `SKILL.md` file
+containing YAML frontmatter and instructions.
 
-### Plugin Structure
-
-```
-my-plugin/
-├── skill.json     # Manifest (required)
-├── SKILL.md       # Documentation (optional, loaded into prompt)
-└── tools/
-    └── my_tool.ts # Tool implementation
-```
-
-### skill.json
+Example configuration:
 
 ```json
 {
-  "id": "my-plugin",
-  "version": "1.0.0",
-  "name": "My Plugin",
-  "description": "What this plugin does",
-  "tools": [
-    {
-      "name": "my_tool",
-      "description": "Tool description for the LLM",
-      "type": "script",
-      "command": "node",
-      "args": ["tools/my_tool.js"],
-      "schema": {
-        "type": "object",
-        "properties": {
-          "input": { "type": "string", "description": "Input parameter" }
-        },
-        "required": ["input"]
-      }
-    }
-  ]
-}
-```
-
-### Plugin Discovery
-
-Plugins are discovered automatically from paths in `plugins.searchPaths`. Default paths:
-
-- `~/.local/share/openclaw-lite/skills`
-- `~/workspace/skills`
-
-### Hot Reload
-
-Enable in config to auto-reload plugins when files change:
-
-```json
-{
-  "plugins": {
-    "hotReload": { "enabled": true }
+  "agent": {
+    "skillDirectories": ["/path/to/workspace/skills"]
   }
 }
 ```
 
-Or use the CLI:
+Example `SKILL.md`:
 
-```bash
-node dist/cli.js plugins watch
-node dist/cli.js plugins reload ./skills/my-plugin
+```md
+---
+name: my-skill
+version: 1.0.0
+---
+
+## Instructions
+Explain what this skill does and how to use it.
 ```
-
-See [Plugin Quick Start](PLUGIN_QUICK_START.md) for a full walkthrough.
 
 ---
 
@@ -624,9 +571,8 @@ Make sure you have an active GitHub Copilot subscription.
 
 ### "No tools available"
 
-- Verify plugins exist in `searchPaths` directories
+- Verify skills exist in `agent.skillDirectories` directories
 - Check `skill.json` is valid JSON
-- Run `node dist/cli.js plugins list` to see discovered plugins
 
 ### OOM / Signal 9
 
@@ -655,7 +601,4 @@ node dist/cli.js logout        # Remove stored credentials
 node dist/cli.js config show   # Show current configuration
 node dist/cli.js config init   # Create default config file
 node dist/cli.js config get <key>  # Get specific config value
-node dist/cli.js plugins list  # List discovered plugins
-node dist/cli.js plugins watch # Enable hot-reload
-node dist/cli.js plugins reload <path>  # Reload specific plugin
 ```

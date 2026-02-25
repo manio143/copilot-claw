@@ -22,7 +22,6 @@ import { Result } from '../core/types/Result.js';
  * ```typescript
  * const router = new CommandRouter(logger);
  * router.register(startCommand);
- * router.register(pluginsCommand);
  * router.register(configCommand);
  * 
  * await router.route(process.argv);

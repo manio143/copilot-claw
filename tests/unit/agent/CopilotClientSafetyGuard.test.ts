@@ -45,7 +45,6 @@ describe('CopilotClient Safety Guard', () => {
       unregister: jest.fn(),
       get: jest.fn(),
       list: jest.fn(() => Promise.resolve(Result.ok([]))),
-      listByPlugin: jest.fn(),
     };
   });
 

@@ -99,7 +99,7 @@ describe('registerTools (DI Container)', () => {
       const registry2 = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
       const listResult = await registry2.list();
 
-      // Built-in tools (read_file, list_files) + our test tool
+      // Built-in exec tool + our test tool
       const tools = listResult.getValue();
       expect(tools.length).toBeGreaterThanOrEqual(1);
       expect(tools.find((t: any) => t.name === 'add')).toBeDefined();

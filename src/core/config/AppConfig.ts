@@ -114,36 +114,19 @@ export const AgentConfigSchema = z.object({
    * List of instruction files to load from workspace
    */
   instructionFiles: z.array(z.string()).default(['SOUL.md', 'AGENTS.md', 'USER.md', 'TOOLS.md']),
+
+  /**
+   * Additional skill directories to load (in addition to workspace/skills)
+   */
+  skillDirectories: z.array(z.string()).default([]),
+
+  /**
+   * Tool names to exclude from the SDK (e.g., disable bash)
+   */
+  excludedTools: z.array(z.string()).default([]),
 });
 
 export type AgentConfig = z.infer<typeof AgentConfigSchema>;
-
-/**
- * Plugin configuration
- */
-export const PluginConfigSchema = z.object({
-  searchPaths: z.array(z.string()).default([]),
-  autoDiscover: z.boolean().default(true),
-  /**
-   * Hot-reload configuration
-   */
-  hotReload: z.object({
-    /**
-     * Enable hot-reload (watch for file changes)
-     */
-    enabled: z.boolean().default(false),
-    /**
-     * Debounce delay in milliseconds (default: 500)
-     */
-    debounceMs: z.coerce.number().positive().default(500),
-    /**
-     * File patterns to watch (default: ['skill.json', 'SKILL.md', '*.ts', '*.js'])
-     */
-    watchPatterns: z.array(z.string()).default(['skill.json', 'SKILL.md', '*.ts', '*.js']),
-  }).optional(),
-});
-
-export type PluginConfig = z.infer<typeof PluginConfigSchema>;
 
 /**
  * Tracing configuration
@@ -179,11 +162,13 @@ export type TracingConfig = z.infer<typeof TracingConfigSchema>;
 export const MCPServerConfigSchema = z.object({
   name: z.string().optional(),
   transport: z.enum(['stdio', 'http']),
-  
+  tools: z.array(z.string()).default(['*']),
+
   // stdio config
   command: z.string().optional(),
   args: z.array(z.string()).optional(),
   env: z.record(z.string()).optional(),
+  cwd: z.string().optional(),
 
   // http config
   url: z.string().optional(),
@@ -213,7 +198,6 @@ export type MCPConfig = z.infer<typeof MCPConfigSchema>;
 export const AppConfigSchema = z.object({
   logging: LoggingConfigSchema.default({}),
   agent: AgentConfigSchema.default({}),
-  plugins: PluginConfigSchema.default({}),
   tracing: TracingConfigSchema.default({}),
   mcp: MCPConfigSchema.optional(),
 });

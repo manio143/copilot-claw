@@ -96,9 +96,9 @@ export class PlatformPaths implements IPlatformPaths {
   }
 
   /**
-   * Get the skills/plugins directory path
+   * Get the skills directory path
    * 
-   * Where user-installed plugins and skills are stored.
+   * Where user-installed skills are stored.
    */
   getSkillsDir(): string {
     return path.join(this.getDataDir(), 'skills');

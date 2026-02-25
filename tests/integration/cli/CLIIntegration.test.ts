@@ -8,14 +8,10 @@ import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals
 import { bootstrap, shutdown, Container, Tokens } from '../../../src/composition/index.js';
 import { CommandRouter } from '../../../src/cli/CommandRouter.js';
 import { StartCommand } from '../../../src/cli/commands/StartCommand.js';
-import { PluginsCommand } from '../../../src/cli/commands/PluginsCommand.js';
 import { ConfigCommand } from '../../../src/cli/commands/ConfigCommand.js';
 import { ILogger } from '../../../src/core/interfaces/ILogger.js';
 import { IPlatformPaths } from '../../../src/core/interfaces/IPlatformPaths.js';
 import { AppConfig } from '../../../src/core/config/AppConfig.js';
-import { ListPluginsHandler } from '../../../src/plugins/application/queries/ListPluginsHandler.js';
-import { LoadPluginHandler } from '../../../src/plugins/application/commands/LoadPluginHandler.js';
-import { IPluginOrchestrator } from '../../../src/plugins/domain/IPluginOrchestrator.js';
 
 describe('CLI Integration Tests', () => {
   beforeEach(async () => {
@@ -52,19 +48,6 @@ describe('CLI Integration Tests', () => {
       expect(config.logging).toBeDefined();
     });
 
-    it('should resolve list plugins handler from container', () => {
-      const handler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
-      
-      expect(handler).toBeDefined();
-      expect(typeof handler.handle).toBe('function');
-    });
-
-    it('should resolve load plugin handler from container', () => {
-      const handler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
-      
-      expect(handler).toBeDefined();
-      expect(typeof handler.handle).toBe('function');
-    });
   });
 
   describe('Command Creation', () => {
@@ -75,19 +58,6 @@ describe('CLI Integration Tests', () => {
       const command = new StartCommand(config, logger);
       
       expect(command.name).toBe('start');
-      expect(command.description).toBeDefined();
-    });
-
-    it('should create PluginsCommand with dependencies', () => {
-      const logger = Container.resolve<ILogger>(Tokens.ILogger);
-      const listHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
-      const loadHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
-      
-      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
-      
-      const command = new PluginsCommand(listHandler, loadHandler, orchestrator, logger);
-      
-      expect(command.name).toBe('plugins');
       expect(command.description).toBeDefined();
     });
 
@@ -108,21 +78,14 @@ describe('CLI Integration Tests', () => {
       const logger = Container.resolve<ILogger>(Tokens.ILogger);
       const config = Container.resolve<AppConfig>(Tokens.AppConfig);
       const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-      const listHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
-      const loadHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
-
       const router = new CommandRouter(logger, '1.0.0');
 
-      // Register all commands
       router.register(new StartCommand(config, logger));
-      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
-      router.register(new PluginsCommand(listHandler, loadHandler, orchestrator, logger));
       router.register(new ConfigCommand(config, platformPaths, logger));
 
       const commands = router.getCommands();
-      expect(commands.size).toBe(3);
+      expect(commands.size).toBe(2);
       expect(commands.has('start')).toBe(true);
-      expect(commands.has('plugins')).toBe(true);
       expect(commands.has('config')).toBe(true);
     });
 
@@ -139,30 +102,6 @@ describe('CLI Integration Tests', () => {
 
       expect(startCmd).toBeDefined();
       expect(startCmd?.name()).toBe('start');
-    });
-
-    it('should route to plugins command', () => {
-      const logger = Container.resolve<ILogger>(Tokens.ILogger);
-      const listHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
-      const loadHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
-      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
-
-      const router = new CommandRouter(logger, '1.0.0');
-      const pluginsCommand = new PluginsCommand(listHandler, loadHandler, orchestrator, logger);
-      router.register(pluginsCommand);
-
-      const program = router.getProgram();
-      const pluginsCmd = program.commands.find((cmd) => cmd.name() === 'plugins');
-
-      expect(pluginsCmd).toBeDefined();
-      expect(pluginsCmd?.name()).toBe('plugins');
-
-      // Verify subcommands
-      expect(pluginsCmd?.commands.length).toBeGreaterThan(0);
-      const listSubcmd = pluginsCmd?.commands.find((cmd) => cmd.name() === 'list');
-      const loadSubcmd = pluginsCmd?.commands.find((cmd) => cmd.name() === 'load');
-      expect(listSubcmd).toBeDefined();
-      expect(loadSubcmd).toBeDefined();
     });
 
     it('should route to config command', () => {
@@ -194,27 +133,19 @@ describe('CLI Integration Tests', () => {
       const logger = Container.resolve<ILogger>(Tokens.ILogger);
       const config = Container.resolve<AppConfig>(Tokens.AppConfig);
       const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-      const listHandler = Container.resolve<ListPluginsHandler>(Tokens.ListPluginsHandler);
-      const loadHandler = Container.resolve<LoadPluginHandler>(Tokens.LoadPluginHandler);
-      const orchestrator = Container.resolve<IPluginOrchestrator>(Tokens.IPluginOrchestrator);
-
       // Create router and register all commands (as in cli.ts)
       const router = new CommandRouter(logger, '1.0.0');
       router.register(new StartCommand(config, logger));
-      router.register(new PluginsCommand(listHandler, loadHandler, orchestrator, logger));
       router.register(new ConfigCommand(config, platformPaths, logger));
 
-      // Verify all systems are wired correctly
       const commands = router.getCommands();
-      expect(commands.size).toBe(3);
+      expect(commands.size).toBe(2);
 
       const program = router.getProgram();
-      expect(program.commands.length).toBe(3);
+      expect(program.commands.length).toBe(2);
 
-      // Verify help contains all commands
       const help = program.helpInformation();
       expect(help).toContain('start');
-      expect(help).toContain('plugins');
       expect(help).toContain('config');
     });
   });

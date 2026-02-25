@@ -9,10 +9,12 @@
  */
 
 import { randomUUID } from 'crypto';
+import * as path from 'path';
 import { ICopilotClient } from '../domain/interfaces/ICopilotClient.js';
 import { ITracer } from '../../core/interfaces/ITracer.js';
 import { IEventBus } from '../../core/interfaces/IEventBus.js';
-import { ISystemPromptBuilder } from '../domain/interfaces/ISystemPromptBuilder.js';
+import { MCPServerConfigType } from '../../core/config/AppConfig.js';
+import { IWorkspaceInstructionLoader } from '../domain/interfaces/IWorkspaceInstructionLoader.js';
 import { ModelSelector } from '../model-selection/ModelSelector.js';
 import { ComplexityAnalyzer } from '../model-selection/ComplexityAnalyzer.js';
 import { SmartCompactionSession } from '../context/SmartCompactionSession.js';
@@ -83,7 +85,12 @@ export class SubAgentManager {
     private readonly eventBus: IEventBus,
     private readonly modelSelector: ModelSelector,
     private readonly contextManager: SmartCompactionSession,
-    private readonly systemPromptBuilder: ISystemPromptBuilder,
+    private readonly workspaceInstructionLoader: IWorkspaceInstructionLoader,
+    private readonly workspaceRoot: string,
+    private readonly instructionFiles: string[],
+    private readonly skillDirectories: string[],
+    private readonly excludedTools: string[],
+    private readonly mcpServers?: Record<string, MCPServerConfigType>,
     private readonly messageBroker?: IMessageBroker,
     private readonly agentStateManager?: AgentStateManager
   ) {
@@ -328,25 +335,36 @@ export class SubAgentManager {
         // 5. Build system prompt with parent context
         const systemPrompt = await this.buildSubAgentSystemPrompt(parentSessionId);
         
+        const skillDirectories = [
+          this.resolveWorkspaceSkillsDir(),
+          ...this.skillDirectories,
+        ].filter(Boolean);
+
+        const excludedTools = Array.from(new Set(['bash', ...this.excludedTools]));
+
+        const sessionConfig = {
+          model,
+          infiniteSessions: {
+            enabled: true,
+            backgroundCompactionThreshold: 0.8,
+            bufferExhaustionThreshold: 0.95,
+          },
+          systemPrompt,
+          workingDirectory: this.workspaceRoot,
+          skillDirectories,
+          excludedTools,
+          mcpServers: this.buildMcpServersConfig(),
+        };
+
         let sessionResult;
         if (options.cloneFromSessionId) {
-          // Exact fork: clone the source session's state directory and resume
-          // This preserves byte-identical conversation history for KV cache hits
           span.setAttribute('cloneFromSessionId', options.cloneFromSessionId);
           sessionResult = await this.contextManager.cloneSession(
             options.cloneFromSessionId,
-            {
-              model,
-              infiniteSessions: true,
-              systemPrompt,
-            }
+            sessionConfig
           );
         } else {
-          sessionResult = await this.contextManager.createSession({
-            model,
-            infiniteSessions: true,
-            systemPrompt,
-          });
+          sessionResult = await this.contextManager.createSession(sessionConfig);
         }
 
         if (sessionResult.isFailure()) {
@@ -434,7 +452,7 @@ export class SubAgentManager {
   /**
    * Build system prompt for sub-agent with parent context
    * 
-   * Uses SystemPromptBuilder to get full prompt with tool definitions,
+   * Loads workspace instructions and appends sub-agent context,
    * then appends completion protocol for parent coordination.
    * 
    * @param parentSessionId - Optional parent session ID
@@ -443,26 +461,38 @@ export class SubAgentManager {
    * @private
    */
   private async buildSubAgentSystemPrompt(parentSessionId?: string): Promise<string> {
-    // Get base system prompt with tool definitions from SystemPromptBuilder
-    let prompt = await this.systemPromptBuilder.buildSystemPrompt();
-    
-    // Append sub-agent context if there's a parent session
+    const workspaceInstructions = await this.workspaceInstructionLoader.loadInstructions(
+      this.workspaceRoot,
+      this.instructionFiles
+    );
+
+    let prompt = workspaceInstructions || '';
+
     if (parentSessionId) {
-      prompt += '\n\n---\n\n';
-      prompt += '# Sub-Agent Context\n\n';
-      prompt += `You are a **sub-agent** spawned by parent agent \`${parentSessionId}\`.\n\n`;
-      prompt += '## Instructions\n\n';
-      prompt += '1. **Focus on your task** — use the tools available to gather information and complete the work.\n';
-      prompt += '2. **Be thorough but efficient** — read what you need, avoid redundant tool calls.\n';
-      prompt += '3. **Summarize your findings clearly** in your final response.\n';
-      prompt += '4. **Stop when done** — your final text response IS your result. The system automatically delivers it to the parent.\n';
-      prompt += '\n';
-      prompt += 'You can use `sessions_send` to message your parent if you need to communicate during work, ';
-      prompt += 'but completion notification is handled automatically by the infrastructure.\n';
+      const subAgentContext = `# Sub-Agent Context
+
+You are a **sub-agent** spawned by parent agent \`${parentSessionId}\`.
+
+## Instructions
+
+1. **Focus on your task** — use the tools available to gather information and complete the work.
+2. **Be thorough but efficient** — read what you need, avoid redundant tool calls.
+3. **Summarize your findings clearly** in your final response.
+4. **Stop when done** — your final text response IS your result. The system automatically delivers it to the parent.
+
+You can use \`sessions_send\` to message your parent if you need to communicate during work, but completion notification is handled automatically by the infrastructure.
+`;
+
+      if (prompt) {
+        prompt += `\n\n---\n\n${subAgentContext}`;
+      } else {
+        prompt = subAgentContext;
+      }
     }
-    
+
     return prompt;
   }
+
 
   /**
    * Send task to agent session (fire-and-forget)
@@ -759,4 +789,50 @@ export class SubAgentManager {
       }
     }
   }
+  private resolveWorkspaceSkillsDir(): string {
+    return path.join(this.workspaceRoot, 'skills');
+  }
+
+  private buildMcpServersConfig(): Record<string, unknown> | undefined {
+    if (!this.mcpServers || Object.keys(this.mcpServers).length === 0) {
+      return undefined;
+    }
+
+    const mapped: Record<string, any> = {};
+
+    for (const [name, server] of Object.entries(this.mcpServers)) {
+      const tools = server.tools && server.tools.length > 0 ? server.tools : ['*'];
+
+      if (server.transport === 'stdio') {
+        if (!server.command) {
+          this.tracer.span('sub-agent.mcp.skip', async () => {}).catch(() => {});
+          continue;
+        }
+        mapped[name] = {
+          type: 'local',
+          command: server.command,
+          args: server.args ?? [],
+          env: server.env,
+          cwd: server.cwd,
+          timeout: server.timeout,
+          tools,
+        };
+      } else {
+        if (!server.url) {
+          this.tracer.span('sub-agent.mcp.skip', async () => {}).catch(() => {});
+          continue;
+        }
+        mapped[name] = {
+          type: 'http',
+          url: server.url,
+          headers: server.headers,
+          timeout: server.timeout,
+          tools,
+        };
+      }
+    }
+
+    return Object.keys(mapped).length > 0 ? mapped : undefined;
+  }
+
 }

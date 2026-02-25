@@ -88,6 +88,10 @@ class MockCopilotClient implements ICopilotClient {
     const sessionId = `session-${++this.sessionIdCounter}`;
     return Result.ok(sessionId);
   }
+  async resumeSession(sessionId: string, _config: any): Promise<Result<string, CopilotError>> {
+    return Result.ok(sessionId);
+  }
+
 
   async sendMessage(_sessionId: string, _message: any): Promise<Result<AssistantResponse, CopilotError>> {
     return Result.ok({
@@ -142,7 +146,7 @@ describe('MemoryExtractor', () => {
       expect(memories.length).toBe(3);
       expect(memories[0].content).toBe('User prefers TypeScript over JavaScript');
       expect(memories[0].type).toBe('fact');
-      expect(memories[0].confidence).toBe('high');
+      expect(memories[0].confidence).toBe(0.9);
       expect(memories[1].type).toBe('decision');
       expect(memories[2].type).toBe('preference');
     });
@@ -166,7 +170,7 @@ Some other text that should be ignored`;
       expect(memories[0].type).toBe('fact');
       expect(memories[1].type).toBe('todo');
       expect(memories[2].type).toBe('learning');
-      expect(memories[2].confidence).toBe('low');
+      expect(memories[2].confidence).toBe(0.3);
     });
 
     it('should handle empty history', async () => {

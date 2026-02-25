@@ -92,6 +92,7 @@ export class CopilotClient implements ICopilotClient {
   private isStarted = false;
   private isBlockedInTests = false;
   private sdkLoadPromise: Promise<void> | null = null;
+  private toolsListLogged = false;
 
   /**
    * Per-session transcript callbacks.
@@ -218,6 +219,30 @@ export class CopilotClient implements ICopilotClient {
 
     return this.sdkLoadPromise;
   }
+  private async logAvailableSdkTools(): Promise<void> {
+    if (this.toolsListLogged || !this.sdkClient) return;
+    try {
+      const toolsList = this.sdkClient.rpc?.tools?.list;
+      if (!toolsList) {
+        this.logger.debug('SDK tools.list not available');
+        return;
+      }
+      const response = await toolsList({});
+      const tools = response?.tools ?? response ?? [];
+      const names = Array.isArray(tools) ? tools.map((t: any) => t.name ?? t.id ?? String(t)) : [];
+      this.logger.info('SDK tools.list response', {
+        toolCount: names.length,
+        tools: names,
+      });
+      this.toolsListLogged = true;
+    } catch (error) {
+      this.logger.warn('Failed to list SDK tools', {
+        error: (error as Error).message,
+      });
+    }
+  }
+
+
 
   /**
    * Create a new Copilot session
@@ -246,6 +271,8 @@ export class CopilotClient implements ICopilotClient {
           this.isStarted = true;
         }
 
+        await this.logAvailableSdkTools();
+
         // Build SDK tools BEFORE creating session
         // If config.tools is explicitly provided (even empty), use those instead
         const sdkTools = config.tools !== undefined
@@ -268,13 +295,15 @@ export class CopilotClient implements ICopilotClient {
         const session = await this.retryOperation(async () => {
           return await this.sdkClient!.createSession({
             model: config.model,
-            // Note: SDK uses systemMessage config structure
-            // Use 'replace' mode when tools are explicitly empty (utility sessions)
             systemMessage: config.systemPrompt
-              ? { mode: config.tools !== undefined ? 'replace' as any : 'append', content: config.systemPrompt }
+              ? { mode: 'append' as any, content: config.systemPrompt }
               : undefined,
-            // Tools MUST be passed during session creation
             tools: sdkTools,
+            workingDirectory: config.workingDirectory,
+            skillDirectories: config.skillDirectories,
+            mcpServers: config.mcpServers,
+            excludedTools: config.excludedTools,
+            infiniteSessions: config.infiniteSessions,
           });
         });
 
@@ -374,6 +403,115 @@ export class CopilotClient implements ICopilotClient {
         const copilotError = this.toCopilotError(error);
         this.logger.error('Failed to create Copilot session', error as Error, {
           model: config.model,
+          errorCode: copilotError.code,
+        });
+        span.setAttribute('success', false);
+        span.setAttribute('error', copilotError.message);
+        return Result.fail(copilotError);
+      }
+    });
+  }
+
+  /**
+   * Resume a previous Copilot session
+   */
+  async resumeSession(
+    sessionId: string,
+    config: SessionConfig
+  ): Promise<Result<string, CopilotError>> {
+    if (this.isBlockedInTests) {
+      return Result.fail({
+        message: '❌ BLOCKED: Real CopilotClient cannot be used in tests without ALLOW_REAL_SDK=true. Use MockCopilotClient instead.',
+        code: 'SDK_BLOCKED_IN_TESTS',
+      } as CopilotError);
+    }
+
+    return this.tracer.span('CopilotClient.resumeSession', async (span) => {
+      span.setAttribute('sessionId', sessionId);
+      try {
+        await this.ensureSDKLoaded();
+
+        if (!this.isStarted) {
+          await this.startWithRetry();
+          this.isStarted = true;
+        }
+
+        await this.logAvailableSdkTools();
+
+        const sdkTools = config.tools !== undefined
+          ? config.tools
+          : await this.buildSDKTools();
+
+        const session = await this.retryOperation(async () => {
+          return await this.sdkClient!.resumeSession(sessionId, {
+            model: config.model,
+            systemMessage: config.systemPrompt
+              ? { mode: 'append' as any, content: config.systemPrompt }
+              : undefined,
+            tools: sdkTools,
+            workingDirectory: config.workingDirectory,
+            skillDirectories: config.skillDirectories,
+            mcpServers: config.mcpServers,
+            excludedTools: config.excludedTools,
+            infiniteSessions: config.infiniteSessions,
+          });
+        });
+
+        const resumedSessionId = session.sessionId;
+        session.on((event: any) => {
+          this.logger.info('SDK Event', {
+            sessionId: resumedSessionId,
+            eventType: event.type,
+            timestamp: new Date().toISOString(),
+          });
+
+          if (event.type === 'assistant.message') {
+            this.emitTranscriptEvent(resumedSessionId, {
+              type: 'assistant_message',
+              content: event.data?.content || '',
+              timestamp: new Date().toISOString(),
+            });
+
+            if (this.eventBus) {
+              this.eventBus.publish({
+                eventName: 'assistant.message',
+                occurredAt: new Date(),
+                payload: {
+                  sessionId: resumedSessionId,
+                  content: event.data?.content || '',
+                },
+              }).catch(() => {});
+            }
+          } else if (event.type === 'session.idle') {
+            if (this.eventBus) {
+              this.eventBus.publish({
+                eventName: 'session.idle',
+                occurredAt: new Date(),
+                payload: { sessionId: resumedSessionId },
+              }).catch(() => {});
+            }
+          } else if (event.type === 'session.error') {
+            this.logger.error('SDK session.error', new Error(event.data?.message || 'Unknown error'), {
+              sessionId: resumedSessionId,
+              errorMessage: event.data?.message,
+            });
+          }
+        });
+
+        this.sessions.set(resumedSessionId, { session, config });
+
+        this.logger.info('Copilot session resumed', {
+          sessionId: resumedSessionId,
+          model: config.model,
+          toolCount: sdkTools.length,
+        });
+
+        span.setAttribute('success', true);
+        return Result.ok(resumedSessionId);
+      } catch (error) {
+        const copilotError = this.toCopilotError(error);
+        this.logger.error('Failed to resume Copilot session', error as Error, {
+          sessionId,
           errorCode: copilotError.code,
         });
         span.setAttribute('success', false);
@@ -519,6 +657,8 @@ export class CopilotClient implements ICopilotClient {
           this.isStarted = true;
         }
 
+        await this.logAvailableSdkTools();
+
         const { randomUUID } = await import('crypto');
         const { promises: fs } = await import('fs');
         const path = await import('path');
@@ -580,6 +720,11 @@ export class CopilotClient implements ICopilotClient {
               ? { mode: 'append', content: config.systemPrompt }
               : undefined,
             tools: sdkTools,
+            workingDirectory: config.workingDirectory,
+            skillDirectories: config.skillDirectories,
+            mcpServers: config.mcpServers,
+            excludedTools: config.excludedTools,
+            infiniteSessions: config.infiniteSessions,
           });
         });
 

@@ -1,22 +1,8 @@
 /**
  * ToolRegisteredEvent - Published when a tool is registered
- * 
- * This event allows other parts of the system to react to new tools
- * being added to the registry.
- * 
- * @example
- * ```typescript
- * eventBus.subscribe<ToolRegisteredPayload>(
- *   'tool.registered',
- *   async (event) => {
- *     console.log(`Tool registered: ${event.payload.toolName}`);
- *   }
- * );
- * ```
  */
 
 import { DomainEvent } from '../../../core/interfaces/IEventBus.js';
-import { PluginId } from '../../../plugins/domain/value-objects/PluginId.js';
 
 export interface ToolRegisteredPayload {
   /**
@@ -28,11 +14,6 @@ export interface ToolRegisteredPayload {
    * Description of the tool
    */
   description: string;
-
-  /**
-   * ID of the plugin that provides the tool
-   */
-  pluginId: PluginId;
 }
 
 export class ToolRegisteredEvent

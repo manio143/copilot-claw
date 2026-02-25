@@ -157,9 +157,9 @@ const noopTracer = {
   startSpan: () => noopSpan,
 };
 
-// Minimal SystemPromptBuilder mock
-const mockSystemPromptBuilder = {
-  buildSystemPrompt: async () => 'You are a helpful sub-agent.',
+// Minimal WorkspaceInstructionLoader mock
+const mockWorkspaceInstructionLoader = {
+  loadInstructions: async () => 'Workspace instructions',
 };
 
 describe('Session Fork End-to-End', () => {
@@ -196,7 +196,12 @@ describe('Session Fork End-to-End', () => {
       eventBus,
       modelSelector,
       contextManager,
-      mockSystemPromptBuilder as any,
+      mockWorkspaceInstructionLoader as any,
+      '/workspace',
+      ['SOUL.md'],
+      [],
+      [],
+      undefined,
       messageBroker,
       agentStateManager,
     );

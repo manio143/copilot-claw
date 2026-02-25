@@ -49,7 +49,7 @@ export interface MockResponseConfig {
  * Call tracking record
  */
 export interface CallRecord {
-  method: 'createSession' | 'sendMessage' | 'closeSession';
+  method: 'createSession' | 'resumeSession' | 'sendMessage' | 'closeSession';
   args: any[];
   timestamp: number;
 }
@@ -108,7 +108,7 @@ export class MockCopilotClient implements ICopilotClient {
   /**
    * Get calls for a specific method
    */
-  getCallsFor(method: 'createSession' | 'sendMessage' | 'closeSession'): CallRecord[] {
+  getCallsFor(method: 'createSession' | 'resumeSession' | 'sendMessage' | 'closeSession'): CallRecord[] {
     return this.calls.filter((call) => call.method === method);
   }
 
@@ -164,6 +164,17 @@ export class MockCopilotClient implements ICopilotClient {
 
     return Result.ok(sessionId);
   }
+  async resumeSession(sessionId: string, config: SessionConfig): Promise<Result<string, CopilotError>> {
+    this.calls.push({
+      method: 'resumeSession',
+      args: [sessionId, config],
+      timestamp: Date.now(),
+    });
+
+    this.sessions.add(sessionId);
+    return Result.ok(sessionId);
+  }
+
 
   async sendMessage(
     sessionId: string,

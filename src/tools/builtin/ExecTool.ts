@@ -13,12 +13,10 @@
 import { spawn } from 'child_process';
 import { ITool } from '../domain/interfaces/ITool.js';
 import { ToolResult } from '../domain/value-objects/ToolResult.js';
-import { PluginId } from '../../plugins/domain/value-objects/PluginId.js';
 import { Result } from '../../core/types/Result.js';
 import { ICommandSafetyGuard, CommandContext } from './CommandSafetyGuard.js';
 import { IUserApprovalProvider } from './IUserApprovalProvider.js';
 import { containsShellMetacharacters, parseCommandLine } from './commandParsing.js';
-const BUILTIN_PLUGIN_ID = PluginId.create('builtin');
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_BYTES = 1_048_576; // 1MB
 
@@ -59,8 +57,6 @@ export class ExecTool implements ITool {
     },
     required: ['command'] as string[],
   };
-  readonly pluginId = BUILTIN_PLUGIN_ID;
-
   constructor(
     private readonly workspaceRoot: string,
     private readonly safetyGuard?: ICommandSafetyGuard,

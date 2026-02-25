@@ -14,10 +14,7 @@ import * as readline from 'readline';
 // Mock readline module
 jest.mock('readline');
 
-// Mock registerPlugins to prevent plugin discovery during unit tests
-jest.mock('../../../../src/composition/registerPlugins', () => ({
-  registerPlugins: jest.fn(async () => {}),
-}));
+// Plugin system removed; no plugin mocks needed.
 
 // Mock Container
 jest.mock('../../../../src/composition', () => {
