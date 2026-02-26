@@ -17,8 +17,8 @@ describe('PlatformPaths - Cross-Platform', () => {
     const root = '/home/user/my-project';
     const paths = new PlatformPaths(platform, root);
 
-    expect(paths.getConfigDir()).toBe(path.join(root, '.claw'));
-    expect(paths.getDataDir()).toBe(path.join(root, '.claw'));
+    expect(paths.getConfigDir()).toBe(path.join(root, '.claw', 'config'));
+    expect(paths.getDataDir()).toBe(path.join(root, '.claw', 'data'));
     expect(paths.getWorkspaceDir()).toBe(root);
     expect(paths.getSessionsDir()).toBe(path.join(root, '.claw', 'sessions'));
   });
@@ -26,15 +26,14 @@ describe('PlatformPaths - Cross-Platform', () => {
   it('should handle paths with trailing separator', () => {
     const root = '/tmp/test/';
     const paths = new PlatformPaths(platform, root);
-    // path.join normalizes trailing separator
-    expect(paths.getConfigDir()).toBe(path.join(root, '.claw'));
+    expect(paths.getConfigDir()).toBe(path.join(root, '.claw', 'config'));
     expect(paths.getWorkspaceDir()).toBe(path.dirname(path.join(root, '.claw')));
   });
 
   it('should handle deeply nested roots', () => {
     const root = '/a/b/c/d/e/f';
     const paths = new PlatformPaths(platform, root);
-    expect(paths.getConfigDir()).toBe(path.join(root, '.claw'));
+    expect(paths.getConfigDir()).toBe(path.join(root, '.claw', 'config'));
     expect(paths.getWorkspaceDir()).toBe(root);
   });
 });

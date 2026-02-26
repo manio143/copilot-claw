@@ -90,9 +90,9 @@ describe('Platform Abstraction Layer Integration Tests', () => {
       const configDir = platformPaths.getConfigDir();
       const dataDir = platformPaths.getDataDir();
       
-      // All platforms use .claw/ under root
-      expect(configDir).toBe(path.join(tempDir, '.claw'));
-      expect(dataDir).toBe(path.join(tempDir, '.claw'));
+      // All platforms use .claw/ under root with subdirectories
+      expect(configDir).toBe(path.join(tempDir, '.claw', 'config'));
+      expect(dataDir).toBe(path.join(tempDir, '.claw', 'data'));
       expect(platformPaths.getWorkspaceDir()).toBe(tempDir);
     });
 

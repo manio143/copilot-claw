@@ -21,12 +21,12 @@ describe('PlatformPaths', () => {
   });
 
   describe('Path Generation', () => {
-    it('should root everything under {root}/.claw/', () => {
+    it('should root everything under {root}/.claw/ with subdirectories', () => {
       const paths = new PlatformPaths(platform, tempDir);
       const clawDir = path.join(tempDir, '.claw');
 
-      expect(paths.getConfigDir()).toBe(clawDir);
-      expect(paths.getDataDir()).toBe(clawDir);
+      expect(paths.getConfigDir()).toBe(path.join(clawDir, 'config'));
+      expect(paths.getDataDir()).toBe(path.join(clawDir, 'data'));
     });
 
     it('should return workspace as the root directory itself', () => {
@@ -47,7 +47,7 @@ describe('PlatformPaths', () => {
 
     it('should default to process.cwd() when no customRoot given', () => {
       const paths = new PlatformPaths(platform);
-      expect(paths.getConfigDir()).toBe(path.join(process.cwd(), '.claw'));
+      expect(paths.getConfigDir()).toBe(path.join(process.cwd(), '.claw', 'config'));
     });
 
     it('should return absolute paths', () => {
@@ -72,6 +72,7 @@ describe('PlatformPaths', () => {
       await paths.ensureDirectories();
 
       expect(fs.existsSync(paths.getConfigDir())).toBe(true);
+      expect(fs.existsSync(paths.getDataDir())).toBe(true);
       expect(fs.existsSync(paths.getSkillsDir())).toBe(true);
       expect(fs.existsSync(paths.getTempDir())).toBe(true);
       expect(fs.existsSync(paths.getLogsDir())).toBe(true);

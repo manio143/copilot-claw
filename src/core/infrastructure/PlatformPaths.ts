@@ -6,42 +6,28 @@ import { IPlatform } from '../interfaces/IPlatform.js';
 /**
  * Workspace-local paths implementation
  * 
- * All runtime data lives under `{cwd}/.claw/`. This keeps everything
- * co-located with the workspace — portable, git-ignorable, and simple.
+ * All runtime data lives under `{cwd}/.claw/` with clear subdirectories.
+ * Portable, git-ignorable, and simple.
  * 
  * ```
  * my-project/              ← cwd (= workspace)
- * ├── .claw/               ← all openclaw-lite runtime data
- * │   ├── config.json      ← config
- * │   ├── memory.duckdb    ← semantic memory
- * │   ├── scheduler/       ← scheduled jobs
- * │   ├── sessions/        ← per-session traces/logs
+ * ├── .claw/               ← openclaw-lite runtime root
+ * │   ├── config/          ← configuration files (config.json)
+ * │   ├── data/            ← runtime data (memory.duckdb, repl-history, scheduler/, tool-outputs/)
+ * │   ├── sessions/        ← per-session traces & logs
  * │   ├── skills/          ← user-installed skills
- * │   ├── logs/
- * │   ├── traces/
- * │   └── tmp/
+ * │   ├── logs/            ← application logs
+ * │   ├── traces/          ← OpenTelemetry traces
+ * │   └── tmp/             ← cache & temporary files
  * ├── SOUL.md
  * ├── AGENTS.md
  * └── ...
- * ```
- * 
- * @example
- * ```typescript
- * const platform = new Platform();
- * const paths = new PlatformPaths(platform);
- * await paths.ensureDirectories();
- * 
- * paths.getConfigDir();   // → /home/user/my-project/.claw
- * paths.getDataDir();     // → /home/user/my-project/.claw
- * paths.getSessionsDir(); // → /home/user/my-project/.claw/sessions
  * ```
  */
 export class PlatformPaths implements IPlatformPaths {
   private readonly clawDir: string;
 
   /**
-   * Create a new PlatformPaths instance
-   * 
    * @param _platform - Platform detection instance (kept for interface compat)
    * @param customRoot - Optional custom root directory (for testing); defaults to cwd
    */
@@ -49,14 +35,14 @@ export class PlatformPaths implements IPlatformPaths {
     this.clawDir = path.join(customRoot || process.cwd(), '.claw');
   }
 
-  /** Config directory — same as `.claw/` root. */
+  /** Configuration files (config.json). */
   getConfigDir(): string {
-    return this.clawDir;
+    return path.join(this.clawDir, 'config');
   }
 
-  /** Data directory — same as `.claw/` root. */
+  /** Runtime data (memory DB, scheduler, tool outputs, repl history). */
   getDataDir(): string {
-    return this.clawDir;
+    return path.join(this.clawDir, 'data');
   }
 
   /** Workspace directory — the cwd itself. */
@@ -95,6 +81,8 @@ export class PlatformPaths implements IPlatformPaths {
   async ensureDirectories(): Promise<void> {
     const directories = [
       this.clawDir,
+      this.getConfigDir(),
+      this.getDataDir(),
       this.getSkillsDir(),
       this.getTempDir(),
       this.getLogsDir(),

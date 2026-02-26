@@ -186,15 +186,14 @@ All runtime data lives under `.claw/` in the current directory:
 
 ```
 my-project/                ← your workspace (cwd)
-├── .claw/                 ← all openclaw-lite runtime data
-│   ├── config.json        ← configuration
-│   ├── memory.duckdb      ← semantic memory
-│   ├── scheduler/         ← scheduled jobs
+├── .claw/                 ← openclaw-lite runtime root
+│   ├── config/            ← configuration (config.json)
+│   ├── data/              ← runtime data (memory.duckdb, scheduler/, tool-outputs/)
 │   ├── sessions/          ← per-session traces & logs
 │   ├── skills/            ← user-installed skills
-│   ├── logs/
-│   ├── traces/
-│   └── tmp/
+│   ├── logs/              ← application logs
+│   ├── traces/            ← OpenTelemetry traces
+│   └── tmp/               ← cache & temporary files
 ├── SOUL.md                ← agent personality
 ├── AGENTS.md              ← agent instructions
 ├── USER.md                ← user context
