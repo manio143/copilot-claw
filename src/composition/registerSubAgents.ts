@@ -14,6 +14,9 @@ import { SubAgentManager } from '../agent/sub-agents/SubAgentManager.js';
 import { OpenClawStyleOrchestrator } from '../agent/sub-agents/OpenClawStyleOrchestrator.js';
 import { ForkableSession } from '../agent/sub-agents/ForkableSession.js';
 import { registerSubAgentTools } from '../agent/sub-agents/tools.js';
+import { SchedulerService } from '../scheduler/application/SchedulerService.js';
+import { FileSchedulerStore } from '../scheduler/infrastructure/FileSchedulerStore.js';
+import { registerSchedulerTools } from '../scheduler/tools/registerSchedulerTools.js';
 import { ICopilotClient } from '../agent/domain/interfaces/ICopilotClient.js';
 import { IWorkspaceInstructionLoader } from '../agent/domain/interfaces/IWorkspaceInstructionLoader.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
@@ -165,6 +168,27 @@ export async function registerSubAgents(): Promise<void> {
     throw err;
   }
 
+  // 7. Register Scheduler (schedule_task + manage_schedule tools)
+  try {
+    const schedulerDataDir = platformPaths.getDataDir() + '/scheduler';
+    const schedulerStore = new FileSchedulerStore(schedulerDataDir);
+    await schedulerStore.load();
+
+    const schedulerService = new SchedulerService(
+      schedulerStore,
+      openClawStyleOrchestrator,
+      eventBus,
+    );
+    schedulerService.start();
+    Container.registerInstance(Tokens.SchedulerService, schedulerService);
+
+    await registerSchedulerTools(toolRegistry, schedulerService);
+    logger.debug('Scheduler tools registered');
+  } catch (err) {
+    logger.error('Failed to register scheduler', err as Error);
+    throw err;
+  }
+
   logger.info('Sub-agent services registered successfully', {
     components: [
       'ModelSelector',
@@ -179,6 +203,7 @@ export async function registerSubAgents(): Promise<void> {
       'OpenClawStyleOrchestrator',
       'ForkableSession',
       'SubAgentTools',
+      'SchedulerService',
     ],
   });
 }

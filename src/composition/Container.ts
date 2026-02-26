@@ -57,6 +57,7 @@ export const Tokens = {
   ProgressReporter: Symbol.for('ProgressReporter'),
   SharedState: Symbol.for('SharedState'),
   Coordination: Symbol.for('Coordination'),
+  SchedulerService: Symbol.for('SchedulerService'),
 } as const;
 
 /**
