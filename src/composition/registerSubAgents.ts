@@ -103,7 +103,7 @@ export async function registerSubAgents(): Promise<void> {
   const workspaceInstructionLoader = Container.resolve<IWorkspaceInstructionLoader>(Tokens.IWorkspaceInstructionLoader);
   const appConfig = Container.resolve<AppConfig>(Tokens.AppConfig);
 
-  const workspaceRoot = appConfig.agent.workspacePath ?? platformPaths.getWorkspaceDir();
+  const workspaceRoot = process.cwd();
   const instructionFiles = appConfig.agent.instructionFiles;
   const skillDirectories = appConfig.agent.skillDirectories;
   const excludedTools = appConfig.agent.excludedTools;

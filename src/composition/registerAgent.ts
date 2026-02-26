@@ -16,7 +16,6 @@ import { IToolRegistry } from '../tools/domain/interfaces/IToolRegistry.js';
 import { ILogger } from '../core/interfaces/ILogger.js';
 import { ITracer } from '../core/interfaces/ITracer.js';
 import { IEventBus } from '../core/interfaces/IEventBus.js';
-import { IPlatformPaths } from '../core/interfaces/IPlatformPaths.js';
 import { AppConfig } from '../core/config/AppConfig.js';
 import { IPermissionGuard } from '../tools/builtin/IPermissionGuard.js';
 import { IUserApprovalProvider } from '../tools/builtin/IUserApprovalProvider.js';
@@ -67,8 +66,7 @@ export function registerAgent(config?: AppConfig): void {
   // This orchestrates all Phase 1 components
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
 
-  const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-  const workspacePath = config?.agent?.workspacePath ?? platformPaths.getWorkspaceDir();
+  const workspacePath = process.cwd();
   const instructionFiles = config?.agent?.instructionFiles ?? ['SOUL.md', 'AGENTS.md', 'USER.md', 'TOOLS.md'];
   const skillDirectories = config?.agent?.skillDirectories ?? [];
   const excludedTools = config?.agent?.excludedTools ?? [];
