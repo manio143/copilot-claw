@@ -84,25 +84,16 @@ describe('Platform Abstraction Layer Integration Tests', () => {
       expect(fs.existsSync(platformPaths.getTracesDir())).toBe(true);
     });
 
-    it('should use platform-appropriate directory structure', async () => {
+    it('should use .claw directory structure', async () => {
       const platformPaths = new PlatformPaths(platform, tempDir);
       
       const configDir = platformPaths.getConfigDir();
       const dataDir = platformPaths.getDataDir();
       
-      // Verify platform-specific paths
-      if (platform.isLinux()) {
-        expect(configDir).toContain('.config');
-        expect(configDir).toContain('openclaw-lite');
-        expect(dataDir).toContain('.local/share');
-      } else if (platform.isWindows()) {
-        // Windows uses AppData
-        expect(configDir).toContain('openclaw-lite');
-        expect(dataDir).toContain('openclaw-lite');
-      } else if (platform.isMac()) {
-        expect(configDir).toContain('Library');
-        expect(dataDir).toContain('Library');
-      }
+      // All platforms use .claw/ under root
+      expect(configDir).toBe(path.join(tempDir, '.claw'));
+      expect(dataDir).toBe(path.join(tempDir, '.claw'));
+      expect(platformPaths.getWorkspaceDir()).toBe(tempDir);
     });
 
     it('should create nested directory structure correctly', async () => {

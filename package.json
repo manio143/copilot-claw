@@ -9,6 +9,7 @@
     "openclaw-lite": "dist/cli.js"
   },
   "scripts": {
+    "start": "node dist/cli.js start",
     "build": "tsc",
     "build:watch": "tsc --watch",
     "test": "jest",

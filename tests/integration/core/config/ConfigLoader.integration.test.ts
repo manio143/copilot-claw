@@ -86,9 +86,9 @@ describe('ConfigLoader Integration Tests', () => {
       const config = result.getValue();
 
       // Verify template expansion
-      // With new PlatformPaths, CONFIG_DIR on Linux is ~/.config/openclaw-lite
+      // PlatformPaths now uses {root}/.claw/ for all data
       expect(config.logging.file).toContain('logs/app.log');
-      expect(config.logging.file).toContain('openclaw-lite');
+      expect(config.logging.file).toContain('.claw');
       expect(config.agent.skillDirectories[0]).toContain('/skills');
       expect(config.agent.skillDirectories[1]).toContain(os.homedir());
       expect(config.tracing.outputDir).toContain('/traces');

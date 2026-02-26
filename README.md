@@ -162,12 +162,47 @@ npm install
 # Build
 npm run build
 
+# Link globally (makes `openclaw-lite` available from any directory)
+npm link
+
 # Run tests
 npm test
-
-# Start agent (currently shows config - full REPL in Phase 1)
-npm start
 ```
+
+### Usage
+
+```bash
+# Navigate to your workspace (where SOUL.md, AGENTS.md etc. live)
+cd ~/my-project
+
+# Start the agent
+openclaw-lite start
+
+# Or without linking:
+node /path/to/openclaw-lite/dist/cli.js start
+```
+
+All runtime data lives under `.claw/` in the current directory:
+
+```
+my-project/                ← your workspace (cwd)
+├── .claw/                 ← all openclaw-lite runtime data
+│   ├── config.json        ← configuration
+│   ├── memory.duckdb      ← semantic memory
+│   ├── scheduler/         ← scheduled jobs
+│   ├── sessions/          ← per-session traces & logs
+│   ├── skills/            ← user-installed skills
+│   ├── logs/
+│   ├── traces/
+│   └── tmp/
+├── SOUL.md                ← agent personality
+├── AGENTS.md              ← agent instructions
+├── USER.md                ← user context
+├── TOOLS.md               ← tool configuration
+└── ...
+```
+
+> **Tip:** Add `.claw/` to your `.gitignore`.
 
 ### Project Structure
 
@@ -216,18 +251,21 @@ OpenClaw Lite fully supports Windows with proper handling of:
 - **Drive letters** - Case-insensitive drive handling (`C:\` vs `c:\`)
 - **Path separators** - Uses platform-specific separators automatically
 
-#### Windows Directory Paths
+#### Directory Layout
 
-| Directory | Windows Path | Linux Path |
-|-----------|-------------|------------|
-| Config | `%APPDATA%\openclaw-lite` | `~/.config/openclaw-lite` |
-| Data | `%LOCALAPPDATA%\openclaw-lite` | `~/.local/share/openclaw-lite` |
-| Workspace | `%USERPROFILE%\Documents\workspace` | `~/workspace` |
-| Temp | `%TEMP%\openclaw-lite` | `~/.cache/openclaw-lite` |
+All runtime data is stored under `{cwd}/.claw/`:
 
-#### Known Limitations
+| Directory | Path | Purpose |
+|-----------|------|---------|
+| Config | `.claw/` | Configuration files |
+| Data | `.claw/` | Databases, runtime data |
+| Sessions | `.claw/sessions/` | Per-session traces & logs |
+| Skills | `.claw/skills/` | User-installed skills |
+| Logs | `.claw/logs/` | Application logs |
+| Traces | `.claw/traces/` | OpenTelemetry traces |
+| Temp | `.claw/tmp/` | Cache & temporary files |
 
-None! All platform-specific behavior is tested and verified with 33 Windows-specific unit tests.
+No XDG directories, no `%APPDATA%` — everything in one place, portable across platforms.
 
 ---
 
@@ -550,9 +588,7 @@ OpenClaw Lite uses a JSON configuration file with template expansion and environ
 
 ### Default Config Location
 
-`~/.openclaw-lite/config.json`
-
-Or set via environment: `OPENCLAW_CONFIG_PATH=/path/to/config.json`
+`.claw/config.json` (in your workspace / cwd)
 
 ### Configuration Structure
 
