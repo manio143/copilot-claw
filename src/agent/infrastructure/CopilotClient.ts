@@ -1155,15 +1155,29 @@ export class CopilotClient implements ICopilotClient {
     permissionGuard: IPermissionGuard,
     approvalProvider?: IUserApprovalProvider
   ): (request: SDKPermissionRequest, invocation: { sessionId: string }) => Promise<PermissionRequestResult> {
-    return async (request: SDKPermissionRequest) => {
+    return async (request: SDKPermissionRequest, invocation: { sessionId: string }) => {
       const decision = await permissionGuard.evaluateSDKRequest(request);
 
       if (decision.action === 'allow') {
         this.logger.debug('Permission guard: allowed', { kind: request.kind, reason: decision.reason });
+        // Surface auto-allow decision to the web UI so it can annotate the tool card
+        this.emitStreamingEvent(invocation.sessionId, {
+          type: 'tool_permission',
+          action: 'allowed',
+          reason: decision.reason,
+          kind: request.kind,
+        });
         return { kind: 'approved' };
       }
 
       if (decision.action === 'block') {
+        // Surface auto-block decision to the web UI
+        this.emitStreamingEvent(invocation.sessionId, {
+          type: 'tool_permission',
+          action: 'blocked',
+          reason: decision.reason,
+          kind: request.kind,
+        });
         return {
           kind: 'denied-by-rules',
           rules: [{ reason: decision.reason }],

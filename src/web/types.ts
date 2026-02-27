@@ -16,6 +16,7 @@ export type ServerMessage =
   | { type: 'tool_start'; callId: string; name: string; args?: unknown }
   | { type: 'tool_progress'; callId: string; message: string }
   | { type: 'tool_complete'; callId: string; name: string; success: boolean; result?: string }
+  | { type: 'tool_permission'; action: 'allowed' | 'blocked'; reason: string; kind: string }
   | { type: 'approval_request'; id: string; command: string; args: string[]; reason: string; kind: string }
   | { type: 'response'; content: string }
   | { type: 'notification'; content: string; source: string }

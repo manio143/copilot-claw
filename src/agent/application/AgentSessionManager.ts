@@ -378,7 +378,7 @@ export class AgentSessionManager implements IAgentSessionManager {
           this.copilotClient.registerStreamingCallback(
             this.copilotSessionId,
             (event: StreamingEvent | ToolEvent) => {
-              if (event.type === 'tool_start' || event.type === 'tool_progress' || event.type === 'tool_complete') {
+              if (event.type === 'tool_start' || event.type === 'tool_progress' || event.type === 'tool_complete' || event.type === 'tool_permission') {
                 for (const cb of this.toolEventCallbacks) {
                   try {
                     cb(event);
@@ -757,7 +757,7 @@ export class AgentSessionManager implements IAgentSessionManager {
       this.copilotClient.registerStreamingCallback(
         this.copilotSessionId,
         (event: StreamingEvent | ToolEvent) => {
-          if (event.type === 'tool_start' || event.type === 'tool_progress' || event.type === 'tool_complete') {
+          if (event.type === 'tool_start' || event.type === 'tool_progress' || event.type === 'tool_complete' || event.type === 'tool_permission') {
             for (const cb of this.toolEventCallbacks) { try { cb(event); } catch { /* ignore */ } }
             return;
           }

@@ -328,6 +328,28 @@
         flex: 1;
       }
 
+      .tool-approval-section {
+        margin-top: 0.5rem;
+        padding-top: 0.5rem;
+        border-top: 1px solid var(--warning);
+      }
+
+      .tool-approval-text {
+        white-space: pre-wrap;
+        font-family: inherit;
+        font-size: inherit;
+        margin: 0 0 0.5rem 0;
+      }
+
+      .tool-permission-badge {
+        margin-top: 0.4rem;
+        padding: 0.3rem 0;
+        border-top: 1px solid var(--border);
+        font-size: 0.75rem;
+        color: var(--muted);
+        white-space: pre-wrap;
+      }
+
       .input-bar {
         border-top: 1px solid var(--border);
         background: var(--panel);
@@ -536,6 +558,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
             command: tool.command,
             reason: tool.reason,
             kind: tool.kind,
+            permissionBadge: tool.permissionBadge,
           })),
         }));
       };
@@ -694,6 +717,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         header.appendChild(toggle);
         const body = document.createElement('div');
         body.className = 'tool-body';
+        const infoEl = document.createElement('div');
+        infoEl.className = 'tool-info';
+        body.appendChild(infoEl);
         card.appendChild(header);
         card.appendChild(body);
 
@@ -714,6 +740,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         tool.element = card;
         tool.statusEl = status;
         tool.bodyEl = body;
+        tool.infoEl = infoEl;
         tool.toggleEl = toggle;
         updateToolCard(tool);
         return tool;
@@ -740,7 +767,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
           if (tool.args) parts.push('Args: ' + JSON.stringify(tool.args, null, 2));
           if (tool.progress) parts.push('Progress: ' + tool.progress);
           if (tool.result) parts.push('Result: ' + tool.result);
-          tool.bodyEl.textContent = parts.join('\n\n');
+          if (tool.infoEl) tool.infoEl.textContent = parts.join('\n\n');
         }
       };
 
@@ -788,7 +815,15 @@ if(__exports != exports)module.exports = exports;return module.exports}));
                 const toolCard = createToolCard(message, toolCopy);
                 if (toolCopy.isApproval && toolCopy.command) {
                   toolCard.element.classList.add('approval');
-                  toolCard.bodyEl.textContent = 'Command: ' + toolCopy.command + '\nReason: ' + toolCopy.reason + '\nKind: ' + toolCopy.kind;
+                  const infoTarget = toolCard.infoEl || toolCard.bodyEl;
+                  infoTarget.textContent = 'Command: ' + toolCopy.command + '\nReason: ' + toolCopy.reason + '\nKind: ' + toolCopy.kind;
+                }
+                if (toolCopy.permissionBadge) {
+                  const badge = document.createElement('div');
+                  badge.className = 'tool-permission-badge';
+                  badge.textContent = toolCopy.permissionBadge;
+                  toolCard.bodyEl.appendChild(badge);
+                  if (!toolCopy.collapsed) toolCard.element.classList.add('expanded');
                 }
                 if (!toolCopy.collapsed) {
                   toolCard.element.classList.add('expanded');
@@ -850,11 +885,87 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         saveState();
       };
 
+      // Pending states for SDK built-in tools where permission/approval arrives before tool_start
+      let pendingApproval = null;
+      let pendingPermission = null;
+
+      // Injects an approval section with Allow/Deny buttons into an existing tool card.
+      const attachInlineApproval = (tool, payload) => {
+        tool.element.classList.add('approval', 'expanded');
+        tool.collapsed = false;
+        tool.statusLabel = 'Awaiting approval';
+        tool.statusIcon = '⚠️';
+        tool.approvalPayload = payload;
+        updateToolCard(tool);
+
+        const section = document.createElement('div');
+        section.className = 'tool-approval-section';
+        const text = document.createElement('pre');
+        text.className = 'tool-approval-text';
+        text.textContent = 'Command: ' + payload.command + '\nReason: ' + payload.reason + '\nKind: ' + payload.kind;
+        const actions = document.createElement('div');
+        actions.className = 'approval-actions';
+        const allowBtn = document.createElement('button');
+        allowBtn.className = 'primary';
+        allowBtn.textContent = 'Allow';
+        const denyBtn = document.createElement('button');
+        denyBtn.className = 'danger';
+        denyBtn.textContent = 'Deny';
+        actions.appendChild(allowBtn);
+        actions.appendChild(denyBtn);
+        section.appendChild(text);
+        section.appendChild(actions);
+        tool.bodyEl.appendChild(section);
+        tool.approvalSectionEl = section;
+
+        const respond = (approved) => {
+          if (!socket || socket.readyState !== WebSocket.OPEN) return;
+          socket.send(JSON.stringify({ type: 'approval_response', id: payload.id, approved }));
+          const decision = approved ? '✅ Approved by user' : '❌ Denied by user';
+          tool.permissionBadge = (tool.permissionBadge ? tool.permissionBadge + '\n' : '') + decision;
+          actions.replaceWith(document.createTextNode(decision));
+          tool.element.classList.remove('approval');
+          tool.element.classList.remove('expanded');
+          tool.collapsed = true;
+          tool.statusLabel = approved ? 'Approved' : 'Denied';
+          tool.statusIcon = approved ? '✅' : '❌';
+          updateToolCard(tool);
+          saveState();
+        };
+
+        allowBtn.addEventListener('click', () => respond(true));
+        denyBtn.addEventListener('click', () => respond(false));
+      };
+
+      // Attaches a small auto-decision badge to a tool card body.
+      const attachPermissionBadge = (tool, permData) => {
+        const icon = permData.action === 'allowed' ? '🛡️' : '🚫';
+        const label = permData.action === 'allowed' ? 'Auto-allowed' : 'Auto-blocked';
+        const badgeText = icon + ' ' + label + ': ' + permData.reason;
+        const badge = document.createElement('div');
+        badge.className = 'tool-permission-badge';
+        badge.textContent = badgeText;
+        tool.bodyEl.appendChild(badge);
+        tool.permissionBadge = badgeText;
+        // Expand so badge is visible
+        tool.element.classList.add('expanded');
+        tool.collapsed = false;
+      };
+
       const handleToolStart = (callId, name, args) => {
         const message = ensureAssistantMessage();
         const tool = { callId, name, args, status: 'running', statusLabel: 'Running', statusIcon: '⏳', collapsed: true, resolved: false };
         message.tools.push(tool);
         createToolCard(message, tool);
+        // Attach any pending approval/permission that arrived before tool_start (SDK built-in tools)
+        if (pendingApproval) {
+          attachInlineApproval(tool, pendingApproval);
+          pendingApproval = null;
+        }
+        if (pendingPermission) {
+          attachPermissionBadge(tool, pendingPermission);
+          pendingPermission = null;
+        }
         saveState();
       };
 
@@ -874,6 +985,8 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         applyToolState(tool, success ? 'success' : 'failed');
         tool.result = result || '';
         tool.resolved = true;
+        // Remove approval border if execution completed (approval must have been granted)
+        tool.element.classList.remove('approval');
         updateToolCard(tool);
         if (tool.element) {
           tool.element.classList.remove('expanded');
@@ -882,52 +995,36 @@ if(__exports != exports)module.exports = exports;return module.exports}));
       };
 
       const handleApprovalRequest = (payload) => {
-        const message = createMessage('assistant', '');
-        message.bubble.style.display = 'none';
-        const tool = {
-          callId: payload.id,
-          name: 'Approval Required',
-          args: payload.args,
-          status: 'pending',
-          statusLabel: 'Awaiting approval',
-          statusIcon: '⚠️',
-          collapsed: false,
-          resolved: false,
-          isApproval: true,
-          command: payload.command,
-          reason: payload.reason,
-          kind: payload.kind,
-        };
-        const card = createToolCard(message, tool);
-        card.element.classList.add('approval', 'expanded');
-        tool.bodyEl.innerHTML = 'Command: ' + payload.command + '\nReason: ' + payload.reason + '\nKind: ' + payload.kind;
-        const actions = document.createElement('div');
-        actions.className = 'approval-actions';
-        const allowButton = document.createElement('button');
-        allowButton.className = 'primary';
-        allowButton.textContent = 'Allow';
-        const denyButton = document.createElement('button');
-        denyButton.className = 'danger';
-        denyButton.textContent = 'Deny';
-        actions.appendChild(allowButton);
-        actions.appendChild(denyButton);
-        tool.bodyEl.appendChild(actions);
-
-        const respond = (approved) => {
-          if (!socket || socket.readyState !== WebSocket.OPEN) return;
-          socket.send(JSON.stringify({ type: 'approval_response', id: payload.id, approved }));
-          tool.resolved = true;
-          tool.statusLabel = approved ? 'Approved' : 'Denied';
-          tool.statusIcon = approved ? '✅' : '❌';
-          actions.remove();
-          // Restore body text now that buttons are gone (updateToolCard skips body for approval cards)
-          tool.bodyEl.textContent = 'Command: ' + payload.command + '\nReason: ' + payload.reason + '\nKind: ' + payload.kind;
-          updateToolCard(tool);
+        // Prefer injecting into an already-running tool card (exec tool: tool_start fires first)
+        const runningTool = state.messages
+          .flatMap(m => m.tools || [])
+          .reverse()
+          .find(t => t.status === 'running' && !t.resolved && !t.isApproval);
+        if (runningTool) {
+          attachInlineApproval(runningTool, payload);
           saveState();
-        };
+          return;
+        }
 
-        allowButton.addEventListener('click', () => respond(true));
-        denyButton.addEventListener('click', () => respond(false));
+        // No running tool yet — store for next tool_start (SDK built-in tools where
+        // onPermissionRequest fires before tool.execution_start)
+        pendingApproval = payload;
+        saveState();
+      };
+
+      const handleToolPermission = (action, reason, kind) => {
+        const runningTool = state.messages
+          .flatMap(m => m.tools || [])
+          .reverse()
+          .find(t => t.status === 'running' && !t.resolved && !t.isApproval);
+        const permData = { action, reason, kind };
+        if (runningTool) {
+          attachPermissionBadge(runningTool, permData);
+          saveState();
+          return;
+        }
+        // No running tool yet — store for next tool_start
+        pendingPermission = permData;
         saveState();
       };
 
@@ -989,6 +1086,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
               break;
             case 'tool_complete':
               handleToolComplete(data.callId, data.success, data.result);
+              break;
+            case 'tool_permission':
+              handleToolPermission(data.action, data.reason, data.kind);
               break;
             case 'approval_request':
               handleApprovalRequest(data);

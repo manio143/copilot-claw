@@ -241,6 +241,14 @@ export class WebSocketHandler implements IWebSocketBroadcaster {
           result: event.result,
         });
         break;
+      case 'tool_permission':
+        this.broadcast({
+          type: 'tool_permission',
+          action: event.action,
+          reason: event.reason,
+          kind: event.kind,
+        });
+        break;
       default: {
         const exhaustive: never = event;
         this.logger.warn('Unhandled tool event', { event: exhaustive });
