@@ -91,13 +91,11 @@ export class CopilotAuthService implements ICopilotAuthService {
 
       // Read and parse config
       const configData = await fs.readFile(this.configPath, 'utf-8');
-      const config: CopilotConfig = JSON.parse(configData);
+      const config: CopilotConfig = JSON.parse(configData) as CopilotConfig;
 
-      // Check if there's a logged-in user with token
-      const hasToken = config.copilot_tokens && Object.keys(config.copilot_tokens).length > 0;
       const lastUser = config.last_logged_in_user;
 
-      if (hasToken && lastUser) {
+      if (lastUser) {
         this.logger.debug('User is authenticated', {
           username: lastUser.login,
           host: lastUser.host,
