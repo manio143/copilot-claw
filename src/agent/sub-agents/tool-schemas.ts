@@ -47,8 +47,8 @@ export const SessionsSpawnToolSchema = {
       timeout: {
         type: 'number' as const,
         description:
-          'Task timeout in seconds. Default is 600 (10 minutes). Increase for complex tasks that need more time.',
-        default: 600,
+          'Task timeout in seconds. Default is 1800 (30 minutes). Increase for complex long-running tasks.',
+        default: 1800,
       },
     },
     required: ['task'],
@@ -78,6 +78,12 @@ export const SessionsForkToolSchema = {
         enum: ['exact', 'summary'],
         description:
           'Required. "exact" = identical copy of conversation history (hits LLM provider KV cache — fast prefix matching, cheaper). "summary" = compacted approximation of context (smaller token count but no cache hit, requires full computation).',
+      },
+      timeout: {
+        type: 'number' as const,
+        description:
+          'Task timeout in seconds. Default is 1800 (30 minutes). Increase for complex long-running tasks.',
+        default: 1800,
       },
     },
     required: ['task', 'contextMode'],

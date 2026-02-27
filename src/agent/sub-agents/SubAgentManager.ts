@@ -156,6 +156,12 @@ export class SubAgentManager {
       agentInfo.durationMs = durationMs;
       this.pendingResponses.delete(agentId);
 
+      // Clear wall-clock timeout if still pending
+      if (agentInfo._timeoutHandle) {
+        clearTimeout(agentInfo._timeoutHandle);
+        agentInfo._timeoutHandle = undefined;
+      }
+
       // Move to completed history
       this.completedAgents.set(agentId, agentInfo);
 
@@ -220,6 +226,12 @@ export class SubAgentManager {
       const error = event.payload?.error || 'Unknown error';
       agentInfo.status = 'failed';
       agentInfo.error = error;
+
+      // Clear wall-clock timeout if still pending
+      if (agentInfo._timeoutHandle) {
+        clearTimeout(agentInfo._timeoutHandle);
+        agentInfo._timeoutHandle = undefined;
+      }
 
       // Publish failed event
       await this.eventBus.publish(
@@ -422,6 +434,26 @@ export class SubAgentManager {
               new SubAgentFailedEvent(agentId, error.message, options.task)
             );
           });
+
+        // 8b. Arm wall-clock timeout to forcibly stop the agent if it runs too long
+        const timeoutSeconds = options.timeout ?? 1800; // Default: 30 minutes
+        if (timeoutSeconds > 0) {
+          const timeoutMs = timeoutSeconds * 1000;
+          const handle = setTimeout(() => {
+            const info = this.activeAgents.get(agentId);
+            if (info && info.status === 'running') {
+              console.warn(`⏰ Sub-agent ${agentId} timed out after ${timeoutSeconds}s — terminating`);
+              this.terminateAgent(agentId, `Timed out after ${timeoutSeconds}s`).catch(err => {
+                console.warn(`Error terminating timed-out agent ${agentId}:`, err);
+              });
+            }
+          }, timeoutMs);
+          handle.unref?.();
+          const registeredInfo = this.activeAgents.get(agentId);
+          if (registeredInfo) {
+            registeredInfo._timeoutHandle = handle;
+          }
+        }
 
         const durationMs = Date.now() - startTime;
         span.setAttribute('spawnDurationMs', durationMs);
@@ -715,6 +747,54 @@ You can use \`sessions_send\` to message your parent if you need to communicate 
         throw error;
       }
     });
+  }
+
+  /**
+   * Forcibly terminate a running agent (timeout or external stop).
+   * Marks it failed, closes its session, notifies parent and waiters.
+   */
+  private async terminateAgent(agentId: string, reason: string): Promise<void> {
+    const agentInfo = this.activeAgents.get(agentId);
+    if (!agentInfo || agentInfo.status !== 'running') return;
+
+    agentInfo.status = 'failed';
+    agentInfo.error = reason;
+    if (agentInfo._timeoutHandle) {
+      clearTimeout(agentInfo._timeoutHandle);
+      agentInfo._timeoutHandle = undefined;
+    }
+
+    // Close the underlying session to stop any in-flight SDK work
+    await this.cleanupAgent(agentId, false).catch(err => {
+      console.warn(`Error closing session for terminated agent ${agentId}:`, err);
+    });
+
+    // Publish failed event
+    await this.eventBus.publish(new SubAgentFailedEvent(agentId, reason, agentInfo.task));
+
+    // Update communication layer
+    this.agentStateManager?.setStatus(agentId, 'error', reason);
+    this.agentStateManager?.recordError(agentId, reason);
+
+    // Notify parent
+    if (agentInfo.parentSessionId && this.messageBroker) {
+      await this.messageBroker.send({
+        id: `timeout-${agentId}-${Date.now()}`,
+        from: agentId,
+        to: agentInfo.parentSessionId,
+        type: 'completion',
+        content: `Sub-agent "${agentId}" was stopped: ${reason}`,
+        priority: 'high',
+        timestamp: Date.now(),
+      });
+    }
+
+    // Resolve any waiters
+    const waiters = this.completionWaiters.get(agentId);
+    if (waiters) {
+      waiters.forEach(resolve => resolve(agentInfo));
+      this.completionWaiters.delete(agentId);
+    }
   }
 
   /**

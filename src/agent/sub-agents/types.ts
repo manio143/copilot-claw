@@ -32,7 +32,7 @@ export interface SpawnOptions {
   keepAlive?: boolean;
 
   /**
-   * Timeout in seconds (default: 600)
+   * Timeout in seconds (default: 1800)
    */
   timeout?: number;
 
@@ -97,6 +97,12 @@ export interface AgentInfo {
    * Parent session ID (if spawned from another agent)
    */
   parentSessionId?: string;
+
+  /**
+   * Wall-clock timeout handle (internal use only — cleared on completion/failure)
+   * @internal
+   */
+  _timeoutHandle?: ReturnType<typeof setTimeout>;
 }
 
 /**

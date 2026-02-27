@@ -31,6 +31,7 @@ export interface WebCommandOptions {
   maxTokens?: number;
   port?: number;
   open?: boolean;
+  timeout?: number;
 }
 
 /**
@@ -79,6 +80,11 @@ export class WebCommand extends BaseCommand {
       .option(
         '--open',
         'Open the web chat in your default browser'
+      )
+      .option(
+        '--timeout <number>',
+        'Message timeout in milliseconds (default: 0 = no timeout).',
+        '0'
       );
   }
 
@@ -125,16 +131,28 @@ export class WebCommand extends BaseCommand {
         return Result.fail(error);
       }
 
+      const messageTimeout = options.timeout !== undefined
+        ? parseInt(String(options.timeout), 10)
+        : 0; // Default: no timeout
+
+      if (isNaN(messageTimeout) || messageTimeout < 0) {
+        const error = new Error('Timeout must be a non-negative number in milliseconds (0 = no timeout)');
+        this.logger.error('Invalid timeout specified', error);
+        return Result.fail(error);
+      }
+
       const sessionConfig: AgentSessionConfig = {
         model,
         temperature,
         maxTokens,
+        messageTimeout,
       };
 
       console.log('\n🌐 OpenClaw Lite - Web Chat\n');
       console.log(`Model: ${model}`);
       console.log(`Temperature: ${temperature}`);
       console.log(`Max Tokens: ${maxTokens}`);
+      console.log(`Message Timeout: ${messageTimeout === 0 ? 'none' : `${messageTimeout}ms`}`);
       console.log(`Port: ${port}\n`);
 
       const sessionManager = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);

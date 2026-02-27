@@ -50,6 +50,9 @@ export interface AgentSessionConfig {
 
   /** Enable tracing instrumentation */
   enableTracing?: boolean;
+
+  /** Timeout for a single message turn in milliseconds (default: 600000 = 10 minutes). Set to 0 for no timeout. */
+  messageTimeout?: number;
 }
 
 /**

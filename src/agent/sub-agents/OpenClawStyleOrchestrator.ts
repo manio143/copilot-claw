@@ -61,7 +61,7 @@ export interface OpenClawSpawnOptions {
   model?: string;
 
   /**
-   * Timeout in seconds (default: 600)
+   * Timeout in seconds (default: 1800)
    */
   timeout?: number;
 

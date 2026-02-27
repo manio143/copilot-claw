@@ -661,13 +661,14 @@ export class CopilotClient implements ICopilotClient {
       }
 
       const { session, config } = sessionMetadata;
-      const timeout = config.messageTimeout ?? 180000; // Default 3 minutes
+      const timeoutSetting = config.messageTimeout ?? 600000;
+      const timeout = timeoutSetting === 0 ? undefined : timeoutSetting;
 
       try {
         this.logger.info('Sending message to Copilot', {
           sessionId,
           messageLength: message.content.length,
-          timeout,
+          timeout: timeout ?? 'none',
         });
 
         const startTime = Date.now();
@@ -677,7 +678,7 @@ export class CopilotClient implements ICopilotClient {
           // Use sendAndWait with timeout to get the complete response
           const response = await session.sendAndWait({
             prompt: message.content,
-            timeout,
+            ...(timeout !== undefined && { timeout }),
           });
           return response;
         });

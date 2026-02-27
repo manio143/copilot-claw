@@ -73,8 +73,8 @@ export class StartCommand extends BaseCommand {
       )
       .option(
         '--timeout <number>',
-        'Message timeout in milliseconds (default: 180000 = 3 minutes)',
-        '180000'
+        'Message timeout in milliseconds (default: 0 = no timeout).',
+        '0'
       )
       .option(
         '--batch',
@@ -129,10 +129,10 @@ export class StartCommand extends BaseCommand {
       // Validate timeout
       const messageTimeout = options.timeout !== undefined
         ? parseInt(String(options.timeout), 10)
-        : 180000; // Default 3 minutes
+        : 0; // Default: no timeout
       
-      if (isNaN(messageTimeout) || messageTimeout <= 0) {
-        const error = new Error('Timeout must be a positive number in milliseconds');
+      if (isNaN(messageTimeout) || messageTimeout < 0) {
+        const error = new Error('Timeout must be a non-negative number in milliseconds (0 = no timeout)');
         this.logger.error('Invalid timeout specified', error);
         return Result.fail(error);
       }
@@ -142,13 +142,14 @@ export class StartCommand extends BaseCommand {
         model,
         temperature,
         maxTokens,
+        messageTimeout,
       };
 
       console.log('\n🤖 OpenClaw Lite - Interactive Agent Session\n');
       console.log(`Model: ${model}`);
       console.log(`Temperature: ${temperature}`);
       console.log(`Max Tokens: ${maxTokens}`);
-      console.log(`Message Timeout: ${messageTimeout}ms\n`);
+      console.log(`Message Timeout: ${messageTimeout === 0 ? 'none' : `${messageTimeout}ms`}\n`);
 
       // Resolve agent session manager from container
       const sessionManager = Container.resolve<IAgentSessionManager>(Tokens.IAgentSessionManager);

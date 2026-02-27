@@ -9,13 +9,11 @@
 import * as readline from 'readline';
 import { IUserApprovalProvider, ApprovalRequest } from '../tools/builtin/IUserApprovalProvider.js';
 
-const DEFAULT_TIMEOUT_MS = 60_000;
-
 export class CLIApprovalProvider implements IUserApprovalProvider {
-  private readonly timeoutMs: number;
+  private readonly timeoutMs: number | undefined;
 
   constructor(timeoutMs?: number) {
-    this.timeoutMs = timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.timeoutMs = timeoutMs;
   }
 
   async requestApproval(request: ApprovalRequest): Promise<boolean> {
@@ -42,7 +40,7 @@ export class CLIApprovalProvider implements IUserApprovalProvider {
         const cleanup = () => {
           if (handled) return;
           handled = true;
-          clearTimeout(timer);
+          if (timer) clearTimeout(timer);
           stdin.removeListener('data', onData);
           stdin.setRawMode(wasRaw);
           stdin.pause();
@@ -61,11 +59,13 @@ export class CLIApprovalProvider implements IUserApprovalProvider {
           resolve(approved);
         };
 
-        const timer = setTimeout(() => {
-          cleanup();
-          process.stderr.write('\n⏰ Approval timed out — command denied.\n');
-          resolve(false);
-        }, this.timeoutMs);
+        const timer = this.timeoutMs !== undefined
+          ? setTimeout(() => {
+              cleanup();
+              process.stderr.write('\n⏰ Approval timed out — command denied.\n');
+              resolve(false);
+            }, this.timeoutMs)
+          : undefined;
 
         stdin.once('data', onData);
       } else {
@@ -76,14 +76,16 @@ export class CLIApprovalProvider implements IUserApprovalProvider {
           terminal: false,
         });
 
-        const timer = setTimeout(() => {
-          rl.close();
-          process.stderr.write('\n⏰ Approval timed out — command denied.\n');
-          resolve(false);
-        }, this.timeoutMs);
+        const timer = this.timeoutMs !== undefined
+          ? setTimeout(() => {
+              rl.close();
+              process.stderr.write('\n⏰ Approval timed out — command denied.\n');
+              resolve(false);
+            }, this.timeoutMs)
+          : undefined;
 
         rl.once('line', (answer) => {
-          clearTimeout(timer);
+          if (timer) clearTimeout(timer);
           rl.close();
           const approved = answer.trim().toLowerCase() === 'y' || answer.trim().toLowerCase() === 'yes';
           if (approved) {

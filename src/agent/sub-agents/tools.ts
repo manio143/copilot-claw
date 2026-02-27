@@ -98,6 +98,7 @@ class SessionsForkTool implements ITool {
       const params = parameters as {
         task: string;
         contextMode?: 'exact' | 'summary';
+        timeout?: number;
       };
 
       if (!params.contextMode) {
@@ -127,6 +128,7 @@ class SessionsForkTool implements ITool {
           parentSessionId: 'main',
           contextMode: 'exact',
           sourceSessionId,
+          timeout: params.timeout,
         });
 
         return Result.ok(
@@ -146,6 +148,7 @@ class SessionsForkTool implements ITool {
         task: params.task,
         parentSessionId,
         contextMode: 'summary',
+        timeout: params.timeout,
       });
 
       return Result.ok(
