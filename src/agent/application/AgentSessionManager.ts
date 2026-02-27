@@ -587,6 +587,11 @@ export class AgentSessionManager implements IAgentSessionManager {
    * Send a message to the agent
    */
   async sendMessage(message: string): Promise<Result<string, Error>> {
+    // Handle /new command — tear down current session and start fresh
+    if (message.trim().toLowerCase() === '/new') {
+      return this.startFreshSession();
+    }
+
     return await this.tracer.span('AgentSessionManager.sendMessage', async (span) => {
       try {
         span.setAttribute('message.length', message.length);
@@ -659,6 +664,100 @@ export class AgentSessionManager implements IAgentSessionManager {
         return Result.fail(error);
       }
     });
+  }
+
+  /**
+   * Tear down the current Copilot session and create a brand-new one.
+   * Called when the user sends /new.
+   */
+  private async startFreshSession(): Promise<Result<string, Error>> {
+    this.logger.info('Starting fresh session (user requested /new)');
+
+    // Close current SDK session
+    if (this.copilotSessionId) {
+      try {
+        await this.copilotClient.closeSession(this.copilotSessionId);
+      } catch (err: any) {
+        this.logger.warn('Error closing old session during /new', { error: err.message });
+      }
+      this.copilotSessionId = null;
+    }
+
+    // Wipe the persisted session file so the old ID is never reused
+    try {
+      const metadataPath = this.getSessionMetadataPath();
+      await fs.unlink(metadataPath);
+    } catch {
+      // File may not exist — that's fine
+    }
+
+    // Reset in-memory history and transcript
+    this.history = ConversationHistory.empty();
+    this.transcript = SessionTranscript.empty();
+    this.hasRealtimeTranscript = false;
+
+    // Build the same session config as start()
+    const skillDirectories = [
+      this.resolveWorkspaceSkillsDir(),
+      ...this.skillDirectories,
+    ].filter(Boolean);
+
+    const excludedTools = Array.from(new Set(['bash', ...this.excludedTools]));
+
+    const sessionConfig: SessionConfig = {
+      model: this.config!.model,
+      temperature: this.config!.temperature,
+      maxTokens: this.config!.maxTokens,
+      messageTimeout: 180000,
+      systemPrompt: this.config!.systemPrompt,
+      workingDirectory: this.workspaceRoot,
+      skillDirectories,
+      excludedTools,
+      mcpServers: this.buildMcpServersConfig(),
+      infiniteSessions: {
+        enabled: true,
+        backgroundCompactionThreshold: 0.8,
+        bufferExhaustionThreshold: 0.95,
+      },
+    };
+
+    const result = await this.copilotClient.createSession(sessionConfig);
+    if (result.isFailure()) {
+      this.logger.error('Failed to create fresh Copilot session', result.getError());
+      this.running = false;
+      return Result.fail(result.getError());
+    }
+
+    this.copilotSessionId = result.getValue();
+    await this.persistSessionId(this.copilotSessionId);
+
+    // Re-register transcript callback
+    if (typeof (this.copilotClient as any).registerTranscriptCallback === 'function') {
+      (this.copilotClient as any).registerTranscriptCallback(
+        this.copilotSessionId,
+        (event: import('../domain/value-objects/SessionTranscript.js').TranscriptEntry) => {
+          this.transcript = this.transcript.append(event);
+        }
+      );
+      this.hasRealtimeTranscript = true;
+    }
+
+    // Re-register streaming callback
+    if (typeof this.copilotClient.registerStreamingCallback === 'function') {
+      this.copilotClient.registerStreamingCallback(
+        this.copilotSessionId,
+        (event: StreamingEvent | ToolEvent) => {
+          if (event.type === 'tool_start' || event.type === 'tool_progress' || event.type === 'tool_complete') {
+            for (const cb of this.toolEventCallbacks) { try { cb(event); } catch { /* ignore */ } }
+            return;
+          }
+          for (const cb of this.streamingCallbacks) { try { cb(event); } catch { /* ignore */ } }
+        }
+      );
+    }
+
+    this.logger.info('Fresh session created successfully', { copilotSessionId: this.copilotSessionId });
+    return Result.ok('✨ New session started. Previous conversation context has been cleared.');
   }
 
   /**

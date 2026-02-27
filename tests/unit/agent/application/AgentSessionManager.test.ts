@@ -8,6 +8,7 @@ import { IToolExecutor } from '../../../../src/agent/domain/interfaces/IToolExec
 import { IToolRegistry } from '../../../../src/tools/domain/interfaces/IToolRegistry.js';
 import { ILogger } from '../../../../src/core/interfaces/ILogger.js';
 import { ITracer } from '../../../../src/core/interfaces/ITracer.js';
+import * as fsMock from 'fs/promises';
 import { IEventBus } from '../../../../src/core/interfaces/IEventBus.js';
 import { Result } from '../../../../src/core/types/Result.js';
 import { ICopilotClient } from '../../../../src/agent/domain/interfaces/ICopilotClient.js';
@@ -17,6 +18,7 @@ jest.mock('fs/promises', () => ({
   readFile: jest.fn(),
   writeFile: jest.fn(),
   mkdir: jest.fn(),
+  unlink: jest.fn(),
 }));
 
 describe('AgentSessionManager', () => {
@@ -182,6 +184,69 @@ describe('AgentSessionManager', () => {
 
       expect(result.isSuccess()).toBe(true);
       expect(mockCopilotClient.abortSession).toHaveBeenCalledWith('test-session-id');
+    });
+  });
+
+  describe('/new command', () => {
+    beforeEach(async () => {
+      // Ensure a clean, running session before each /new test
+      (fsMock.unlink as jest.Mock).mockResolvedValue(undefined);
+      await manager.initialize({ model: 'gpt-5' });
+      await manager.start();
+      // Give the second createSession call a distinct ID
+      (mockCopilotClient.createSession as jest.Mock).mockResolvedValue(
+        Result.ok('fresh-session-id')
+      );
+    });
+
+    it('should return a confirmation message', async () => {
+      const result = await manager.sendMessage('/new');
+      expect(result.isSuccess()).toBe(true);
+      expect(result.getValue()).toContain('New session started');
+    });
+
+    it('should close the old Copilot session', async () => {
+      await manager.sendMessage('/new');
+      expect(mockCopilotClient.closeSession).toHaveBeenCalledWith('test-session-id');
+    });
+
+    it('should create a brand-new Copilot session', async () => {
+      const callsBefore = (mockCopilotClient.createSession as jest.Mock).mock.calls.length;
+      await manager.sendMessage('/new');
+      expect(mockCopilotClient.createSession).toHaveBeenCalledTimes(callsBefore + 1);
+    });
+
+    it('should delete the persisted session file', async () => {
+      await manager.sendMessage('/new');
+      expect(fsMock.unlink).toHaveBeenCalled();
+    });
+
+    it('should persist the new session ID after creating it', async () => {
+      await manager.sendMessage('/new');
+      expect(fsMock.writeFile).toHaveBeenCalledWith(
+        expect.stringContaining('session.json'),
+        expect.stringContaining('fresh-session-id'),
+        'utf-8'
+      );
+    });
+
+    it('should NOT forward /new to Copilot as a message', async () => {
+      const sendBefore = (mockCopilotClient.sendMessage as jest.Mock).mock.calls.length;
+      await manager.sendMessage('/new');
+      expect(mockCopilotClient.sendMessage).toHaveBeenCalledTimes(sendBefore);
+    });
+
+    it('should also work case-insensitively and with surrounding whitespace', async () => {
+      const result = await manager.sendMessage('  /NEW  ');
+      expect(result.isSuccess()).toBe(true);
+      expect(result.getValue()).toContain('New session started');
+    });
+
+    it('should still handle normal messages after a /new', async () => {
+      await manager.sendMessage('/new');
+      const result = await manager.sendMessage('Hello after reset');
+      expect(result.isSuccess()).toBe(true);
+      expect(mockCopilotClient.sendMessage).toHaveBeenCalledTimes(1);
     });
   });
 });
