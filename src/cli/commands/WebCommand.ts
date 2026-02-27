@@ -9,6 +9,7 @@
 
 import { Command as CommanderCommand } from 'commander';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { existsSync } from 'fs';
 import { spawn } from 'child_process';
 import { BaseCommand } from './BaseCommand.js';
@@ -212,12 +213,13 @@ export class WebCommand extends BaseCommand {
   }
 
   private resolveStaticDir(): string {
-    const distStaticDir = path.resolve(process.cwd(), 'dist', 'web', 'static');
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+    const distStaticDir = path.resolve(repoRoot, 'dist', 'web', 'static');
     if (existsSync(distStaticDir)) {
       return distStaticDir;
     }
 
-    return path.resolve(process.cwd(), 'src', 'web', 'static');
+    return path.resolve(repoRoot, 'src', 'web', 'static');
   }
 
   private openBrowser(targetUrl: string): void {
