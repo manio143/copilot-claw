@@ -48,6 +48,13 @@ export interface SessionConfig {
   systemPrompt?: string;
 
   /**
+   * How the system prompt is applied. Defaults to 'append'.
+   * Use 'replace' to override any existing system prompt (e.g. for evaluator sessions).
+   * @optional
+   */
+  systemPromptMode?: 'append' | 'replace';
+
+  /**
    * Tools available to the model
    * @optional
    */

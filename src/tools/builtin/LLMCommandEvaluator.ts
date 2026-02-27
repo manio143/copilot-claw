@@ -65,6 +65,7 @@ export class LLMCommandEvaluator implements ILLMCommandEvaluator, ILLMPermission
       const result = await this.copilotClient.createSession({
         model: 'gpt-4o-mini', // Fast, cheap model for safety evaluation
         systemPrompt: SAFETY_PROMPT,
+        systemPromptMode: 'replace',
         temperature: 0.1,
         tools: [], // No tools — pure text evaluation only
       });

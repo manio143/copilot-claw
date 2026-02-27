@@ -337,7 +337,7 @@ export class CopilotClient implements ICopilotClient {
           return await this.sdkClient!.createSession({
             model: config.model,
             systemMessage: config.systemPrompt
-              ? { mode: 'append' as any, content: config.systemPrompt }
+              ? { mode: (config.systemPromptMode ?? 'append') as any, content: config.systemPrompt }
               : undefined,
             tools: sdkTools,
             workingDirectory: config.workingDirectory,
@@ -524,7 +524,7 @@ export class CopilotClient implements ICopilotClient {
           return await this.sdkClient!.resumeSession(sessionId, {
             model: config.model,
             systemMessage: config.systemPrompt
-              ? { mode: 'append' as any, content: config.systemPrompt }
+              ? { mode: (config.systemPromptMode ?? 'append') as any, content: config.systemPrompt }
               : undefined,
             tools: sdkTools,
             workingDirectory: config.workingDirectory,
@@ -864,7 +864,7 @@ export class CopilotClient implements ICopilotClient {
           return await this.sdkClient!.resumeSession(newSessionId, {
             model: config.model,
             systemMessage: config.systemPrompt
-              ? { mode: 'append', content: config.systemPrompt }
+              ? { mode: (config.systemPromptMode ?? 'append'), content: config.systemPrompt }
               : undefined,
             tools: sdkTools,
             workingDirectory: config.workingDirectory,
