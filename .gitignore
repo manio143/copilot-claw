@@ -52,3 +52,6 @@ temp/
 dist-tests/
 core
 .claw/
+
+# Agent workspace (runtime files created by the running agent)
+workspace/

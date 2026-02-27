@@ -95,6 +95,13 @@ export class Container {
   }
 
   /**
+   * Register a factory (called lazily at first resolution)
+   */
+  static registerFactory<T>(token: InjectionToken<T>, factory: (c: DependencyContainer) => T): void {
+    this.instance.register(token, { useFactory: factory });
+  }
+
+  /**
    * Resolve a service from the container
    */
   static resolve<T>(token: InjectionToken<T>): T {

@@ -206,12 +206,12 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
   private async evaluateShellPermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
     const commandLine = typeof request.command === 'string' ? request.command : '';
     if (!commandLine) {
-      return { action: 'approve', reason: 'Shell command missing' };
+      return { action: 'approve', reason: `Shell command missing — request: ${JSON.stringify(request)}` };
     }
 
     const parsed = parseCommandLine(commandLine);
     if (!parsed.command) {
-      return { action: 'approve', reason: 'Shell command missing' };
+      return { action: 'approve', reason: `Shell command unparseable — request: ${JSON.stringify(request)}` };
     }
 
     return this.evaluateCommand(parsed.command, parsed.args, this.defaultContext, {
@@ -223,7 +223,7 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
   private async evaluateReadPermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
     const pathValue = typeof request.path === 'string' ? request.path : '';
     if (!pathValue) {
-      return { action: 'approve', reason: 'Read path missing' };
+      return { action: 'approve', reason: `Read path missing — request: ${JSON.stringify(request)}` };
     }
 
     if (this.isSensitivePath(pathValue)) {
@@ -240,7 +240,7 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
   private async evaluateWritePermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
     const pathValue = typeof request.path === 'string' ? request.path : '';
     if (!pathValue) {
-      return { action: 'approve', reason: 'Write path missing' };
+      return { action: 'approve', reason: `Write path missing — request: ${JSON.stringify(request)}` };
     }
 
     if (this.isSystemPath(pathValue)) {

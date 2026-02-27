@@ -200,6 +200,14 @@ export class WebSocketHandler implements IWebSocketBroadcaster {
       return;
     }
 
+    if (event.type === 'reasoning') {
+      this.broadcast({
+        type: 'reasoning',
+        content: event.content,
+      });
+      return;
+    }
+
     this.broadcast({
       type: 'reasoning_delta',
       reasoningId: event.reasoningId,

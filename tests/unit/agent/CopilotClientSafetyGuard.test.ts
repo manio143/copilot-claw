@@ -11,13 +11,11 @@
 import { CopilotClient } from '../../../src/agent/infrastructure/CopilotClient.js';
 import { ILogger } from '../../../src/core/interfaces/ILogger.js';
 import { ITracer, ISpan } from '../../../src/core/interfaces/ITracer.js';
-import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry.js';
 import { Result } from '../../../src/core/types/Result.js';
 
 describe('CopilotClient Safety Guard', () => {
   let mockLogger: ILogger;
   let mockTracer: ITracer;
-  let mockToolRegistry: IToolRegistry;
 
   beforeEach(() => {
     mockLogger = {
@@ -40,12 +38,6 @@ describe('CopilotClient Safety Guard', () => {
       childSpan: jest.fn(),
     };
 
-    mockToolRegistry = {
-      register: jest.fn(),
-      unregister: jest.fn(),
-      get: jest.fn(),
-      list: jest.fn(() => Promise.resolve(Result.ok([]))),
-    };
   });
 
   describe('Safety Guard - Prevent Real SDK in Tests', () => {
@@ -55,7 +47,7 @@ describe('CopilotClient Safety Guard', () => {
       expect(process.env.ALLOW_REAL_SDK).toBeUndefined();
 
       // Construction should succeed (deferred guard)
-      const client = new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
+      const client = new CopilotClient(mockLogger, mockTracer);
       expect(client).toBeDefined();
 
       // But createSession should return a failure
@@ -81,9 +73,6 @@ describe('CopilotClient Safety Guard', () => {
         new CopilotClient(
           mockLogger,
           mockTracer,
-          mockToolRegistry,
-          undefined,
-          undefined,
           undefined,
           mockSDK as any
         );
@@ -98,7 +87,7 @@ describe('CopilotClient Safety Guard', () => {
 
         // Should NOT throw when flag is set
         expect(() => {
-          new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
+          new CopilotClient(mockLogger, mockTracer);
         }).not.toThrow();
       } finally {
         if (originalValue === undefined) {
@@ -118,7 +107,7 @@ describe('CopilotClient Safety Guard', () => {
         process.env.NODE_ENV = 'production';
 
         expect(() => {
-          new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
+          new CopilotClient(mockLogger, mockTracer);
         }).not.toThrow();
       } finally {
         process.env.NODE_ENV = originalEnv;
@@ -132,7 +121,7 @@ describe('CopilotClient Safety Guard', () => {
         process.env.NODE_ENV = 'development';
 
         expect(() => {
-          new CopilotClient(mockLogger, mockTracer, mockToolRegistry);
+          new CopilotClient(mockLogger, mockTracer);
         }).not.toThrow();
       } finally {
         process.env.NODE_ENV = originalEnv;

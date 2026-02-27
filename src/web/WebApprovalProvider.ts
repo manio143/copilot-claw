@@ -9,7 +9,7 @@ import { ILogger } from '../core/interfaces/ILogger.js';
 
 interface PendingApproval {
   resolve: (approved: boolean) => void;
-  timer: NodeJS.Timeout;
+  timer?: NodeJS.Timeout;
 }
 
 export class WebApprovalProvider implements IUserApprovalProvider {
@@ -18,7 +18,7 @@ export class WebApprovalProvider implements IUserApprovalProvider {
 
   constructor(
     private readonly logger: ILogger,
-    private readonly timeoutMs: number = 60000
+    private readonly timeoutMs?: number
   ) {}
 
   onApprovalRequest(callback: (message: ServerMessage) => void): void {
@@ -39,12 +39,14 @@ export class WebApprovalProvider implements IUserApprovalProvider {
     this.broadcast(message);
 
     return new Promise<boolean>((resolve) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        resolve(false);
-      }, this.timeoutMs);
+      const timer = this.timeoutMs
+        ? setTimeout(() => {
+            this.pending.delete(id);
+            resolve(false);
+          }, this.timeoutMs)
+        : undefined;
 
-      this.pending.set(id, { resolve, timer });
+      this.pending.set(id, { resolve, timer: timer as NodeJS.Timeout });
     });
   }
 
@@ -55,7 +57,7 @@ export class WebApprovalProvider implements IUserApprovalProvider {
       return false;
     }
 
-    clearTimeout(pending.timer);
+    if (pending.timer) clearTimeout(pending.timer);
     this.pending.delete(id);
     pending.resolve(approved);
     return true;

@@ -38,6 +38,8 @@ import { IWorkspaceInstructionLoader } from '../domain/interfaces/IWorkspaceInst
 import { IToolExecutor } from '../domain/interfaces/IToolExecutor.js';
 import { IToolRegistry } from '../../tools/domain/interfaces/IToolRegistry.js';
 import { ICopilotClient, SessionConfig, Message, AssistantResponse } from '../domain/interfaces/ICopilotClient.js';
+import type { IPermissionGuard } from '../../tools/builtin/IPermissionGuard.js';
+import type { IUserApprovalProvider } from '../../tools/builtin/IUserApprovalProvider.js';
 import { SessionId } from '../domain/value-objects/SessionId.js';
 import { ConversationHistory } from '../domain/value-objects/ConversationHistory.js';
 import { SessionTranscript } from '../domain/value-objects/SessionTranscript.js';
@@ -92,6 +94,8 @@ export class AgentSessionManager implements IAgentSessionManager {
     private readonly skillDirectories: string[],
     private readonly excludedTools: string[],
     private readonly mcpServers?: Record<string, MCPServerConfigType>,
+    private readonly permissionGuard?: IPermissionGuard,
+    private readonly approvalProvider?: IUserApprovalProvider,
     private messageBroker?: IMessageBroker
   ) {
     this.sessionId = SessionId.create();
@@ -316,6 +320,9 @@ export class AgentSessionManager implements IAgentSessionManager {
             backgroundCompactionThreshold: 0.8,
             bufferExhaustionThreshold: 0.95,
           },
+          toolRegistry: this.toolRegistry,
+          permissionGuard: this.permissionGuard,
+          approvalProvider: this.approvalProvider,
         };
 
         const persistedSessionId = await this.loadPersistedSessionId();
@@ -719,6 +726,9 @@ export class AgentSessionManager implements IAgentSessionManager {
         backgroundCompactionThreshold: 0.8,
         bufferExhaustionThreshold: 0.95,
       },
+      toolRegistry: this.toolRegistry,
+      permissionGuard: this.permissionGuard,
+      approvalProvider: this.approvalProvider,
     };
 
     const result = await this.copilotClient.createSession(sessionConfig);

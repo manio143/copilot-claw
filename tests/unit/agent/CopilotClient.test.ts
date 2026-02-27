@@ -95,9 +95,6 @@ describe('CopilotClient', () => {
     client = new CopilotClient(
       mockLogger,
       mockTracer,
-      mockToolRegistry,
-      undefined,
-      undefined,
       undefined,
       mockSDK as any
     );
@@ -133,6 +130,7 @@ describe('CopilotClient', () => {
         model: 'gpt-5',
         temperature: 0.7,
         maxTokens: 4096,
+        toolRegistry: mockToolRegistry,
       };
 
       const result = await client.createSession(config);
@@ -534,7 +532,7 @@ describe('CopilotClient', () => {
       mockToolRegistry.addTool(testTool);
 
       mockSDK.mockCreateSessionSuccess('session-tool-test');
-      await client.createSession({ model: 'gpt-5' });
+      await client.createSession({ model: 'gpt-5', toolRegistry: mockToolRegistry });
 
       // Verify tools were passed in createSession config
       expect(mockSDK.createSession).toHaveBeenCalledWith(
@@ -569,10 +567,10 @@ describe('CopilotClient', () => {
       mockToolRegistry.addTool(testTool);
 
       mockSDK.mockCreateSessionSuccess('session-exec-test');
-      await client.createSession({ model: 'gpt-5' });
+      await client.createSession({ model: 'gpt-5', toolRegistry: mockToolRegistry });
 
       // Get the registered tool handler from createSession call
-      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const createSessionCall = (mockSDK.createSession).mock.calls[0][0];
       const toolHandler = createSessionCall.tools[0].handler;
 
       // Simulate SDK calling the tool handler
@@ -618,10 +616,10 @@ describe('CopilotClient', () => {
       mockToolRegistry.addTool(testTool);
 
       mockSDK.mockCreateSessionSuccess('session-error-test');
-      await client.createSession({ model: 'gpt-5' });
+      await client.createSession({ model: 'gpt-5', toolRegistry: mockToolRegistry });
 
       // Get the registered tool handler from createSession call
-      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const createSessionCall = (mockSDK.createSession).mock.calls[0][0];
       const toolHandler = createSessionCall.tools[0].handler;
 
       // Simulate SDK calling the tool handler
@@ -664,10 +662,10 @@ describe('CopilotClient', () => {
       mockToolRegistry.addTool(testTool);
 
       mockSDK.mockCreateSessionSuccess('session-exception-test');
-      await client.createSession({ model: 'gpt-5' });
+      await client.createSession({ model: 'gpt-5', toolRegistry: mockToolRegistry });
 
       // Get the registered tool handler from createSession call
-      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const createSessionCall = (mockSDK.createSession).mock.calls[0][0];
       const toolHandler = createSessionCall.tools[0].handler;
 
       // Simulate SDK calling the tool handler
@@ -712,10 +710,10 @@ describe('CopilotClient', () => {
       mockToolRegistry.addTool(testTool);
 
       mockSDK.mockCreateSessionSuccess('session-object-test');
-      await client.createSession({ model: 'gpt-5' });
+      await client.createSession({ model: 'gpt-5', toolRegistry: mockToolRegistry });
 
       // Get the registered tool handler from createSession call
-      const createSessionCall = (mockSDK.createSession as jest.Mock).mock.calls[0][0];
+      const createSessionCall = (mockSDK.createSession).mock.calls[0][0];
       const toolHandler = createSessionCall.tools[0].handler;
 
       const invocation = {
@@ -758,7 +756,7 @@ describe('CopilotClient', () => {
       mockToolRegistry.list.mockResolvedValue(Result.fail(new Error('Registry error')));
 
       mockSDK.mockCreateSessionSuccess('session-registry-error');
-      const result = await client.createSession({ model: 'gpt-5' });
+      const result = await client.createSession({ model: 'gpt-5', toolRegistry: mockToolRegistry });
 
       // Should still succeed but with no tools
       expect(result.isSuccess()).toBe(true);

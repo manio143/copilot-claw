@@ -53,16 +53,12 @@ export function registerAgent(config?: AppConfig): void {
   const copilotClient = new CopilotClient(
     logger,
     tracer,
-    toolRegistry,
-    permissionGuard,
-    approvalProvider,
     authService,
     undefined,
     copilotEventBus
   );
   Container.registerInstance<ICopilotClient>(Tokens.ICopilotClient, copilotClient);
 
-  // Register AgentSessionManager (singleton)
   // This orchestrates all Phase 1 components
   const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
 
@@ -96,7 +92,9 @@ export function registerAgent(config?: AppConfig): void {
     instructionFiles,
     skillDirectories,
     excludedTools,
-    mcpServers
+    mcpServers,
+    permissionGuard,
+    approvalProvider
   );
 
   Container.registerInstance<IAgentSessionManager>(

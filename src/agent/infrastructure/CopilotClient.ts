@@ -119,9 +119,6 @@ export class CopilotClient implements ICopilotClient {
   constructor(
     private readonly logger: ILogger,
     private readonly tracer: ITracer,
-    private readonly toolRegistry: IToolRegistry,
-    private readonly permissionGuard?: IPermissionGuard,
-    private readonly approvalProvider?: IUserApprovalProvider,
     private readonly authService?: ICopilotAuthService, // Optional auth service for checking credentials
     sdkClient?: SDKClient, // Allow injection for testing
     private readonly eventBus?: IEventBus
@@ -321,7 +318,7 @@ export class CopilotClient implements ICopilotClient {
         // If config.tools is explicitly provided (even empty), use those instead
         const sdkTools = config.tools !== undefined
           ? config.tools
-          : await this.buildSDKTools();
+          : await this.buildSDKTools(config.toolRegistry);
 
         // LOG: Dump system prompt for inspection
         if (config.systemPrompt) {
@@ -348,7 +345,7 @@ export class CopilotClient implements ICopilotClient {
             mcpServers: config.mcpServers,
             excludedTools: config.excludedTools,
             infiniteSessions: config.infiniteSessions,
-            onPermissionRequest: this.permissionGuard ? this.buildPermissionHandler() : undefined,
+            onPermissionRequest: config.permissionGuard ? this.buildPermissionHandler(config.permissionGuard, config.approvalProvider) : undefined,
           });
         });
 
@@ -425,11 +422,14 @@ export class CopilotClient implements ICopilotClient {
               callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
               name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
               success: Boolean(event.data?.success ?? false),
-              result: event.data?.result ? String(event.data.result) : undefined,
+              result: this.extractToolResult(event.data?.result),
             });
           } else if (event.type === 'assistant.reasoning') {
-            // Emit reasoning transcript event
             if (event.data?.content) {
+              this.emitStreamingEvent(sessionId, {
+                type: 'reasoning',
+                content: String(event.data.content),
+              });
               this.emitTranscriptEvent(sessionId, {
                 type: 'assistant_reasoning',
                 content: event.data.content,
@@ -456,7 +456,7 @@ export class CopilotClient implements ICopilotClient {
           } else if (event.type === 'tool.execution') {
             this.logger.info('SDK tool.execution event', {
               sessionId,
-              toolName: (event.data as any)?.tool?.name,
+              toolName: (event.data)?.tool?.name,
             });
           }
         });
@@ -518,7 +518,7 @@ export class CopilotClient implements ICopilotClient {
 
         const sdkTools = config.tools !== undefined
           ? config.tools
-          : await this.buildSDKTools();
+          : await this.buildSDKTools(config.toolRegistry);
 
         const session = await this.retryOperation(async () => {
           return await this.sdkClient!.resumeSession(sessionId, {
@@ -532,11 +532,11 @@ export class CopilotClient implements ICopilotClient {
             mcpServers: config.mcpServers,
             excludedTools: config.excludedTools,
             infiniteSessions: config.infiniteSessions,
-            onPermissionRequest: this.permissionGuard ? this.buildPermissionHandler() : undefined,
+            onPermissionRequest: config.permissionGuard ? this.buildPermissionHandler(config.permissionGuard, config.approvalProvider) : undefined,
           });
         });
 
-        const resumedSessionId = session.sessionId;
+        const resumedSessionId = session.sessionId as string;
         session.on((event: any) => {
           this.logger.info('SDK Event', {
             sessionId: resumedSessionId,
@@ -592,8 +592,15 @@ export class CopilotClient implements ICopilotClient {
               callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
               name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
               success: Boolean(event.data?.success ?? false),
-              result: event.data?.result ? String(event.data.result) : undefined,
+              result: this.extractToolResult(event.data?.result),
             });
+          } else if (event.type === 'assistant.reasoning') {
+            if (event.data?.content) {
+              this.emitStreamingEvent(resumedSessionId, {
+                type: 'reasoning',
+                content: String(event.data.content),
+              });
+            }
           } else if (event.type === 'session.idle') {
             if (this.eventBus) {
               this.eventBus.publish({
@@ -838,7 +845,7 @@ export class CopilotClient implements ICopilotClient {
         // Update session.start event in events.jsonl to use new ID
         const eventsFile = path.join(destDir, 'events.jsonl');
         try {
-          let events = await fs.readFile(eventsFile, 'utf-8');
+          const events = await fs.readFile(eventsFile, 'utf-8');
           // Only replace in the first line (session.start event)
           const lines = events.split('\n');
           if (lines[0] && lines[0].includes(sourceSessionId)) {
@@ -850,7 +857,7 @@ export class CopilotClient implements ICopilotClient {
         }
 
         // Build SDK tools
-        const sdkTools = await this.buildSDKTools();
+        const sdkTools = await this.buildSDKTools(config.toolRegistry);
 
         // Resume the cloned session
         const session = await this.retryOperation(async () => {
@@ -865,7 +872,7 @@ export class CopilotClient implements ICopilotClient {
             mcpServers: config.mcpServers,
             excludedTools: config.excludedTools,
             infiniteSessions: config.infiniteSessions,
-            onPermissionRequest: this.permissionGuard ? this.buildPermissionHandler() : undefined,
+            onPermissionRequest: config.permissionGuard ? this.buildPermissionHandler(config.permissionGuard, config.approvalProvider) : undefined,
           });
         });
 
@@ -920,8 +927,15 @@ export class CopilotClient implements ICopilotClient {
               callId: String(event.data?.toolCallId ?? event.data?.callId ?? 'unknown'),
               name: String(event.data?.toolName ?? event.data?.name ?? 'unknown'),
               success: Boolean(event.data?.success ?? false),
-              result: event.data?.result ? String(event.data.result) : undefined,
+              result: this.extractToolResult(event.data?.result),
             });
+          } else if (event.type === 'assistant.reasoning') {
+            if (event.data?.content) {
+              this.emitStreamingEvent(sessionId, {
+                type: 'reasoning',
+                content: String(event.data.content),
+              });
+            }
           } else if (event.type === 'session.idle' && this.eventBus) {
             this.eventBus.publish({
               eventName: 'session.idle',
@@ -1117,7 +1131,7 @@ export class CopilotClient implements ICopilotClient {
   private extractToolCalls(message: any): ToolCall[] | undefined {
     // SDK may provide tool calls in different formats
     // This is a simplified extraction - adjust based on actual SDK response
-    if (!message || !message.data || !message.data.toolCalls) {
+    if (!message?.data?.toolCalls) {
       return undefined;
     }
 
@@ -1136,15 +1150,12 @@ export class CopilotClient implements ICopilotClient {
   /**
    * Build SDK permission handler routed through PermissionGuard + approval provider.
    */
-  private buildPermissionHandler(): (request: SDKPermissionRequest, invocation: { sessionId: string }) => Promise<PermissionRequestResult> {
+  private buildPermissionHandler(
+    permissionGuard: IPermissionGuard,
+    approvalProvider?: IUserApprovalProvider
+  ): (request: SDKPermissionRequest, invocation: { sessionId: string }) => Promise<PermissionRequestResult> {
     return async (request: SDKPermissionRequest) => {
-      if (!this.permissionGuard) {
-        return {
-          kind: 'denied-no-approval-rule-and-could-not-request-from-user',
-        };
-      }
-
-      const decision = await this.permissionGuard.evaluateSDKRequest(request);
+      const decision = await permissionGuard.evaluateSDKRequest(request);
 
       if (decision.action === 'allow') {
         return { kind: 'approved' };
@@ -1157,14 +1168,14 @@ export class CopilotClient implements ICopilotClient {
         };
       }
 
-      if (!this.approvalProvider) {
+      if (!approvalProvider) {
         return {
           kind: 'denied-no-approval-rule-and-could-not-request-from-user',
         };
       }
 
       const approvalDetails = this.buildApprovalDetails(request);
-      const approved = await this.approvalProvider.requestApproval({
+      const approved = await approvalProvider.requestApproval({
         command: approvalDetails.command,
         args: approvalDetails.args,
         reason: decision.reason,
@@ -1271,8 +1282,11 @@ export class CopilotClient implements ICopilotClient {
    * Build SDK tools from IToolRegistry
    * Converts our domain tools to SDK Tool format with handlers
    */
-  private async buildSDKTools(): Promise<SDKTool[]> {
-    const listResult = await this.toolRegistry.list();
+  private async buildSDKTools(toolRegistry?: IToolRegistry): Promise<SDKTool[]> {
+    if (!toolRegistry) {
+      return [];
+    }
+    const listResult = await toolRegistry.list();
     
     if (listResult.isFailure()) {
       this.logger.error('Failed to list tools from registry', listResult.getError());
@@ -1456,6 +1470,22 @@ export class CopilotClient implements ICopilotClient {
       properties: schema,
       required: Object.keys(schema).filter((k) => schema[k]?.required || false),
     };
+  }
+
+  /**
+   * Extract a displayable string from a tool result value.
+   * The SDK handler returns { textResultForLlm, resultType } but event.data.result
+   * may carry that object directly, causing String() to produce '[object Object]'.
+   */
+  private extractToolResult(result: unknown): string | undefined {
+    if (!result) return undefined;
+    if (typeof result === 'string') return result;
+    if (typeof result === 'object' && result !== null) {
+      const obj = result as Record<string, unknown>;
+      if (typeof obj.textResultForLlm === 'string') return obj.textResultForLlm;
+      return JSON.stringify(result);
+    }
+    return String(result);
   }
 
   /**

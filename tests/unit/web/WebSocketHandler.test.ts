@@ -121,15 +121,34 @@ describe('WebSocketHandler', () => {
     await handler.handleConnection(ws2 as unknown as WebSocket);
 
     manager.emitStreaming({ type: 'delta', messageId: 'm1', content: 'hi' });
+    manager.emitStreaming({ type: 'reasoning', content: 'I am thinking...' });
     manager.emitTool({ type: 'tool_start', callId: 'c1', name: 'exec', args: { cmd: 'ls' } });
 
     const sent1 = parseSent(ws1);
     const sent2 = parseSent(ws2);
 
     expect(sent1.some((msg) => msg.type === 'delta')).toBe(true);
+    expect(sent1.some((msg) => msg.type === 'reasoning')).toBe(true);
     expect(sent1.some((msg) => msg.type === 'tool_start')).toBe(true);
     expect(sent2.some((msg) => msg.type === 'delta')).toBe(true);
+    expect(sent2.some((msg) => msg.type === 'reasoning')).toBe(true);
     expect(sent2.some((msg) => msg.type === 'tool_start')).toBe(true);
+  });
+
+  it('broadcasts reasoning event with content', async () => {
+    const manager = new MockSessionManager(true, []);
+    const approvalProvider = new WebApprovalProvider(logger);
+    const handler = new WebSocketHandler(manager, approvalProvider, logger, 'gpt-5');
+
+    const ws = new FakeWebSocket();
+    await handler.handleConnection(ws as unknown as WebSocket);
+
+    manager.emitStreaming({ type: 'reasoning', content: 'Step one, step two.' });
+
+    const messages = parseSent(ws);
+    const reasoningMsg = messages.find((msg) => msg.type === 'reasoning');
+    expect(reasoningMsg).toBeDefined();
+    expect(reasoningMsg?.content).toBe('Step one, step two.');
   });
 
   it('processes user messages and broadcasts response', async () => {

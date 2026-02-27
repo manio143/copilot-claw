@@ -3,6 +3,7 @@ import type { SafetyDecision, CommandContext, CommandEvaluationOptions } from '.
 export interface SDKPermissionRequest {
   kind: 'shell' | 'write' | 'read' | 'mcp' | 'url';
   command?: string;
+  fullCommandText?: string;
   path?: string;
   url?: string;
   serverName?: string;

@@ -532,6 +532,10 @@ if(__exports != exports)module.exports = exports;return module.exports}));
             statusIcon: tool.statusIcon,
             collapsed: tool.collapsed,
             resolved: tool.resolved,
+            isApproval: tool.isApproval,
+            command: tool.command,
+            reason: tool.reason,
+            kind: tool.kind,
           })),
         }));
       };
@@ -731,11 +735,13 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         }
         tool.statusEl.prepend(icon);
         tool.iconEl = icon;
-        const parts = [];
-        if (tool.args) parts.push('Args: ' + JSON.stringify(tool.args, null, 2));
-        if (tool.progress) parts.push('Progress: ' + tool.progress);
-        if (tool.result) parts.push('Result: ' + tool.result);
-        tool.bodyEl.textContent = parts.join('\n\n');
+        if (!tool.isApproval) {
+          const parts = [];
+          if (tool.args) parts.push('Args: ' + JSON.stringify(tool.args, null, 2));
+          if (tool.progress) parts.push('Progress: ' + tool.progress);
+          if (tool.result) parts.push('Result: ' + tool.result);
+          tool.bodyEl.textContent = parts.join('\n\n');
+        }
       };
 
       const applyToolState = (tool, state) => {
@@ -780,6 +786,10 @@ if(__exports != exports)module.exports = exports;return module.exports}));
               cachedMsg.tools.forEach((tool) => {
                 const toolCopy = { ...tool };
                 const toolCard = createToolCard(message, toolCopy);
+                if (toolCopy.isApproval && toolCopy.command) {
+                  toolCard.element.classList.add('approval');
+                  toolCard.bodyEl.textContent = 'Command: ' + toolCopy.command + '\nReason: ' + toolCopy.reason + '\nKind: ' + toolCopy.kind;
+                }
                 if (!toolCopy.collapsed) {
                   toolCard.element.classList.add('expanded');
                 }
@@ -797,6 +807,16 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         return currentAssistant;
       };
 
+      const handleReasoning = (content) => {
+        const message = ensureAssistantMessage();
+        const reasoning = attachReasoning(message);
+        reasoning.content = content;
+        reasoning.body.textContent = content;
+        reasoning.endTime = Date.now();
+        updateReasoningHeader(reasoning);
+        saveState();
+      };
+
       const handleDelta = (content) => {
         const message = ensureAssistantMessage();
         message.content += content;
@@ -804,6 +824,11 @@ if(__exports != exports)module.exports = exports;return module.exports}));
       };
 
       const handleResponse = (content) => {
+        if (!content && !currentAssistant) {
+          setGenerating(false);
+          saveState();
+          return;
+        }
         const message = ensureAssistantMessage();
         message.content = content;
         renderMarkdown(message.content, message.bubble);
@@ -858,6 +883,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
 
       const handleApprovalRequest = (payload) => {
         const message = createMessage('assistant', '');
+        message.bubble.style.display = 'none';
         const tool = {
           callId: payload.id,
           name: 'Approval Required',
@@ -866,7 +892,11 @@ if(__exports != exports)module.exports = exports;return module.exports}));
           statusLabel: 'Awaiting approval',
           statusIcon: '⚠️',
           collapsed: false,
-          resolved: false
+          resolved: false,
+          isApproval: true,
+          command: payload.command,
+          reason: payload.reason,
+          kind: payload.kind,
         };
         const card = createToolCard(message, tool);
         card.element.classList.add('approval', 'expanded');
@@ -889,8 +919,10 @@ if(__exports != exports)module.exports = exports;return module.exports}));
           tool.resolved = true;
           tool.statusLabel = approved ? 'Approved' : 'Denied';
           tool.statusIcon = approved ? '✅' : '❌';
+          actions.remove();
+          // Restore body text now that buttons are gone (updateToolCard skips body for approval cards)
+          tool.bodyEl.textContent = 'Command: ' + payload.command + '\nReason: ' + payload.reason + '\nKind: ' + payload.kind;
           updateToolCard(tool);
-          card.element.classList.remove('expanded');
           saveState();
         };
 
@@ -945,6 +977,9 @@ if(__exports != exports)module.exports = exports;return module.exports}));
               break;
             case 'reasoning_delta':
               handleReasoningDelta(data.content || '');
+              break;
+            case 'reasoning':
+              handleReasoning(data.content || '');
               break;
             case 'tool_start':
               handleToolStart(data.callId, data.name, data.args);

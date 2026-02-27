@@ -6,7 +6,7 @@ import { Container, Tokens } from './Container.js';
 import { registerCore, registerCoreWithTracing } from './registerCore.js';
 import { registerTracing } from './registerTracing.js';
 import { registerAgent } from './registerAgent.js';
-import { registerTools } from './registerTools.js';
+import { registerTools, initializeTools } from './registerTools.js';
 import { registerMCP } from './registerMCP.js';
 import { registerMemory } from './registerMemory.js';
 import { registerSubAgents } from './registerSubAgents.js';
@@ -137,6 +137,9 @@ export async function bootstrap(config?: BootstrapConfig, options?: BootstrapOpt
   registerAgent(appConfig);
   await registerSubAgents();
   logger.info('Service slices registered');
+
+  // 3b. Wire built-in tools now that all factories (incl. IPermissionGuard, ICopilotClient) are registered
+  await initializeTools();
 
   // 4. Initialize event handlers (cross-slice communication)
   await initializeEventHandlers();

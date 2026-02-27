@@ -7,6 +7,9 @@
 
 import { Result } from '../../../core/types/Result.js';
 import type { StreamingEvent, ToolEvent } from '../events/StreamingEvents.js';
+import type { IToolRegistry } from '../../../tools/domain/interfaces/IToolRegistry.js';
+import type { IPermissionGuard } from '../../../tools/builtin/IPermissionGuard.js';
+import type { IUserApprovalProvider } from '../../../tools/builtin/IUserApprovalProvider.js';
 
 /**
  * Configuration for creating a Copilot session
@@ -78,6 +81,24 @@ export interface SessionConfig {
     backgroundCompactionThreshold?: number;
     bufferExhaustionThreshold?: number;
   };
+
+  /**
+   * Tool registry supplying tools for this session.
+   * When omitted the session has no registered tools.
+   */
+  toolRegistry?: IToolRegistry;
+
+  /**
+   * Permission guard used to evaluate SDK permission requests.
+   * When omitted all SDK permission requests are denied.
+   */
+  permissionGuard?: IPermissionGuard;
+
+  /**
+   * Approval provider for interactive permission escalation.
+   * When omitted escalated requests are auto-denied.
+   */
+  approvalProvider?: IUserApprovalProvider;
 }
 
 /**

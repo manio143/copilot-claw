@@ -1,8 +1,8 @@
 /**
  * Register tool slice dependencies in DI container
- * 
- * Wires up tool system components following the Dependency Inversion Principle.
- * Components are registered as instances to maintain state (registry).
+ *
+ * All registrations use the factory pattern so dependencies are resolved lazily
+ * at first use — no ordering constraints between registration calls.
  */
 
 import { Container, Tokens } from './Container.js';
@@ -24,78 +24,83 @@ import { AppConfig } from '../core/config/AppConfig.js';
 import * as path from 'path';
 
 /**
- * Register tool system components
- * 
- * @example
- * ```typescript
- * registerTools();
- * 
- * // Resolve components
- * const registry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
- * const invoker = Container.resolve<ToolInvoker>(Tokens.ToolInvoker);
- * ```
+ * Register tool system component factories.
+ * No dependencies are resolved here — all construction is deferred to first use.
  */
 export function registerTools(): void {
-  // Resolve dependencies
+  const workspaceRoot = process.cwd();
+
+  // IToolRegistry — singleton-like: create once, reuse same instance via factory
+  let toolRegistryInstance: InMemoryToolRegistry | undefined;
+  Container.registerFactory<IToolRegistry>(Tokens.IToolRegistry, (c) => {
+    if (!toolRegistryInstance) {
+      const logger = c.resolve<ILogger>(Tokens.ILogger);
+      const eventBus = c.resolve<IEventBus>(Tokens.IEventBus);
+      toolRegistryInstance = new InMemoryToolRegistry(logger, eventBus);
+    }
+    return toolRegistryInstance;
+  });
+
+  // ToolInvoker
+  Container.registerFactory<ToolInvoker>(Tokens.ToolInvoker, (c) => {
+    const logger = c.resolve<ILogger>(Tokens.ILogger);
+    const tracer = c.resolve<ITracer>(Tokens.ITracer);
+    const registry = c.resolve<IToolRegistry>(Tokens.IToolRegistry);
+    let outputFileManager: ToolOutputFileManager | undefined;
+    try {
+      const platformPaths = c.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+      const outputDir = path.join(platformPaths.getDataDir(), 'tool-outputs');
+      outputFileManager = new ToolOutputFileManager(outputDir, logger);
+      outputFileManager.cleanupStale();
+    } catch {
+      logger.debug('ToolOutputFileManager not initialized — IPlatformPaths unavailable');
+    }
+    return new ToolInvoker(registry, logger, tracer, outputFileManager);
+  });
+
+  // IPermissionGuard — depends on ICopilotClient which is registered later by registerAgent
+  Container.registerFactory<IPermissionGuard>(Tokens.IPermissionGuard, (c) => {
+    const logger = c.resolve<ILogger>(Tokens.ILogger);
+    let llmEvaluator: LLMCommandEvaluator | undefined;
+    try {
+      const copilotClient = c.resolve<ICopilotClient>(Tokens.ICopilotClient);
+      llmEvaluator = new LLMCommandEvaluator(copilotClient, logger);
+    } catch {
+      logger.debug('LLM command evaluator not available — CopilotClient not registered');
+    }
+    let allowedMcpServers: string[] = [];
+    try {
+      const appConfig = c.resolve<AppConfig>(Tokens.AppConfig);
+      allowedMcpServers = Object.keys(appConfig.mcp?.servers ?? {});
+    } catch {
+      // Config not available, leave empty
+    }
+    return new PermissionGuard(
+      logger,
+      llmEvaluator,
+      { workingDirectory: workspaceRoot, workspacePath: workspaceRoot },
+      allowedMcpServers
+    );
+  });
+}
+
+/**
+ * Wire built-in tools into the registry.
+ * Must be called after all slice factories are registered (i.e. after registerAgent)
+ * so that IPermissionGuard and IUserApprovalProvider are available.
+ */
+export async function initializeTools(): Promise<void> {
+  const workspaceRoot = process.cwd();
   const logger = Container.resolve<ILogger>(Tokens.ILogger);
-  const tracer = Container.resolve<ITracer>(Tokens.ITracer);
-  const eventBus = Container.resolve<IEventBus>(Tokens.IEventBus);
-
-  // Register tool registry (singleton instance)
-  Container.registerInstance<IToolRegistry>(
-    Tokens.IToolRegistry,
-    new InMemoryToolRegistry(logger, eventBus)
-  );
-
-  // Resolve registry for invoker
   const registry = Container.resolve<IToolRegistry>(Tokens.IToolRegistry);
 
-  // Set up tool output file manager
-  let outputFileManager: ToolOutputFileManager | undefined;
+  let permissionGuard: IPermissionGuard | undefined;
   try {
-    const platformPaths = Container.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-    const outputDir = path.join(platformPaths.getDataDir(), 'tool-outputs');
-    outputFileManager = new ToolOutputFileManager(outputDir, logger);
-    outputFileManager.cleanupStale(); // Clean old files on startup
+    permissionGuard = Container.resolve<IPermissionGuard>(Tokens.IPermissionGuard);
   } catch {
-    // IPlatformPaths may not be registered yet
-    logger.debug('ToolOutputFileManager not initialized — IPlatformPaths unavailable');
+    logger.debug('IPermissionGuard not available for ExecTool');
   }
 
-  // Register tool invoker (with optional output file manager)
-  Container.registerInstance<ToolInvoker>(
-    Tokens.ToolInvoker,
-    new ToolInvoker(registry, logger, tracer, outputFileManager)
-  );
-
-  // Register built-in tools (exec only; SDK provides file tools)
-  const workspaceRoot = process.cwd();
-  // Set up LLM command evaluator (optional — needs CopilotClient)
-  let llmEvaluator: LLMCommandEvaluator | undefined;
-  try {
-    const copilotClient = Container.resolve<ICopilotClient>(Tokens.ICopilotClient);
-    llmEvaluator = new LLMCommandEvaluator(copilotClient, logger);
-  } catch {
-    logger.debug('LLM command evaluator not available — CopilotClient not registered');
-  }
-
-  let allowedMcpServers: string[] = [];
-  try {
-    const appConfig = Container.resolve<AppConfig>(Tokens.AppConfig);
-    allowedMcpServers = Object.keys(appConfig.mcp?.servers ?? {});
-  } catch {
-    // Config not available, leave empty
-  }
-
-  const permissionGuard = new PermissionGuard(
-    logger,
-    llmEvaluator,
-    { workingDirectory: workspaceRoot, workspacePath: workspaceRoot },
-    allowedMcpServers
-  );
-  Container.registerInstance<IPermissionGuard>(Tokens.IPermissionGuard, permissionGuard);
-
-  // Try to resolve approval provider (registered by CLI layer)
   let approvalProvider: IUserApprovalProvider | undefined;
   try {
     approvalProvider = Container.resolve<IUserApprovalProvider>(Tokens.IUserApprovalProvider);
@@ -104,10 +109,10 @@ export function registerTools(): void {
   }
 
   const execTool = new ExecTool(workspaceRoot, permissionGuard, approvalProvider);
-
-  void registry.register(execTool).then(r => {
-    if (r.isFailure()) logger.warn('Failed to register exec tool');
-  });
-
-  logger.debug('Built-in tools registered: exec');
+  const result = await registry.register(execTool);
+  if (result.isFailure()) {
+    logger.warn('Failed to register exec tool');
+  } else {
+    logger.debug('Built-in tools registered: exec');
+  }
 }
