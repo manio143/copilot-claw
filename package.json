@@ -39,6 +39,7 @@
     "node": ">=18.0.0"
   },
   "dependencies": {
+    "@duckdb/node-api": "^1.4.4-r.1",
     "@github/copilot-sdk": "^0.1.25",
     "@modelcontextprotocol/sdk": "^1.26.0",
     "@opentelemetry/api": "^1.7.0",
@@ -48,7 +49,6 @@
     "ajv": "^8.18.0",
     "chokidar": "^3.6.0",
     "commander": "^14.0.3",
-    "duckdb-async": "^1.4.2",
     "node-cron": "^4.2.1",
     "reflect-metadata": "^0.1.13",
     "tsyringe": "^4.8.0",
