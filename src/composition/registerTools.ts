@@ -79,7 +79,8 @@ export function registerTools(): void {
       logger,
       llmEvaluator,
       { workingDirectory: workspaceRoot, workspacePath: workspaceRoot },
-      allowedMcpServers
+      allowedMcpServers,
+      llmEvaluator, // also used as ILLMPermissionEvaluator for full SDK requests
     );
   });
 }

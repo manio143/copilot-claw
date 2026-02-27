@@ -1158,6 +1158,7 @@ export class CopilotClient implements ICopilotClient {
       const decision = await permissionGuard.evaluateSDKRequest(request);
 
       if (decision.action === 'allow') {
+        this.logger.debug('Permission guard: allowed', { kind: request.kind, reason: decision.reason });
         return { kind: 'approved' };
       }
 

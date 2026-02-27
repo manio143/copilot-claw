@@ -59,6 +59,21 @@ export interface ILLMCommandEvaluator {
   evaluate(command: string, args: string[], context: CommandContext): Promise<SafetyDecision>;
 }
 
+/**
+ * Optional LLM evaluator for full SDK permission requests.
+ * Receives the whole request (shell, read, write, url, mcp) so it can apply
+ * richer reasoning — e.g. "is this URL a known registry?" or "is this path
+ * likely a config file the user would want to protect?".
+ * Only called when pattern-based rules produce an `approve` result.
+ *
+ * IMPORTANT: Implementations MUST always populate `reason` with a meaningful
+ * human-readable explanation. It is shown directly to the user in CLI approval
+ * prompts, web approval cards, and block messages.
+ */
+export interface ILLMPermissionEvaluator {
+  evaluateRequest(request: SDKPermissionRequest): Promise<SafetyDecision>;
+}
+
 // ── Pattern Rules ────────────────────────────────────────────────
 
 /** Read-only commands always allowed within workspace */
@@ -127,6 +142,7 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
     private readonly llmEvaluator?: ILLMCommandEvaluator,
     defaultContext?: CommandContext,
     allowedMcpServers?: string[],
+    private readonly llmPermissionEvaluator?: ILLMPermissionEvaluator,
   ) {
     this.defaultContext = defaultContext ?? {
       workingDirectory: process.cwd(),
@@ -184,27 +200,40 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
   }
 
   async evaluateSDKRequest(request: SDKPermissionRequest): Promise<SafetyDecision> {
+    let decision: SafetyDecision;
     switch (request.kind) {
-      case 'shell':
-        return this.evaluateShellPermission(request);
-      case 'read':
-        return this.evaluateReadPermission(request);
-      case 'write':
-        return this.evaluateWritePermission(request);
-      case 'url':
-        return this.evaluateUrlPermission(request);
-      case 'mcp':
-        return this.evaluateMcpPermission(request);
-      default:
-        return {
-          action: 'approve',
-          reason: `Unknown permission kind: ${request.kind}`,
-        };
+      case 'shell':  decision = await this.evaluateShellPermission(request);  break;
+      case 'read':   decision = await this.evaluateReadPermission(request);   break;
+      case 'write':  decision = await this.evaluateWritePermission(request);  break;
+      case 'url':    decision = await this.evaluateUrlPermission(request);    break;
+      case 'mcp':    decision = await this.evaluateMcpPermission(request);    break;
+      default:       decision = { action: 'approve', reason: `Unknown permission kind: ${request.kind}` };
     }
+
+    // If pattern rules can only say "approve" (i.e. they couldn't make a
+    // confident allow/block call), give the LLM evaluator a shot at the
+    // full request before we escalate to the user.
+    if (decision.action === 'approve' && this.llmPermissionEvaluator) {
+      try {
+        const llmDecision = await this.llmPermissionEvaluator.evaluateRequest(request);
+        this.logger.debug('Safety guard: LLM permission decision', {
+          kind: request.kind,
+          action: llmDecision.action,
+          reason: llmDecision.reason,
+        });
+        return llmDecision;
+      } catch (err) {
+        this.logger.warn('Safety guard: LLM permission evaluation failed, keeping approve', {
+          error: (err as Error).message,
+        });
+      }
+    }
+
+    return decision;
   }
 
   private async evaluateShellPermission(request: SDKPermissionRequest): Promise<SafetyDecision> {
-    const commandLine = typeof request.command === 'string' ? request.command : '';
+    const commandLine = typeof request.command === 'string' ? request.command : request.fullCommandText;
     if (!commandLine) {
       return { action: 'approve', reason: `Shell command missing — request: ${JSON.stringify(request)}` };
     }
@@ -323,7 +352,7 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
     // 2. Always allow safe read-only commands within workspace
     const allowDecision = this.checkAllow(basename, args, context);
     if (allowDecision) {
-      this.logger.debug('Safety guard: ALLOWED', { command: basename });
+      this.logger.debug('Safety guard: ALLOWED', { command: basename, reason: allowDecision.reason });
       return allowDecision;
     }
 
@@ -338,7 +367,7 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
     if (this.llmEvaluator) {
       try {
         const llmDecision = await this.llmEvaluator.evaluate(command, args, context);
-        this.logger.debug('Safety guard: LLM decision', { command: basename, action: llmDecision.action });
+        this.logger.debug('Safety guard: LLM decision', { command: basename, action: llmDecision.action, reason: llmDecision.reason });
         return llmDecision;
       } catch (err) {
         this.logger.warn('Safety guard: LLM evaluation failed, requiring approval', { error: (err as Error).message });
