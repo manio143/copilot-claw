@@ -483,7 +483,7 @@ export class PermissionGuard implements IPermissionGuard, ICommandSafetyGuard {
   private isInsideWorkspace(pathStr: string, context: CommandContext): boolean {
     const resolved = resolve(context.workingDirectory, pathStr);
     const rel = relative(context.workspacePath, resolved);
-    return !rel.startsWith('..') && !resolve(resolved).startsWith('/') === false;
+    return !rel.startsWith('..');
   }
 
   private allPathsInsideWorkspace(args: string[], context: CommandContext): boolean {
