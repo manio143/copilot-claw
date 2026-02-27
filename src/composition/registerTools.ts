@@ -41,21 +41,25 @@ export function registerTools(): void {
     return toolRegistryInstance;
   });
 
-  // ToolInvoker
+  // ToolInvoker — singleton-like: create once, reuse same instance via factory
+  let toolInvokerInstance: ToolInvoker | undefined;
   Container.registerFactory<ToolInvoker>(Tokens.ToolInvoker, (c) => {
-    const logger = c.resolve<ILogger>(Tokens.ILogger);
-    const tracer = c.resolve<ITracer>(Tokens.ITracer);
-    const registry = c.resolve<IToolRegistry>(Tokens.IToolRegistry);
-    let outputFileManager: ToolOutputFileManager | undefined;
-    try {
-      const platformPaths = c.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
-      const outputDir = path.join(platformPaths.getDataDir(), 'tool-outputs');
-      outputFileManager = new ToolOutputFileManager(outputDir, logger);
-      outputFileManager.cleanupStale();
-    } catch {
-      logger.debug('ToolOutputFileManager not initialized — IPlatformPaths unavailable');
+    if (!toolInvokerInstance) {
+      const logger = c.resolve<ILogger>(Tokens.ILogger);
+      const tracer = c.resolve<ITracer>(Tokens.ITracer);
+      const registry = c.resolve<IToolRegistry>(Tokens.IToolRegistry);
+      let outputFileManager: ToolOutputFileManager | undefined;
+      try {
+        const platformPaths = c.resolve<IPlatformPaths>(Tokens.IPlatformPaths);
+        const outputDir = path.join(platformPaths.getDataDir(), 'tool-outputs');
+        outputFileManager = new ToolOutputFileManager(outputDir, logger);
+        outputFileManager.cleanupStale();
+      } catch {
+        logger.debug('ToolOutputFileManager not initialized — IPlatformPaths unavailable');
+      }
+      toolInvokerInstance = new ToolInvoker(registry, logger, tracer, outputFileManager);
     }
-    return new ToolInvoker(registry, logger, tracer, outputFileManager);
+    return toolInvokerInstance;
   });
 
   // IPermissionGuard — depends on ICopilotClient which is registered later by registerAgent

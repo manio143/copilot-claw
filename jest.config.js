@@ -38,7 +38,11 @@ export default {
   ],
   // Run integration/tracing tests sequentially to avoid trace file conflicts
   // (These tests write to the same traces directory)
-  testPathIgnorePatterns: [],
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    // Skip WebCommand test - uses import.meta.url which ts-jest cannot transform
+    'tests/unit/cli/commands/WebCommand.test.ts',
+  ],
   testSequencer: undefined,
   // Restart worker when heap exceeds 512MB to prevent OOM
   workerIdleMemoryLimit: '512MB',

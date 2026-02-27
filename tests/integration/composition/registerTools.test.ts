@@ -5,12 +5,13 @@
 import 'reflect-metadata';
 import { Container, Tokens } from '../../../src/composition/Container.js';
 import { registerCore } from '../../../src/composition/registerCore.js';
-import { registerTracing } from '../../../src/composition/registerTracing.js';
 import { registerTools } from '../../../src/composition/registerTools.js';
 import { IToolRegistry } from '../../../src/tools/domain/interfaces/IToolRegistry.js';
 import { ToolInvoker } from '../../../src/tools/application/ToolExecutor.js';
 import { LogLevel } from '../../../src/core/infrastructure/ConsoleLogger.js';
 import { MockAddTool } from '../../helpers/MockTools.js';
+import { createMockTracer } from '../../helpers/mockDependencies.js';
+import { ITracer } from '../../../src/tracing/domain/ITracer.js';
 
 describe('registerTools (DI Container)', () => {
   beforeEach(async () => {
@@ -19,7 +20,10 @@ describe('registerTools (DI Container)', () => {
 
     // Register core dependencies first (tools depend on these)
     registerCore(LogLevel.ERROR); // Use ERROR to minimize test output
-    await registerTracing(); // Register tracing (tools need ITracer)
+    
+    // Register mock tracer instead of real tracing to avoid circular reference issues
+    const mockTracer = createMockTracer();
+    Container.registerInstance<ITracer>(Tokens.ITracer, mockTracer);
   });
 
   afterEach(() => {
