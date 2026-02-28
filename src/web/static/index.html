@@ -535,14 +535,12 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         return state.messages.map((msg) => ({
           role: msg.role,
           content: msg.content,
-          reasoning: msg.reasoning
-            ? {
-                content: msg.reasoning.content,
-                startTime: msg.reasoning.startTime,
-                endTime: msg.reasoning.endTime,
-                expanded: msg.reasoning.expanded,
-              }
-            : null,
+          reasonings: (msg.reasonings || (msg.reasoning ? [msg.reasoning] : [])).map((r) => ({
+            content: r.content,
+            startTime: r.startTime,
+            endTime: r.endTime,
+            expanded: r.expanded,
+          })),
           tools: (msg.tools || []).map((tool) => ({
             callId: tool.callId,
             name: tool.name,
@@ -660,8 +658,16 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         return message;
       };
 
-      const attachReasoning = (message) => {
-        if (message.reasoning) return message.reasoning;
+      const attachReasoning = (message, reasoningId) => {
+        if (!message.reasoningMap) message.reasoningMap = new Map();
+        if (reasoningId && message.reasoningMap.has(reasoningId)) {
+          return message.reasoningMap.get(reasoningId);
+        }
+        // Finalize any currently active reasoning block before creating a new one
+        if (message.reasoning && !message.reasoning.endTime) {
+          message.reasoning.endTime = Date.now();
+          updateReasoningHeader(message.reasoning);
+        }
         const reasoning = {
           content: '',
           startTime: Date.now(),
@@ -681,11 +687,15 @@ if(__exports != exports)module.exports = exports;return module.exports}));
           box.classList.toggle('expanded');
           reasoning.expanded = box.classList.contains('expanded');
         });
-        message.element.insertBefore(box, message.element.firstChild);
+        // Insert before the bubble so interleaved reasoning+tools preserve sequence order
+        message.element.insertBefore(box, message.bubble);
         reasoning.element = box;
         reasoning.header = header;
         reasoning.body = body;
         message.reasoning = reasoning;
+        if (!message.reasonings) message.reasonings = [];
+        message.reasonings.push(reasoning);
+        if (reasoningId) message.reasoningMap.set(reasoningId, reasoning);
         return reasoning;
       };
 
@@ -798,16 +808,22 @@ if(__exports != exports)module.exports = exports;return module.exports}));
           if (matchIndex !== -1) {
             used.add(matchIndex);
             const cachedMsg = cached[matchIndex];
-            if (cachedMsg.reasoning && msg.role === 'assistant') {
-              const reasoning = attachReasoning(message);
-              reasoning.content = cachedMsg.reasoning.content || '';
-              reasoning.startTime = cachedMsg.reasoning.startTime || Date.now();
-              reasoning.endTime = cachedMsg.reasoning.endTime || null;
-              reasoning.body.textContent = reasoning.content;
-              if (cachedMsg.reasoning.expanded) {
-                reasoning.element.classList.add('expanded');
-              }
-              updateReasoningHeader(reasoning);
+            const reasoningsToRestore = cachedMsg.reasonings && cachedMsg.reasonings.length > 0
+              ? cachedMsg.reasonings
+              : (cachedMsg.reasoning ? [cachedMsg.reasoning] : []);
+            if (reasoningsToRestore.length > 0 && msg.role === 'assistant') {
+              reasoningsToRestore.forEach((r) => {
+                const reasoning = attachReasoning(message, null);
+                reasoning.content = r.content || '';
+                reasoning.startTime = r.startTime || Date.now();
+                reasoning.endTime = r.endTime || null;
+                reasoning.body.textContent = reasoning.content;
+                if (r.expanded) {
+                  reasoning.element.classList.add('expanded');
+                  reasoning.expanded = true;
+                }
+                updateReasoningHeader(reasoning);
+              });
             }
             if (cachedMsg.tools && msg.role === 'assistant') {
               cachedMsg.tools.forEach((tool) => {
@@ -867,18 +883,20 @@ if(__exports != exports)module.exports = exports;return module.exports}));
         const message = ensureAssistantMessage();
         message.content = content;
         renderMarkdown(message.content, message.bubble);
-        if (message.reasoning && !message.reasoning.endTime) {
-          message.reasoning.endTime = Date.now();
-          updateReasoningHeader(message.reasoning);
-        }
+        (message.reasonings || (message.reasoning ? [message.reasoning] : [])).forEach((r) => {
+          if (!r.endTime) {
+            r.endTime = Date.now();
+            updateReasoningHeader(r);
+          }
+        });
         currentAssistant = null;
         setGenerating(false);
         saveState();
       };
 
-      const handleReasoningDelta = (content) => {
+      const handleReasoningDelta = (reasoningId, content) => {
         const message = ensureAssistantMessage();
-        const reasoning = attachReasoning(message);
+        const reasoning = attachReasoning(message, reasoningId);
         reasoning.content += content;
         reasoning.body.textContent = reasoning.content;
         updateReasoningHeader(reasoning);
@@ -1073,7 +1091,7 @@ if(__exports != exports)module.exports = exports;return module.exports}));
               handleDelta(data.content || '');
               break;
             case 'reasoning_delta':
-              handleReasoningDelta(data.content || '');
+              handleReasoningDelta(data.reasoningId || null, data.content || '');
               break;
             case 'reasoning':
               handleReasoning(data.content || '');
